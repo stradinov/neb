@@ -14,7 +14,7 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 - **Señal de compromiso** en las señales intrínsecas: vencido +25, a 7 días o menos +10. No toca una banda curada ni el score de un pendiente sin clasificar.
 
 ### Changed
-- **`PD triage`**: cada item trae `starts_on`, `due_on` y `due_status` (`vencido` | `proximo` | `null`), e `items` va ordenado con los vencidos primero y luego los próximos, así que un compromiso se adelanta aunque la banda curada sea baja o el pendiente no esté clasificado. `PD list` trae `starts_on` y `due_on`. El skill `pendings-review` los muestra y, ante un vencido, ofrece fijar otra fecha o quitarla.
+- **`PD triage`**: cada item trae `starts_on`, `due_on` y `due_status` (`vencido` | `proximo` | `null`), e `items` va ordenado con los vencidos primero y luego los próximos, así que un compromiso se adelanta aunque la banda curada sea baja o el pendiente no esté clasificado. `PD list` trae `starts_on` y `due_on`. El skill `pendings-review` los muestra y, ante un vencido, ofrece fijar otra fecha o quitarla; el agente `pendings-recommender` recibe el compromiso y lo pesa en su revisión de la banda.
 - **`workflow/pendings.md` § "Dónde viven y cómo se citan"**: si el dev da una fecha de inicio o compromiso al pedir el pendiente, Claude la pasa en el alta; si la da después, con `curate`.
 - **Pruebas que fijaban la versión de esquema 3** (`hooks/tests/`): leen la versión del código, y los hashes de `pending` dejan fuera las dos columnas nuevas.
 
