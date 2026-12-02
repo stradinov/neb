@@ -4,6 +4,20 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.3.0] - 2026-12-01
+
+> **Minor**: los pendientes llevan fecha de inicio y fecha de compromiso, opcionales. La base se migra sola al conectar (paso de base 4, solo agrega columnas; no sube la mínima compatible). Nada que hacer al actualizar.
+
+### Added
+- **Paso de base 4: fechas del pendiente** (`hooks/lib/_migrations.py`, `SCHEMA_VERSION = 4`; `tooling/migrations.md` § "Paso 4: fechas del pendiente"): `pending.starts_on` (inicio) y `pending.due_on` (compromiso), `TEXT` `AAAA-MM-DD`, nulables. No es destructivo (sin respaldo), `min_code` 2 (el código 7.0.0 a 8.2.0 opera la base migrada) y tiene `espera`: sin el paso, el CLI lee las fechas como `null` y fijar una responde error. Probado sobre una copia de una base real: 1028 pendientes, contenido idéntico fuera de las dos columnas nuevas (en `NULL`), sin respaldo.
+- **`--inicio` / `--compromiso`** en `PD create` (solo justo después del tipo; el resto es contexto) y en `PD curate` (con `-` se quita la fecha). Validan el formato y que el inicio no quede después del compromiso; ante un error responden `{"ok": false, "error"}` sin escribir (`tooling/pendings.md` § "Fechas de inicio y compromiso").
+- **Señal de compromiso** en las señales intrínsecas: vencido +25, a 7 días o menos +10. No toca una banda curada ni el score de un pendiente sin clasificar.
+
+### Changed
+- **`PD triage`**: cada item trae `starts_on`, `due_on` y `due_status` (`vencido` | `proximo` | `null`), e `items` va ordenado con los vencidos primero y luego los próximos, así que un compromiso se adelanta aunque la banda curada sea baja o el pendiente no esté clasificado. `PD list` trae `starts_on` y `due_on`. El skill `pendings-review` los muestra y, ante un vencido, ofrece fijar otra fecha o quitarla.
+- **`workflow/pendings.md` § "Dónde viven y cómo se citan"**: si el dev da una fecha de inicio o compromiso al pedir el pendiente, Claude la pasa en el alta; si la da después, con `curate`.
+- **Pruebas que fijaban la versión de esquema 3** (`hooks/tests/`): leen la versión del código, y los hashes de `pending` dejan fuera las dos columnas nuevas.
+
 ## [8.2.0] - 2026-11-26
 
 > **Minor**: un plan ya no se aprueba sin dejar constancia de su plan-review. Nada que hacer al actualizar; los planes aprobados antes no cambian.

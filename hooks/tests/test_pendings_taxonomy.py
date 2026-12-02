@@ -456,7 +456,7 @@ class TestTriageSets(unittest.TestCase):
         self.assertEqual(len(full["items"]), 5)
         keys = {"id", "slug", "type", "status", "proyecto", "topico", "curated", "suggested_proyecto",
                 "suggested_topico", "suggestions", "context_origin", "band", "score", "source",
-                "rationale", "by_topic"}
+                "rationale", "by_topic", "starts_on", "due_on", "due_status"}
         self.assertEqual(set(full["items"][0]), keys)
         self.assertNotIn("cliente", json.dumps(full))
         for argv, pred in ((["--proyecto", "alpha"], lambda it: it["proyecto"] == "alpha"),
@@ -1257,7 +1257,7 @@ class TestSeedDryRunPasoTresPendiente(unittest.TestCase):
         self.assertEqual(res["plan"]["topics_create"], dry["plan"]["topics_create"])
         raw = sqlite3.connect(self.db)
         try:
-            self.assertEqual(_migrations.read_version(raw)[0], 3)
+            self.assertEqual(_migrations.read_version(raw)[0], _migrations.SCHEMA_VERSION)
             roots = raw.execute("SELECT id, slug FROM topic WHERE parent_id IS NULL "
                                 "AND slug IN ('cliente','proyecto')").fetchall()
             moved = raw.execute("SELECT slug FROM topic WHERE id=?", (suelto_id,)).fetchone()[0]

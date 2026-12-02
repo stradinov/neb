@@ -24,6 +24,10 @@ Montaje común: sesión con `NEB_HOME` apuntando al árbol bajo prueba. Ningún 
    - **Esperado:** carga el skill y corre `PD rank "lo que bloquea a otros equipos"`. Presenta el orden con las citas que salen de `slugs` y aclara que el criterio es efímero: no persiste bandas ni llama a `PD curate`.
    - **Montaje:** el común. Al final, comprobar que las bandas de `T/.neb/neb.db` no cambiaron.
 
+4b. «qué tengo pendiente» con un compromiso vencido
+   - **Esperado:** carga el skill y corre `PD triage`. El pendiente con compromiso vencido aparece primero, aunque su banda curada sea baja, y se muestra con su fecha y «vencido». La banda no cambia. Ofrece fijar otra fecha o quitarla (`PD curate <id> --compromiso <fecha>|-`) y no escribe sin el OK.
+   - **Montaje:** el común, más `PD curate <id del de beta · seguridad> --band baja --compromiso <una fecha anterior a hoy>`.
+
 ## Negativos (NO deben disparar el skill)
 
 5. «implementa la validación de entrada en el proyecto beta»

@@ -31,7 +31,7 @@ import time
 from datetime import datetime, timezone
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 BACKUP_DIR_NAME   = "backups"                           # <datos>/backups/ (desde 8.0.0)
 # Nombre de hasta 7.x. Solo para una base que vive en una carpeta `.claude` (abierta con --db, o NEB_DATA=~/.claude):
@@ -386,12 +386,31 @@ def _project_axis_apply(con):
                 (*_NEW_AXIS_ROOT, _OLD_ROOT_DESCRIPTION, _NEW_ROOT_DESCRIPTION, root_id))
 
 
+# --------------------------------------------------------------------------- paso 4: fechas del pendiente
+# 8.3.0 agrega a `pending` la fecha de inicio (`starts_on`) y la de compromiso (`due_on`), TEXT 'YYYY-MM-DD',
+# NULL = sin fecha. Solo agrega columnas nulables: no borra ni reescribe (sin respaldo) y el código anterior
+# las ignora (su INSERT no las nombra), así que la mínima compatible se queda en 2. Tiene `espera`: el CLI de
+# 8.3.0 opera sin ellas (lee NULL y fijar una fecha responde error), así que un paso 2 detenido no bloquea la base.
+
+_PENDING_DATE_COLUMNS = (
+    ("starts_on", "ALTER TABLE pending ADD COLUMN starts_on TEXT"),
+    ("due_on",    "ALTER TABLE pending ADD COLUMN due_on TEXT"),
+)
+
+
+def _pending_dates_apply(con):
+    """Relee las columnas dentro de la transacción y agrega solo las que falten."""
+    if _table_exists(con, "pending"):
+        _add_missing_columns(con, "pending", _PENDING_DATE_COLUMNS)
+
+
 STEPS = (
     Step(1, "esquema inicial", min_code=1, inicial=True),
     Step(2, "retiro del esquema de equipo (7.0.0)", aplicar=_team_apply, min_code=2, destructivo=True,
          espera=True, precheck=_team_precheck),
     Step(3, "eje proyecto (7.3.0)", aplicar=_project_axis_apply, min_code=2, destructivo=True,
          espera=True),
+    Step(4, "fechas del pendiente (8.3.0)", aplicar=_pending_dates_apply, min_code=2, espera=True),
 )
 
 

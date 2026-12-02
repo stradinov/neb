@@ -56,6 +56,10 @@ from _migrations import Step
 
 SCHEMA = os.path.join(HERE, "..", "logbook-schema.sql")
 DATA_TABLES_EXCLUDED = ("schema_step", "schema_step_error")
+# Columnas nulables que agrega el paso 4 (8.3.0): fuera del hash, para comparar datos a través del paso.
+STEP4_COLUMNS = {"pending": ("starts_on", "due_on")}
+V_CODE = _migrations.SCHEMA_VERSION       # versión del código: una base migrada queda aquí
+V_NEXT = V_CODE + 1                       # un paso "futuro": base más nueva que el código
 
 
 def _load_neb_migrate():
@@ -80,7 +84,8 @@ def table_hashes(path):
             if t in DATA_TABLES_EXCLUDED:
                 continue
             h = hashlib.sha256()
-            for row in con.execute(f"SELECT * FROM {t} ORDER BY 1"):
+            cols = [r[1] for r in con.execute(f"PRAGMA table_info({t})") if r[1] not in STEP4_COLUMNS.get(t, ())]
+            for row in con.execute(f"SELECT {', '.join(cols)} FROM {t} ORDER BY 1"):
                 h.update(repr(row).encode())
             out[t] = h.hexdigest()
         return out
@@ -258,7 +263,7 @@ class TestRegla(Base):
 
     def test_f_es_el_maximo_de_min_code(self):
         self.connect([STEP1, add_column_step(2, min_code=2), add_column_step(3, min_code=1)]).close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (3, 2))   # pasos inyectados
 
 
 class TestDestructivo(Base):
@@ -1044,7 +1049,7 @@ class TestPaso3EjeProyecto(Base):
         self.assertEqual(con.execute("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(con.execute("PRAGMA foreign_key_check").fetchall(), [])
         con.close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
         self.assertEqual(self.without_topic(table_hashes(self.db)), self.without_topic(before))
         cols = columns(self.db, "topic")
         renamed = list([r for r in topics_before if r[0] == 33][0])
@@ -1110,7 +1115,7 @@ class TestPaso3EjeProyecto(Base):
             con.close()
         self.assertEqual(paso2, os.path.join(_migrations.backup_dir(self.db), backups[0]))
         self.connect().close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
         backups = self.backups()
         self.assertEqual(len(backups), 2, backups)
         self.assertEqual(os.path.join(_migrations.backup_dir(self.db), backups[0]), paso2)
@@ -1127,7 +1132,7 @@ class TestPaso3EjeProyecto(Base):
         self.assertIsNotNone(con)
         self.assertEqual(con.execute("SELECT count(*) FROM topic").fetchone()[0], 0)
         con.close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
         self.assertEqual(self.backups(), [])
 
     def test_critico_solo_sentinel_y_temas_planos_no_hace_nada_ni_bloquea(self):
@@ -1145,14 +1150,14 @@ class TestPaso3EjeProyecto(Base):
         con = self.connect()
         self.assertIsNotNone(con, "no bloquea")
         con.close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
         self.assertEqual(table_hashes(self.db), before, "un 'cliente' que no es raíz no se toca")
 
     def test_tema_proyecto_sin_raiz_cliente_no_bloquea(self):
         self.v2_db(cliente=False, extra=("INSERT INTO topic (id, slug, name) VALUES (70, 'proyecto', 'Proyecto')",))
         before = table_hashes(self.db)
         self.connect().close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
         self.assertEqual(table_hashes(self.db), before)
 
     def test_critico_un_tema_proyecto_se_mueve_a_un_slug_libre_y_el_paso_corre(self):
@@ -1169,7 +1174,7 @@ class TestPaso3EjeProyecto(Base):
             con = _db_shared._connect(self.db, SCHEMA)
         self.assertIsNotNone(con)
         con.close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
         topics = {r[0]: r[1] for r in self.topics()}
         self.assertEqual((topics[33], topics[51], topics[52]), ("proyecto", "proyecto-51-2", "proyecto-51"))
         self.assertIn("topic id 51", err.getvalue())
@@ -1204,7 +1209,7 @@ class TestPaso3EjeProyecto(Base):
             con = _db_shared._connect(self.db, SCHEMA, steps=STEPS_7_2 + (paso3,))
         self.assertIsNotNone(con)
         con.close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (3, 2))                       # pasos inyectados: hasta el 3
         topics = {r[0]: r[1] for r in self.topics()}
         self.assertEqual((topics[33], topics[80]), ("proyecto", "proyecto-80"))
 
@@ -1260,7 +1265,7 @@ class TestPaso3EjeProyecto(Base):
         con = self.connect(STEPS_7_2)
         self.assertIsNotNone(con)
         con.close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
         self.assertEqual(table_hashes(self.db), before)
         con = sqlite3.connect(self.db)
         try:
@@ -1290,7 +1295,7 @@ class TestPaso3EjeProyecto(Base):
             con.close()
         self.assertIsNotNone(row, "la captura de 7.2.x escribe")
         self.assertEqual((row[0], json.loads(row[1])), ("exploratory", {"summary": "tema nuevo"}))
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
 
 
 class TestReparacionMinimaDelPaso3(Base):
@@ -1298,14 +1303,14 @@ class TestReparacionMinimaDelPaso3(Base):
     (_migrations.relax_axis_step_min_code, en _db_shared._repair). Solo esa fila, idempotente y sin respaldo."""
 
     def migrada_por_7_3_0(self):
-        """Base en la versión 3 con la fila del paso 3 como la dejó 7.3.0 (min_code = 3)."""
+        """Base en la versión del código con la fila del paso 3 como la dejó 7.3.0 (min_code = 3)."""
         self.connect().close()
         con = sqlite3.connect(self.db)
         con.execute("UPDATE schema_step SET min_code = 3 WHERE step = 3")
         con.commit()
         con.close()
         self.assertEqual(self.raw_min_code(), 3)
-        self.assertEqual(self.version(), (3, 2), "read_version da la mínima efectiva aun sin reparar")
+        self.assertEqual(self.version(), (V_CODE, 2), "read_version da la mínima efectiva aun sin reparar")
 
     def raw_min_code(self):
         """La mínima tal cual está en la base: la que lee el código 7.0.0–7.2.x (MAX(min_code), sin la regla
@@ -1327,7 +1332,7 @@ class TestReparacionMinimaDelPaso3(Base):
         self.migrada_por_7_3_0()
         before_rows, before_data = self.rows(), table_hashes(self.db)
         self.connect().close()
-        self.assertEqual(self.version(), (3, 2))
+        self.assertEqual(self.version(), (V_CODE, 2))
         after = self.rows()
         self.assertEqual([r for r in after if r[0] != 3], [r for r in before_rows if r[0] != 3])
         cols = [r[1] for r in sqlite3.connect(self.db).execute("PRAGMA table_info(schema_step)")]
@@ -1383,7 +1388,7 @@ class TestReparacionMinimaDelPaso3(Base):
         self.migrada_por_7_3_0()
         # Antes de cualquier conexión de escritura: status y el aviso ya leen la mínima efectiva (2).
         st = NM.status(self.home)
-        self.assertEqual((st["schema_version_db"], st["min_compatible_db"], st["estado"]), (3, 2, "al-dia"))
+        self.assertEqual((st["schema_version_db"], st["min_compatible_db"], st["estado"]), (V_CODE, 2, "al-dia"))
         self.assertIsNone(nb._db_notice(bootstrap_dir, clone, home=self.home))
         self.assertEqual(self.raw_min_code(), 3, "status y el aviso no escriben")
         # El arranque baja la fila (para el código 7.2.x, que lee la mínima tal cual), sin tocar nada más.
@@ -1394,7 +1399,7 @@ class TestReparacionMinimaDelPaso3(Base):
         self.assertEqual(self.backups(), [], "sin respaldo")
         self.assertFalse(nb._relax_axis_step(bootstrap_dir, home=self.home), "idempotente")
         st = NM.status(self.home)
-        self.assertEqual((st["schema_version_db"], st["min_compatible_db"], st["estado"]), (3, 2, "al-dia"))
+        self.assertEqual((st["schema_version_db"], st["min_compatible_db"], st["estado"]), (V_CODE, 2, "al-dia"))
         self.assertIsNone(nb._db_notice(bootstrap_dir, clone, home=self.home))
 
     def test_critico_al_iniciar_corre_la_reparacion(self):
@@ -1430,7 +1435,7 @@ class TestReparacionMinimaDelPaso3(Base):
         con = sqlite3.connect(self.db)
         con.execute("UPDATE schema_step SET min_code = 3 WHERE step = 3")
         con.execute("INSERT INTO schema_step (step, min_code, title, neb_version, applied_at) "
-                    "VALUES (4, 2, 'futuro', 'x', 'x')")
+                    "VALUES (?, 2, 'futuro', 'x', 'x')", (V_NEXT,))
         con.commit()
         con.close()
         self.assertFalse(nb._relax_axis_step(bootstrap_dir, home=self.home), "base más nueva: no repara")
@@ -1453,17 +1458,17 @@ class TestReparacionMinimaDelPaso3(Base):
                 con.close()
 
     def test_no_corre_sobre_una_base_mas_nueva(self):
-        """Las reparaciones solo corren con V <= C: sobre una base más nueva (V = 4, F = 3) el código 7.4.0 (C = 3)
+        """Las reparaciones solo corren con V <= C: sobre una base más nueva (V = C + 1, F = 3) el código
         opera sin reparaciones y no baja la fila de 7.3.0."""
         self.migrada_por_7_3_0()
         con = sqlite3.connect(self.db)
         con.execute("INSERT INTO schema_step (step, min_code, title, neb_version, applied_at) "
-                    "VALUES (4, 2, 'futuro', 'x', 'x')")
+                    "VALUES (?, 2, 'futuro', 'x', 'x')", (V_NEXT,))
         con.commit()
         con.close()
-        self.connect().close()                                    # C = 3 < V = 4: sin reparaciones
+        self.connect().close()                                    # C < V: sin reparaciones
         self.assertEqual(self.raw_min_code(), 3)
-        self.assertEqual(self.version(), (4, 2), "read_version da la mínima efectiva")
+        self.assertEqual(self.version(), (V_NEXT, 2), "read_version da la mínima efectiva")
 
 
 if __name__ == "__main__":

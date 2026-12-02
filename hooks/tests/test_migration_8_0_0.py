@@ -365,7 +365,7 @@ class TestDesde72(Base):
                     "7.4.0:compas-tema-proyecto"):
             self.assertIn(key, applied, res)
         self.assertEqual((g["pendientes"], g["manual"], g["fallos"]), ([], [], []), res)
-        self.assertEqual(res["schema_version_db"], 3, res)
+        self.assertEqual(res["schema_version_db"], _migrations.SCHEMA_VERSION, res)
         self.assertTrue(res["ok"], res)
         self.assertEqual(rc, 0)
         self.assertTrue(_relocate.is_witness(self.old_db))

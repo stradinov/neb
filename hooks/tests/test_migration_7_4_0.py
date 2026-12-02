@@ -187,7 +187,7 @@ class TestCompasTemaProyecto(Base):
             v, _f = _migrations.read_version(con)
         finally:
             con.close()
-        self.assertEqual(v, 3)
+        self.assertEqual(v, _migrations.SCHEMA_VERSION)
         self.assertEqual((topics[33], topics[51]), ("proyecto", "proyecto-51"))
         new = self.read_bytes(self.compas).decode("utf-8")
         self.assertIn("- **Temas:** seguridad, proyecto-51 , deuda\r\n", new)

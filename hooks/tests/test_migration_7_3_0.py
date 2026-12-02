@@ -851,7 +851,7 @@ class TestApplyPuntaAPunta(Base):
             rc = nm.apply(self.home, (), False, True)
         res = json.loads(out.getvalue())
         g = res["guiados"]
-        self.assertEqual(res["schema_version_db"], 3, res)
+        self.assertEqual(res["schema_version_db"], _migrations.SCHEMA_VERSION, res)
         self.assertEqual(res["pasos_detenidos"], [], res)
         self.assertIn(f"{V}:vacuum-neb-db", {r["id"] for r in g["aplicados"]}, res)
         self.assertEqual(g["pendientes"], [], res)

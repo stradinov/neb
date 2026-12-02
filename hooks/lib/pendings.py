@@ -26,6 +26,7 @@ import re
 import sqlite3
 import sys
 import unicodedata
+from datetime import date
 
 from _db_shared import (
     resolve_db_path, _connect, INITIAL_SCHEMA_PATH, DbUnavailable, prepare_default_db, begin_immediate,
@@ -65,17 +66,89 @@ def _db_for_cli():
 
 # --------------------------------------------------------------------------- CRUD + estados
 
-def create(con, ptype, context_origin, work_ref=None, session_ref=None):
+# --------------------------------------------------------------------------- fechas (8.3.0, paso de base 4)
+# pending.starts_on (inicio) y pending.due_on (compromiso): TEXT 'YYYY-MM-DD', fecha local; NULL = sin fecha.
+# El paso 4 tiene `espera`: sobre una base que no lo pasó, las lecturas devuelven NULL y fijar una fecha es error.
+
+DATE_COLUMNS = ("starts_on", "due_on")
+DUE_SOON_DAYS = 7          # compromiso a esta distancia o menos (en días) = 'proximo'
+_DUE_OVERDUE_BONUS = 25.0  # señal intrínseca: compromiso vencido
+_DUE_SOON_BONUS = 10.0     # señal intrínseca: compromiso próximo
+_UNSET = object()          # curate: "no tocar esta fecha" (None = quitarla)
+_DUE_ORDER = {"vencido": 0, "proximo": 1}   # orden de los items de triage por due_status
+
+
+def _today():
+    return date.today()
+
+
+def has_date_columns(con):
+    cols = {r[1] for r in con.execute("PRAGMA table_info(pending)")}
+    return all(c in cols for c in DATE_COLUMNS)
+
+
+def _dates_sql(con, alias="p"):
+    """Fragmento SELECT de las dos fechas, o dos NULL si la base no pasó el paso 4."""
+    return f"{alias}.starts_on, {alias}.due_on" if has_date_columns(con) else "NULL, NULL"
+
+
+def _require_date_columns(con):
+    if not has_date_columns(con):
+        raise ValueError("la base aún no tiene las columnas de fecha (paso de base 4 pendiente); "
+                         "estado: py bootstrap/neb-migrate.py status")
+
+
+def parse_date(value, flag, allow_clear=True):
+    """'YYYY-MM-DD' → la fecha normalizada; '-' → None (quitarla) si allow_clear. ValueError legible si no."""
+    if allow_clear and value == "-":
+        return None
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value or ""):
+            raise ValueError
+        return date.fromisoformat(value).isoformat()
+    except ValueError:
+        extra = ", o - para quitarla" if allow_clear else ""
+        raise ValueError(f"{flag}: fecha inválida {value!r} (AAAA-MM-DD{extra})") from None
+
+
+def _check_date_order(starts_on, due_on):
+    if starts_on and due_on and starts_on > due_on:
+        raise ValueError(f"el inicio ({starts_on}) es posterior al compromiso ({due_on})")
+
+
+def due_status(due_on, today=None):
+    """'vencido' (antes de hoy) | 'proximo' (hoy a DUE_SOON_DAYS días) | None (lejano, sin fecha o ilegible)."""
+    if not due_on:
+        return None
+    try:
+        days = (date.fromisoformat(due_on) - (today or _today())).days
+    except (TypeError, ValueError):
+        return None
+    if days < 0:
+        return "vencido"
+    return "proximo" if days <= DUE_SOON_DAYS else None
+
+
+def create(con, ptype, context_origin, work_ref=None, session_ref=None, starts_on=None, due_on=None):
     """Crea un pending. ptype ∈ {'task','session'}. context_origin = snapshot inmutable
     (no se reescribe nunca; la evolucion va a pending_note). status nace 'open'.
+    starts_on / due_on: 'YYYY-MM-DD' ya validadas (parse_date) o None; con alguna, la base debe tener el paso 4.
     Devuelve el id autoincrement (reemplaza grep máx+1)."""
     if ptype not in ("task", "session"):
         raise ValueError(f"type invalido: {ptype!r}")
     ts = now_iso()
+    if starts_on is None and due_on is None:
+        cur = con.execute(
+            "INSERT INTO pending (type, context_origin, status, work_ref, session_ref, "
+            "created_at, last_reviewed_at) VALUES (?,?, 'open', ?,?,?, NULL)",
+            (ptype, context_origin, work_ref, session_ref, ts))
+        return cur.lastrowid
+    _require_date_columns(con)
+    _check_date_order(starts_on, due_on)
     cur = con.execute(
         "INSERT INTO pending (type, context_origin, status, work_ref, session_ref, "
-        "created_at, last_reviewed_at) VALUES (?,?, 'open', ?,?,?, NULL)",
-        (ptype, context_origin, work_ref, session_ref, ts))
+        "created_at, last_reviewed_at, starts_on, due_on) VALUES (?,?, 'open', ?,?,?, NULL, ?,?)",
+        (ptype, context_origin, work_ref, session_ref, ts, starts_on, due_on))
     return cur.lastrowid
 
 
@@ -877,18 +950,19 @@ _URGENCY_RE = re.compile(r"urgente|cr[ií]tico|bloqueante|\bP1\b|\bP2\b", re.IGN
 
 
 def _intrinsic_signals(con, pending_ids):
-    """{pending_id: (context_origin, work_ref, last_reviewed_at, bloquea_a_otro, work_abierto)} en
+    """{pending_id: (context_origin, work_ref, last_reviewed_at, bloquea_a_otro, work_abierto, due_on)} en
     una consulta por tramo, para _apply_intrinsic_signals. Un id inexistente no aparece."""
     out = {}
     ids = list(pending_ids)
+    due_col = "p.due_on" if has_date_columns(con) else "NULL"
     for i in range(0, len(ids), _IN_CHUNK):
         chunk = ids[i:i + _IN_CHUNK]
-        for pid, ctx, wref, rev, blocks, wopen in con.execute(
+        for pid, ctx, wref, rev, blocks, wopen, due_on in con.execute(
                 "SELECT p.id, p.context_origin, p.work_ref, p.last_reviewed_at, "
                 "EXISTS (SELECT 1 FROM pending_link l WHERE l.a = p.id AND l.relation='blocks'), "
-                "EXISTS (SELECT 1 FROM work w WHERE w.id = p.work_ref AND w.archived_at IS NULL) "
-                f"FROM pending p WHERE p.id IN ({','.join('?' * len(chunk))})", chunk):
-            out[pid] = (ctx, wref, rev, bool(blocks), bool(wopen))
+                "EXISTS (SELECT 1 FROM work w WHERE w.id = p.work_ref AND w.archived_at IS NULL), "
+                f"{due_col} FROM pending p WHERE p.id IN ({','.join('?' * len(chunk))})", chunk):
+            out[pid] = (ctx, wref, rev, bool(blocks), bool(wopen), due_on)
     return out
 
 
@@ -901,13 +975,19 @@ def _apply_intrinsic_signals(con, pending_id, base, signals=_NO_SIGNALS):
       • bloqueo: este pending BLOQUEA a otro (pending_link.relation='blocks' saliente) -> +
       • marcadores de urgencia en context_origin (urgente/crítico/bloqueante/P1/P2) -> +
       • recencia: nunca revisado (last_reviewed_at IS NULL) -> + leve
+      • compromiso (due_on, 8.3.0): vencido -> +25; a DUE_SOON_DAYS días o menos -> +10
     Clamp a [0,100]. signals = la tupla de _intrinsic_signals ya leída (lote); sin ella se lee aquí."""
     score = float(base)
     if signals is _NO_SIGNALS:
         signals = _intrinsic_signals(con, [pending_id]).get(pending_id)
     if not signals:
         return max(0.0, min(100.0, score))
-    context_origin, _work_ref, last_reviewed_at, blocks, work_open = signals
+    context_origin, _work_ref, last_reviewed_at, blocks, work_open, due_on = signals
+    status = due_status(due_on)
+    if status == "vencido":
+        score += _DUE_OVERDUE_BONUS
+    elif status == "proximo":
+        score += _DUE_SOON_BONUS
     if blocks:                         # bloqueo saliente: el pending es origen de una arista 'blocks'
         score += 20.0
     if work_open:                      # work ligado no archivado -> trabajo en curso, sube
@@ -1178,16 +1258,41 @@ def write_compas(home, objectives):
 # De B/C (priorización + pase): rank | infer-objectives | write-compas | triage | remember-session.
 # El verbo para marcar obsoleto es 'archive' (con causa), NO 'obsolete'.
 
+_DATE_FLAGS = {"--inicio": "starts_on", "--compromiso": "due_on"}
+
+
 def cli_create(args):
+    """create <task|session> [--inicio F] [--compromiso F] <context...> — imprime el id. Los flags de fecha
+    solo se reconocen justo después del tipo: desde la primera palabra que no es flag, todo es contexto. Un
+    error de fecha imprime {"ok": false, "error"} y no escribe."""
     if len(args) < 2:
-        print("uso: create <task|session> <context...>"); return
-    ptype = args[0]
-    context = " ".join(args[1:])
+        print("uso: create <task|session> [--inicio AAAA-MM-DD] [--compromiso AAAA-MM-DD] <context...>"); return
+    ptype, rest, dates = args[0], list(args[1:]), {}
+    try:
+        while rest and rest[0] in _DATE_FLAGS:
+            flag = rest[0]
+            if len(rest) < 2:
+                raise ValueError(f"{flag} sin fecha")
+            if _DATE_FLAGS[flag] in dates:
+                raise ValueError(f"{flag} solo admite un valor")
+            dates[_DATE_FLAGS[flag]] = parse_date(rest[1], flag, allow_clear=False)
+            rest = rest[2:]
+        if not rest:
+            raise ValueError("falta el contexto del pendiente")
+        _check_date_order(dates.get("starts_on"), dates.get("due_on"))
+    except ValueError as e:
+        print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False)); return
+    context = " ".join(rest)
     con = _db_for_cli()
     if con is None:
         return
-    pid = _with_write_tx(con, lambda c: create(c, ptype, context))
-    con.close()
+    try:
+        pid = _with_write_tx(con, lambda c: create(c, ptype, context, **dates))
+    except ValueError as e:
+        _safe_rollback(con)
+        print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False)); return
+    finally:
+        con.close()
     print(pid)
 
 
@@ -1336,16 +1441,17 @@ def cli_list(_args):
     if con is None:
         print("[]"); return
     rows = con.execute(
-        "SELECT id, type, context_origin, status, work_ref, session_ref, created_at, slug "
-        "FROM pending WHERE status='open' AND archived_at IS NULL "
-        "ORDER BY created_at DESC").fetchall()
+        "SELECT p.id, p.type, p.context_origin, p.status, p.work_ref, p.session_ref, p.created_at, p.slug, "
+        f"{_dates_sql(con)} FROM pending p WHERE p.status='open' AND p.archived_at IS NULL "
+        "ORDER BY p.created_at DESC").fetchall()
     items = []
     batch = _topic_rows(con, [r[0] for r in rows])
     for r in rows:
         ax = pending_axes(con, r[0], batch[r[0]])
         items.append({"id": r[0], "slug": r[7], "type": r[1], "context_origin": r[2], "status": r[3],
                       "proyecto": ax["proyecto"], "topico": ax["topico"], "curated": ax["curated"],
-                      "work_ref": r[4], "session_ref": r[5], "created_at": r[6]})
+                      "work_ref": r[4], "session_ref": r[5], "created_at": r[6],
+                      "starts_on": r[8], "due_on": r[9]})
     con.close()
     print(json.dumps(items, ensure_ascii=False, indent=2))
 
@@ -1402,7 +1508,7 @@ def cli_triage(args):
                          ensure_ascii=False)); return
     tp = _with_write_tx(con, lambda c: triage_pass(c))
     # recomendación por pending activo (lectura, no escribe)
-    sql = ("SELECT p.id, p.type, p.context_origin, p.status, p.slug FROM pending p "
+    sql = (f"SELECT p.id, p.type, p.context_origin, p.status, p.slug, {_dates_sql(con)} FROM pending p "
            "WHERE p.status='open' AND p.archived_at IS NULL")
     params = []
     for axis in AXIS_ROOTS:
@@ -1415,10 +1521,11 @@ def cli_triage(args):
     signals = _intrinsic_signals(con, ids)
     compas = parse_compas()
     items = []
-    for (pid, ptype, ctx, status, slug) in pend:
+    for (pid, ptype, ctx, status, slug, starts_on, due_on) in pend:
         ax = pending_axes(con, pid, batch[pid])
         rec = recommend_priority(con, pid, compas=compas, rows=batch[pid], signals=signals.get(pid))
         items.append({"id": pid, "slug": slug, "type": ptype, "status": status,
+                      "starts_on": starts_on, "due_on": due_on, "due_status": due_status(due_on),
                       "proyecto": ax["proyecto"], "topico": ax["topico"], "curated": ax["curated"],
                       "suggested_proyecto": ax["suggested_proyecto"], "suggested_topico": ax["suggested_topico"],
                       "suggestions": ax["suggestions"],
@@ -1426,6 +1533,9 @@ def cli_triage(args):
                       "source": rec["source"], "rationale": rec["rationale"],
                       "by_topic": rec["by_topic"]})
     con.close()
+    # Compromiso primero: vencidos, luego próximos, luego el resto; estable, así que dentro de cada grupo
+    # sigue el orden por created_at DESC. Adelanta también a curados y sin clasificar, cuya banda no cambia.
+    items.sort(key=lambda it: _DUE_ORDER.get(it["due_status"], len(_DUE_ORDER)))
     filtered = bool(want["proyecto"] or want["topico"])
     keep = set(ids)
     groups = [g for g in tp["groups"] if not filtered or (set(g) & keep)]
@@ -1533,7 +1643,8 @@ def _resolve_one(con, ref):
     return rows[0][0]
 
 
-def curate(con, pending_id, proyecto=None, topico=None, slug=None, band=None, related=None, score=None):
+def curate(con, pending_id, proyecto=None, topico=None, slug=None, band=None, related=None, score=None,
+           starts_on=_UNSET, due_on=_UNSET):
     """Escribe la clasificación CURADA de un pending (la que manda sobre el matching):
       • proyecto / topico: exactamente UNA fila curated=1 por eje (reemplaza la fila curada previa
         del mismo eje; borra las sugerencias curated=0 sobre temas activos); is_primary=1 solo en
@@ -1543,6 +1654,8 @@ def curate(con, pending_id, proyecto=None, topico=None, slug=None, band=None, re
         score: priority_score explícito (p.ej. el del pase); sin él, 80/50/20 según la banda.
       • slug: cita canónica (kebab-case, única entre todos los pendings).
       • related: citas (id|slug) a vincular como pending_link 'related' (agrupación en triage).
+      • starts_on / due_on (8.3.0): 'YYYY-MM-DD' ya validada (parse_date) o None para quitarla; sin el
+        argumento, la fecha guardada no cambia. El inicio no puede quedar después del compromiso.
     NO toca context_origin. NO commitea: el caller controla la transacción. Devuelve el estado final.
     Lanza ValueError con mensaje legible ante cualquier entrada inválida (el CLI lo emite como JSON)."""
     row = con.execute("SELECT id, slug FROM pending WHERE id=?", (pending_id,)).fetchone()
@@ -1556,6 +1669,12 @@ def curate(con, pending_id, proyecto=None, topico=None, slug=None, band=None, re
         taken = con.execute("SELECT id FROM pending WHERE slug=? AND id!=?", (slug, pending_id)).fetchone()
         if taken:
             raise ValueError(f"slug ya usado por PD-{taken[0]}: {slug!r}")
+    dates = {k: v for k, v in (("starts_on", starts_on), ("due_on", due_on)) if v is not _UNSET}
+    if dates:
+        _require_date_columns(con)
+        saved = con.execute("SELECT starts_on, due_on FROM pending WHERE id=?", (pending_id,)).fetchone()
+        final = {"starts_on": saved[0], "due_on": saved[1], **dates}
+        _check_date_order(final["starts_on"], final["due_on"])
     axes = {}
     if proyecto is not None:
         axes["proyecto"] = _axis_topic_id(con, "proyecto", proyecto)
@@ -1596,6 +1715,8 @@ def curate(con, pending_id, proyecto=None, topico=None, slug=None, band=None, re
             "(SELECT id FROM topic WHERE status='active')", (pending_id,))
     if slug is not None:
         con.execute("UPDATE pending SET slug=? WHERE id=?", (slug, pending_id))
+    for col, value in dates.items():          # col ∈ DATE_COLUMNS (llaves fijas, no entrada del usuario)
+        con.execute(f"UPDATE pending SET {col}=? WHERE id=?", (value, pending_id))
     links_added = 0
     for ref in (related or []):
         other = _resolve_one(con, ref)
@@ -1607,10 +1728,12 @@ def curate(con, pending_id, proyecto=None, topico=None, slug=None, band=None, re
     con.execute("UPDATE pending SET last_reviewed_at=? WHERE id=?", (now_iso(), pending_id))
     ax = pending_axes(con, pending_id)
     cur = _curated_band(con, pending_id)
-    return {"pending_id": pending_id,
-            "slug": con.execute("SELECT slug FROM pending WHERE id=?", (pending_id,)).fetchone()[0],
+    slug_now, starts_now, due_now = con.execute(
+        f"SELECT p.slug, {_dates_sql(con)} FROM pending p WHERE p.id=?", (pending_id,)).fetchone()
+    return {"pending_id": pending_id, "slug": slug_now,
             "proyecto": ax["proyecto"], "topico": ax["topico"],
-            "band": (_BAND_EN_TO_ES.get(cur[0]) if cur else None), "links_added": links_added}
+            "band": (_BAND_EN_TO_ES.get(cur[0]) if cur else None), "links_added": links_added,
+            "starts_on": starts_now, "due_on": due_now}
 
 
 _TAG_RE = re.compile(r"^\s*(?:\d+\.\s*)?\**\s*\[([a-z0-9][a-z0-9\-]*)\]")
@@ -1659,16 +1782,20 @@ def backfill_slugs(con, dry_run=False, skip_ids=(), reserved=()):
 
 def cli_curate(args):
     """curate <id|PD-id|slug> [--proyecto <slug>] [--topico <slug>] [--slug <slug>]
-    [--band alta|media|baja] [--relacionado <id|slug>]...  — SIEMPRE imprime JSON a stdout
-    ({"ok": true, ...} | {"ok": false, "error": ...}) porque el wrapper del skill descarta stderr."""
+    [--band alta|media|baja] [--relacionado <id|slug>]... [--inicio F|-] [--compromiso F|-]  — SIEMPRE
+    imprime JSON a stdout ({"ok": true, ...} | {"ok": false, "error": ...}) porque el wrapper del skill
+    descarta stderr. Fecha F = AAAA-MM-DD; `-` la quita."""
     try:
-        flags, pos = _parse_flags(args, ("--proyecto", "--topico", "--slug", "--band", "--relacionado"))
+        flags, pos = _parse_flags(args, ("--proyecto", "--topico", "--slug", "--band", "--relacionado")
+                                  + tuple(_DATE_FLAGS))
         if len(pos) != 1:
             raise ValueError("uso: curate <id|slug> [--proyecto p] [--topico t] [--slug s] "
-                             "[--band alta|media|baja] [--relacionado ref]...")
-        for f in ("--proyecto", "--topico", "--slug", "--band"):
+                             "[--band alta|media|baja] [--relacionado ref]... "
+                             "[--inicio AAAA-MM-DD|-] [--compromiso AAAA-MM-DD|-]")
+        for f in ("--proyecto", "--topico", "--slug", "--band") + tuple(_DATE_FLAGS):
             if len(flags[f]) > 1:
                 raise ValueError(f"{f} solo admite un valor")
+        dates = {_DATE_FLAGS[f]: parse_date(flags[f][0], f) for f in _DATE_FLAGS if flags[f]}
     except ValueError as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False)); return
     con = _db_for_cli()
@@ -1682,7 +1809,7 @@ def cli_curate(args):
                           topico=(flags["--topico"] or [None])[0],
                           slug=(flags["--slug"] or [None])[0],
                           band=(flags["--band"] or [None])[0],
-                          related=flags["--relacionado"])
+                          related=flags["--relacionado"], **dates)
         out = _with_write_tx(con, _do)
         print(json.dumps({"ok": True, **out}, ensure_ascii=False))
     except ValueError as e:

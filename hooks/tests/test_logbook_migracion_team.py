@@ -79,6 +79,8 @@ KEPT_WORK = ("id", "mode", "project", "req_slug", "req_state", "branch", "head_c
              "change_md", "payload_json", "origin_machine", "claude_session_id", "claude_session_name",
              "transcript_path", "created_at", "updated_at", "archived_at")
 KEPT_SESSION = ("session_id", "transcript_path", "updated_at", "read_byte")
+# Columnas nulables que agrega el paso 4 (8.3.0): fuera del hash, para comparar datos a través del paso.
+STEP4_COLUMNS = {"pending": ("starts_on", "due_on")}
 KEPT_TABLES = ("pending", "pending_note", "pending_link", "pending_topic", "topic", "topic_link",
                "req_link", "req_repo", "req_session")
 
@@ -210,7 +212,9 @@ def _hashes(path):
             rows = c.execute(f"SELECT {', '.join(cols)} FROM {table} ORDER BY 1").fetchall()
             out[table] = hashlib.sha256(repr(rows).encode()).hexdigest()
         for table in KEPT_TABLES:
-            rows = c.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall()
+            cols = [r[1] for r in c.execute(f"PRAGMA table_info({table})")
+                    if r[1] not in STEP4_COLUMNS.get(table, ())]
+            rows = c.execute(f"SELECT {', '.join(cols)} FROM {table} ORDER BY 1, 2").fetchall()
             out[table] = hashlib.sha256(repr(rows).encode()).hexdigest()
         return out
     finally:
@@ -727,7 +731,7 @@ class TestMigracion645(_Paso2):
         con.close()
         self.assertEqual(_sin_topic(_hashes(self.path)), _sin_topic(antes))
         self.assertEqual(_topics(self.path), TOPICS_7_3)
-        self.assertEqual(self._version(), (3, 2))
+        self.assertEqual(self._version(), _code_version())
 
     def test_critico_de_645_a_7_3_queda_el_respaldo_del_paso_3(self):
         """Los pasos 2 y 3 son destructivos y la poda es por paso: quedan los dos respaldos. El del paso 3 ya no
@@ -742,7 +746,7 @@ class TestMigracion645(_Paso2):
         rows = c.execute("SELECT step, min_code FROM schema_step ORDER BY step").fetchall()
         row3 = c.execute("SELECT backup FROM schema_step WHERE step = 3").fetchone()[0]
         c.close()
-        self.assertEqual(rows, [(1, 1), (2, 2), (3, 2)])
+        self.assertEqual(rows, [(s.n, s.min_code) for s in _migrations.STEPS])
         self.assertEqual(row3, bak)
         c = sqlite3.connect(bak)
         try:
@@ -778,7 +782,7 @@ class TestMigracion645(_Paso2):
         path = os.path.join(d, "neb.db")
         _db_shared._connect(path, SCHEMA).close()
         self.assertFalse(os.path.exists(_migrations.backup_dir(path)))
-        self.assertEqual(_schema_step_version(path), (3, 2))
+        self.assertEqual(_schema_step_version(path), _code_version())
 
     def test_segunda_conexion_mismo_schema_version_y_sin_aviso(self):
         _connect_quiet(self.path)[0].close()
@@ -1166,7 +1170,7 @@ class TestConcurrencia(unittest.TestCase):
         con, err = _connect_quiet(path)
         self.assertEqual(err, "")
         self.assertEqual(_schema_shape(con), _fresh_shape())
-        self.assertEqual(con.execute("SELECT step FROM schema_step ORDER BY step").fetchall(), [(1,), (2,), (3,)])
+        self.assertEqual(con.execute("SELECT step FROM schema_step ORDER BY step").fetchall(), [(s.n,) for s in _migrations.STEPS])
         con.close()
         self.assertEqual(_sin_topic(_hashes(path)), _sin_topic(antes))
         self.assertEqual(_topics(path), TOPICS_7_3)
@@ -1212,7 +1216,7 @@ class TestJournalDelete(unittest.TestCase):
         self.assertEqual({k: v for k, v in _hashes(path).items() if k not in ("work", "topic")},
                          {k: v for k, v in antes.items() if k not in ("work", "topic")})
         self.assertEqual(_topics(path), TOPICS_7_3)
-        self.assertEqual(_schema_step_version(path), (3, 2))
+        self.assertEqual(_schema_step_version(path), _code_version())
         # Pasos 2 y 3 destructivos, poda por paso: un respaldo de cada uno.
         self.assertEqual(sorted(n.split(".")[1] for n in os.listdir(_migrations.backup_dir(path))),
                          ["pre-paso-2", "pre-paso-3"])

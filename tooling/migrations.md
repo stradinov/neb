@@ -44,7 +44,7 @@ El **paso 1** es el esquema inicial: las sentencias del archivo (sin sus `PRAGMA
 
 ### Paso 2: retiro de lo de equipo
 
-Desde 7.0.0 (`SCHEMA_VERSION = 2`). Borra lo que era del backend central y del candado de relevo: 14 columnas de `work` (`owner`, `lock_state`, `takeover_by`, `locked_at`, `payload_version`, `origin_dev`, `dirty`, `synced_at`, `remote_id`, `conflict`, `last_error`, `last_error_at`, `transcript_error`, `transcript_error_at`), 5 de `session_sync` (`work_id`, `synced_byte`, `transcript_error`, `transcript_error_at`, `root_cwd`), los índices `idx_work_dirty` e `idx_session_sync_work` y la tabla `event`. `min_code = 2`: una 6.48.x o 6.49.x deja de operar la base y lo dice el aviso de base (desde 7.5.0, el de `al-iniciar`; antes, el arranque). Es `destructivo` (respaldo previo verificado) y tiene `espera`: 7.0.0 funciona con esas columnas presentes, así que, si el paso no corre, la captura sigue con la base en la versión 1. Desde 7.4.0 el paso 3 que lo sigue también tiene `espera`, así que eso vale con los dos: un paso 2 detenido deja la base en la versión 1, con el paso 3 pendiente. En 7.3.0 el paso 3 no tenía `espera` y un paso 2 detenido respondía `paso-bloqueado` (§ "Paso 3: eje proyecto").
+Desde 7.0.0 (`SCHEMA_VERSION = 2`). Borra lo que era del backend central y del candado de relevo: 14 columnas de `work` (`owner`, `lock_state`, `takeover_by`, `locked_at`, `payload_version`, `origin_dev`, `dirty`, `synced_at`, `remote_id`, `conflict`, `last_error`, `last_error_at`, `transcript_error`, `transcript_error_at`), 5 de `session_sync` (`work_id`, `synced_byte`, `transcript_error`, `transcript_error_at`, `root_cwd`), los índices `idx_work_dirty` e `idx_session_sync_work` y la tabla `event`. `min_code = 2`: una 6.48.x o 6.49.x deja de operar la base y lo dice el aviso de base (desde 7.5.0, el de `al-iniciar`; antes, el arranque). Es `destructivo` (respaldo previo verificado) y tiene `espera`: 7.0.0 funciona con esas columnas presentes, así que, si el paso no corre, la captura sigue con la base en la versión 1. Desde 7.4.0 el paso 3 que lo sigue también tiene `espera` (y desde 8.3.0, el paso 4), así que eso vale con todos: un paso 2 detenido deja la base en la versión 1, con los pasos siguientes pendientes. En 7.3.0 el paso 3 no tenía `espera` y un paso 2 detenido respondía `paso-bloqueado` (§ "Paso 3: eje proyecto").
 
 - **Todo o nada.** Su `precheck` lo detiene sin borrar nada en dos casos, y el aviso de migración del inicio de sesión y `neb-migrate.py status` dicen el motivo:
   - el SQLite del Python que corre neb es anterior a 3.35.5 (sin `DROP COLUMN`, o con los defectos de `DROP COLUMN` que 3.35.5 corrigió): el motivo dice la versión y pide instalar un Python que lo traiga desde https://www.python.org/downloads/ (en Windows, Python 3.12 o superior). Desde 7.6.0, el aviso de migración del inicio de sesión ofrece además instalarlo (§ "Requisitos del intérprete");
@@ -76,6 +76,17 @@ Desde 7.3.0 (`SCHEMA_VERSION = 3`). Renombra la raíz del eje curado de los pend
 - **Siembra con el paso pendiente.** Si la base no pasó el paso 3 y conserva la raíz `cliente`, `bootstrap/seed-pendings-taxonomy.py --apply` aborta sin respaldo ni escritura y dice qué detiene el paso y cómo resolverlo (`neb-migrate.py status`): sembrar crearía una raíz `proyecto` junto a `cliente`, y el paso, al correr, movería esa raíz a otro slug y dejaría el eje partido en dos. El dry-run lo avisa ([`pendings.md`](pendings.md)).
 - **Sugerencias sobre una raíz.** El código 7.2.x de una sesión abierta no excluye la raíz `proyecto` de sus candidatos y puede sugerirla como tema (`curated=0`). 7.4.0 ignora al leer toda sugerencia sobre una raíz de eje (`proyecto`, `topico` y `cliente` sin padre) y `reclassify` (y con él `triage`) las borra; una fila `curated=1` no se toca.
 - **El resto del cambio del eje** (llaves del triage, `compas.md`, el seed) no es del paso de base: el CLI de [`pendings.md`](pendings.md) y la migración guiada de 7.3.0 (`migrations/7.3.0.md`).
+
+### Paso 4: fechas del pendiente
+
+Desde 8.3.0 (`SCHEMA_VERSION = 4`). Agrega a `pending` dos columnas `TEXT` nulables: `starts_on` (fecha de inicio) y `due_on` (fecha de compromiso), en formato `AAAA-MM-DD`; `NULL` = sin fecha. Las filas existentes quedan en `NULL`. Uso y efecto en la prioridad: [`pendings.md`](pendings.md) § "Fechas de inicio y compromiso".
+
+| Atributo | Valor | Por qué |
+|---|---|---|
+| `min_code` | 2 | Solo agrega columnas nulables: el código 7.0.0 a 8.2.0 opera la base migrada; su `INSERT` no las nombra y quedan en `NULL` |
+| `destructivo` | no | No borra ni reescribe datos: sin respaldo |
+| `espera` | sí | El CLI de 8.3.0 opera sin las columnas: lee las fechas como `NULL` y fijar una (`create` o `curate` con `--inicio`/`--compromiso`) responde `{"ok": false, "error"}` sin escribir. Así un paso 2 detenido (que deja la base en la versión 1) no responde `paso-bloqueado` |
+| `precheck` | ninguno | `aplicar` relee las columnas dentro de la transacción y agrega solo las que falten |
 
 ### Escribir un paso
 

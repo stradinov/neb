@@ -128,8 +128,8 @@ class TestCodigo72RealSobreLaBaseMigrada(unittest.TestCase):
         con.commit()
         con.close()
         with contextlib.redirect_stderr(io.StringIO()):
-            _db_shared._connect(self.db, SCHEMA).close()            # este código: paso 3
-        self.assertEqual(self.read(lambda c: _migrations.read_version(c)), (3, 2))
+            _db_shared._connect(self.db, SCHEMA).close()            # este código: pasos 3 y siguientes
+        self.assertEqual(self.read(lambda c: _migrations.read_version(c)), (_migrations.SCHEMA_VERSION, 2))
 
     def read(self, fn):
         con = sqlite3.connect(self.db)
@@ -189,7 +189,7 @@ class TestCodigo72RealSobreLaBaseMigrada(unittest.TestCase):
         self.assertFalse(res.get("ok"), res)
         self.assertIn("cliente", res.get("error", ""))
         self.assertEqual(self.read(lambda c: sorted(c.execute("SELECT * FROM pending_topic"))), before)
-        self.assertEqual(self.read(lambda c: _migrations.read_version(c)), (3, 2))
+        self.assertEqual(self.read(lambda c: _migrations.read_version(c)), (_migrations.SCHEMA_VERSION, 2))
         # un triage de este código borra las sugerencias de 7.2.0 sobre raíces y no toca lo curado
         r = subprocess.run([sys.executable, os.path.join(NEB, "hooks", "lib", "pendings.py"), "triage"],
                            env=self.env_este, capture_output=True, timeout=120, cwd=self.home)
