@@ -20,11 +20,14 @@ transaccion (en modo CLI lo hace _with_write_tx; en el gancho lo hace cli_archiv
 """
 
 import collections
+import io
 import json
 import os
 import re
+import shutil
 import sqlite3
 import sys
+import tempfile
 import unicodedata
 from datetime import date
 
@@ -1203,6 +1206,22 @@ def _as_int(value, what):
         raise ValueError(f"{what} debe ser numérico, no {value!r}") from None
 
 
+_POSIX = os.name != "nt"
+
+
+def _modo_como_open_w(tmp, path):
+    """Deja en `tmp` el modo que daba escribir con open(path, "w"): el de `path` si existe y, si no, 0666 menos la
+    umask. mkstemp crea con 0600 en POSIX, y os.replace se lo pasaría a compas.md."""
+    try:
+        shutil.copymode(path, tmp)
+        return
+    except FileNotFoundError:
+        pass
+    umask = os.umask(0)
+    os.umask(umask)
+    os.chmod(tmp, 0o666 & ~umask)
+
+
 def write_compas(home, objectives):
     """Materializa `<datos>/compas.md` (formato v3; `neb_paths.compas_path`) con los objetivos confirmados
     por el dev. Siempre escribe en la carpeta de datos, aunque se haya leído el residuo de `~/.claude/`: desde
@@ -1211,7 +1230,9 @@ def write_compas(home, objectives):
     (bonus aditivo por proyecto, eje `proyecto`); sin él, la línea `Proyectos:` no se escribe.
     Cualquier otra forma (p. ej. la de 5 elementos con roadmap) es ValueError y no escribe nada.
     SOLO se invoca tras OK explícito del dev (lo dispara el skill, no un test ni el núcleo
-    autónomamente). Devuelve el path escrito. ValueError si la carpeta de datos es un enlace (ensure_dir)."""
+    autónomamente). Devuelve el path escrito. ValueError si la carpeta de datos (ensure_dir) o compas.md es un
+    enlace (neb_paths.is_link); escribe por un temporal de tempfile.mkstemp + os.replace (OSError si falla, sin
+    tocar el actual), con el modo que daba open("w") (_modo_como_open_w)."""
     parsed = [_validate_objective(o) for o in objectives]     # valida todo antes de tocar el archivo
     home = home or os.path.expanduser("~")
     path = neb_paths.compas_path(home)
@@ -1247,8 +1268,25 @@ def write_compas(home, objectives):
             cells = [f"{normalize(str(c))}=+{int(b)}" for c, b in dict(projects).items()]
             lines.append(f"- **Proyectos:** {', '.join(cells)}")
         lines.append("")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    if neb_paths.is_link(path):
+        raise ValueError(f"{path} es un enlace: Neb no escribe compas.md a través de un enlace")
+    # Temporal + os.replace: un fallo a medias no deja compas.md truncado. Modo texto, como antes: el fin de
+    # línea sigue siendo el del sistema.
+    # mkstemp crea con O_EXCL y nombre aleatorio: nunca escribe a través de un residuo o un enlace ajeno, y un
+    # residuo de una corrida matada no bloquea la siguiente (no es nuestro y no se borra).
+    fd, tmp = tempfile.mkstemp(prefix="compas.md.", suffix=".tmp", dir=os.path.dirname(path))
+    try:
+        with io.open(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+        if _POSIX:
+            _modo_como_open_w(tmp, path)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
     return path
 
 
@@ -1578,7 +1616,8 @@ def cli_write_compas(args):
     """write-compas <json>  — escribe `<datos>/compas.md` (v3) con los objetivos confirmados.
     <json> = [["nombre", peso, ["topico",...]], ["nombre", peso, ["topico",...], {"proyecto": bonus}], ...]
     (el 4º elemento es opcional). Un error (JSON inválido, objetivo con otra forma —p. ej. la de 5
-    elementos con roadmap, anterior a 7.3.0—) sale como {"ok": false, "error"} y no escribe nada.
+    elementos con roadmap, anterior a 7.3.0—, compas.md enlazado, un OSError al escribir) sale como
+    {"ok": false, "error"} y no escribe nada.
     Lo invoca el skill SOLO tras OK explícito del dev (no se autoejecuta)."""
     if not args:
         print("uso: write-compas '[[\"nombre\",90,[\"alpha\"],{\"beta\":10}], ...]'"); return
@@ -1587,7 +1626,7 @@ def cli_write_compas(args):
         if not isinstance(raw, list):
             raise ValueError("se espera una lista de objetivos")
         path = write_compas(None, raw)
-    except (ValueError, TypeError) as e:   # json.JSONDecodeError es ValueError; TypeError: red de seguridad
+    except (ValueError, TypeError, OSError) as e:   # JSONDecodeError es ValueError; TypeError: red de seguridad
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False)); return
     print(f"compas.md escrito: {path}")
 

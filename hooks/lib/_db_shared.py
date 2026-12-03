@@ -347,8 +347,7 @@ def _probe_db(path):
             con.close()
 
 
-def _same_path(a, b):
-    return neb_paths.same_path(a, b)
+_same_path = neb_paths.same_path
 
 
 def unmoved_legacy(home_dir, env=None):

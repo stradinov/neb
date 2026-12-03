@@ -87,6 +87,12 @@ LEGACY_SOURCES = (
 
 _DRIVE_POSIX_RE = re.compile(r"^/[a-zA-Z]/")
 
+# IO_REPARSE_TAG_LX_SYMLINK va por su valor: `stat` no la trae ni en 3.8 ni en 3.12.
+_LINK_REPARSE_TAGS = (getattr(stat, "IO_REPARSE_TAG_SYMLINK", 0xA000000C),
+                      getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003),
+                      0xA000001D)
+_NET_WINERRORS = (53, 67)
+
 
 # --------------------------------------------------------------------------- rutas
 
@@ -128,24 +134,87 @@ def db_path(home=None, env=None):
     return os.path.join(data_dir(home, env), DB_NAME)
 
 
+def _net_error(error):
+    """Ruta de red inalcanzable (53) o recurso inexistente (67): llega como FileNotFoundError y no es «no existe»."""
+    return getattr(error, "winerror", None) in _NET_WINERRORS
+
+
+def _missing(error):
+    return isinstance(error, (FileNotFoundError, NotADirectoryError)) and not _net_error(error)
+
+
+def _deepest_existing(path):
+    """(ancestro existente más profundo, partes que faltan debajo) de una ruta absoluta, o None si ninguno existe o
+    un `os.stat` falla por otra cosa que «no existe». Solo `os.stat`: `os.path.exists` e `isdir` se tragan el error
+    (y en 3.12 no pasan por `os.stat`), y la subida tiene que cortar en el primer error de red, que tarda segundos."""
+    rest = []
+    cur = path
+    while True:
+        try:
+            os.stat(cur)
+            return cur, rest
+        except OSError as e:
+            if not _missing(e):
+                return None
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            return None
+        rest.insert(0, os.path.basename(cur))
+        cur = parent
+
+
 def same_path(a, b):
-    """True si `a` y `b` nombran lo mismo: igual grafía (abspath + normcase) o, si ambos existen, el mismo archivo o
-    carpeta en disco (os.path.samefile: nombre corto 8.3, unidad subst, UNC a la misma unidad, symlink en la ruta,
-    mayúsculas en un volumen que no las distingue). Comparar solo la grafía haría que una mudanza tomara una
-    carpeta por otra distinta de sí misma."""
-    if os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b)):
-        return True
+    """True si `a` y `b` nombran el mismo archivo o carpeta en disco: igual grafía (abspath + normcase), el mismo
+    archivo (os.path.samefile: nombre corto 8.3, unidad subst, UNC a la misma unidad, enlace en la ruta, mayúsculas
+    en un volumen que no las distingue) o, si alguna no existe, el ancestro existente más profundo de cada una es el
+    mismo en disco y el resto de la ruta coincide (con `subst` sobre la carpeta, el ancestro de `Z:\\x.db` es `Z:\\`).
+    Falso si no puede decidir: error de red, cualquier otro error con las dos existentes, o sin ancestro existente.
+    Límite: en una carpeta de Windows con distinción de mayúsculas, dos nombres que aún no existen y solo difieren
+    en mayúsculas cuentan como el mismo."""
     try:
-        return os.path.samefile(a, b)
+        pa, pb = os.path.abspath(a), os.path.abspath(b)
+        if os.path.normcase(pa) == os.path.normcase(pb):
+            return True
+        try:
+            return os.path.samefile(pa, pb)
+        except OSError as e:
+            if not _missing(e):
+                return False
+        found_a, found_b = _deepest_existing(pa), _deepest_existing(pb)
+        if found_a is None or found_b is None:
+            return False
+        (anc_a, rest_a), (anc_b, rest_b) = found_a, found_b
+        if not rest_a or not rest_b:
+            return False                   # una existe y la otra no: no son el mismo archivo
+        if os.path.normcase(os.path.join(*rest_a)) != os.path.normcase(os.path.join(*rest_b)):
+            return False
+        return os.path.samefile(anc_a, anc_b)
     except (OSError, ValueError):
         return False
 
 
+def may_be_same(a, b):
+    """False solo si `a` y `b` existen y os.path.samefile dice que son distintas; ante cualquier error (una no existe,
+    UNC caída, unidad desmontada, sin permiso, NUL), True. Para comparar lo que se borraría o podaría con lo que se
+    conserva: si no se sabe, no se borra."""
+    try:
+        return os.path.samefile(a, b)
+    except (OSError, ValueError, TypeError):
+        return True
+
+
+def is_legacy_dir(folder, home=None):
+    """True si `folder` es, en disco, <home>/.claude (neb_paths.legacy_dir). Solo identidad: otra carpeta llamada
+    `.claude` no lo es."""
+    return same_path(folder, legacy_dir(home))
+
+
 def backups_dir(home=None, env=None):
-    """<datos>/backups; con NEB_DATA en una carpeta `.claude`, <datos>/neb-backups: `~/.claude/backups/` es de
-    Claude Code (misma regla que _migrations.backup_dir)."""
+    """<datos>/backups; si la carpeta de datos es, en disco, <home>/.claude (is_legacy_dir) o se llama `.claude`,
+    <datos>/neb-backups: `~/.claude/backups/` es de Claude Code (misma regla que _migrations.backup_dir)."""
     folder = data_dir(home, env)
-    name = "neb-backups" if os.path.basename(folder.rstrip("\\/")).lower() == LEGACY_DIR_NAME else BACKUPS_NAME
+    legacy = os.path.basename(folder.rstrip("\\/")).lower() == LEGACY_DIR_NAME or is_legacy_dir(folder, home)
+    name = "neb-backups" if legacy else BACKUPS_NAME
     return os.path.join(folder, name)
 
 
@@ -169,15 +238,20 @@ def cache_dir(name, home=None, env=None):
     return os.path.join(data_dir(home, env), "cache", name)
 
 
-def _is_link(path):
-    """Symlink o junction (Windows)."""
+def is_link(path):
+    """Symlink, junction o symlink de WSL (por la etiqueta de reparse; en POSIX, os.path.islink). Otro reparse point
+    (archivo de nube a petición, deduplicado) no es enlace. Ante un error de lectura, también distinto de «no
+    existe», False: la operación siguiente falla con su error real."""
     try:
-        if os.path.islink(path):
-            return True
         st = os.lstat(path)
-    except OSError:
+    except (OSError, ValueError):
         return False
-    return bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    return getattr(st, "st_reparse_tag", 0) in _LINK_REPARSE_TAGS
+
+
+_is_link = is_link
 
 
 def ensure_dir(path, root=None):

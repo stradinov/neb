@@ -96,15 +96,22 @@ def _moves_result(res, what, dst):
         f"; {dropped} ya estaba(n) en el destino y se quitaron del origen" if dropped else "")
     if respaldo:
         resumen += f"; manifiesto con qué deshacerlo: {respaldo}"
+    indecidibles = (f"Quedan en su lugar, porque no se pudo saber si el origen y el destino son el mismo archivo: "
+                    f"{_rows_text(res['indecidibles'])}. Revisa cada uno: si es el mismo archivo no hay nada que "
+                    "mudar; si no, muévelo a mano a la carpeta de datos") if res["indecidibles"] else ""
     if res["fallos"]:
         return {"estado": "fallo", "respaldo": respaldo,
                 "detalle": f"{resumen}. No se pudieron mudar: {_rows_text(res['fallos'])}; se reintenta en el "
-                           "siguiente inicio de sesión"}
+                           "siguiente inicio de sesión" + (f". {indecidibles}" if indecidibles else "")}
+    manual = []
     if res["conflictos"]:
-        return {"estado": "manual", "respaldo": respaldo,
-                "detalle": f"{resumen}. Quedan en su lugar, porque en el destino hay un archivo con el mismo nombre "
-                           f"y otro contenido: {_rows_text(res['conflictos'])}. Compara cada uno con el del destino, "
-                           "conserva el que sirva y quita el otro de ~/.claude"}
+        manual.append(f"Quedan en su lugar, porque en el destino hay un archivo con el mismo nombre y otro contenido "
+                      f"(o que no se pudo leer): {_rows_text(res['conflictos'])}. Compara cada uno con el del "
+                      "destino, conserva el que sirva y quita el otro de ~/.claude")
+    if indecidibles:
+        manual.append(indecidibles)
+    if manual:
+        return {"estado": "manual", "respaldo": respaldo, "detalle": f"{resumen}. " + ". ".join(manual)}
     if not respaldo:
         return {"estado": "sin-cambio", "detalle": f"no había {what} que mudar"}
     return {"respaldo": respaldo, "detalle": resumen}

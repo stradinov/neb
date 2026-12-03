@@ -341,14 +341,19 @@ def try_lock(path, create=True):
     plataforma mata la entrada de hook por su `timeout` (verificado con msvcrt y taskkill; con fcntl.flock
     [asumido: semántica POSIX de flock, sin prueba en esta máquina]). Sin la carpeta no la crea: OSError. Con
     create=False tampoco crea el archivo (FileNotFoundError si falta). Un enlace se rechaza (OSError): antes de
-    abrir y, como en Windows no hay O_NOFOLLOW, otra vez después, comparando lo abierto con la ruta. El archivo
-    queda vacío y no es un respaldo ni una base."""
+    abrir y, como en Windows no hay O_NOFOLLOW, otra vez después, comparando lo abierto con la ruta; un error al
+    comparar es OSError sin errno, no contención. El archivo queda vacío y no es un respaldo ni una base."""
     if _machine.is_link(path):
         raise OSError(f"{path} es un enlace: no se toma el candado ahí")
     flags = os.O_RDWR | (os.O_CREAT if create else 0) | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(path, flags, 0o600)
     try:
-        if _machine.is_link(path) or not os.path.samestat(os.fstat(fd), os.lstat(path)):
+        # En su propio try: un PermissionError del lstat trae EACCES, que abajo se leería como contención.
+        try:
+            cambio = _machine.is_link(path) or not os.path.samestat(os.fstat(fd), os.lstat(path))
+        except OSError as e:
+            raise OSError(f"{path}: no se pudo revisar el candado recién abierto ({e})") from e
+        if cambio:
             raise OSError(f"{path} cambió al abrirlo (enlace): no se toma el candado ahí")
         if os.name == "nt":
             import msvcrt

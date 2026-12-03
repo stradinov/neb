@@ -184,15 +184,18 @@ def resolve_mode(prompt, cfg, home, session_id, env=None):
 
 # --------------------------------------------------------------------------- estado por sesión (CLI)
 
-def _is_link(path):
-    """Symlink o junction (Windows). Misma regla que neb_paths: no se escribe ni se borra a través de uno."""
-    try:
-        if os.path.islink(path):
-            return True
-        st = os.lstat(path)
-    except OSError:
-        return False
-    return bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+if neb_paths is not None:
+    _is_link = neb_paths.is_link
+else:
+    def _is_link(path):
+        """Respaldo mínimo de neb_paths.is_link para cuando neb_paths no importó: symlink o junction."""
+        try:
+            if os.path.islink(path):
+                return True
+            st = os.lstat(path)
+        except (OSError, ValueError):
+            return False
+        return getattr(st, "st_reparse_tag", 0) == getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
 
 
 def _state_folder(home=None, env=None):

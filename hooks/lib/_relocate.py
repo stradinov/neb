@@ -39,7 +39,6 @@ import json
 import os
 import shutil
 import sqlite3
-import stat
 from datetime import datetime, timezone
 
 import _db_shared
@@ -62,20 +61,9 @@ def _now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def is_link(path):
-    """Symlink o junction (la regla de neb_paths: no se escribe ni se sigue a través de uno)."""
-    try:
-        if os.path.islink(path):
-            return True
-        st = os.lstat(path)
-    except OSError:
-        return False
-    return bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
-
-
-def same_path(a, b):
-    """Misma ruta por grafía o mismo archivo en disco (neb_paths.same_path)."""
-    return neb_paths.same_path(a, b)
+# Expuestos aquí porque los usan migrations/8.0.0.py y las pruebas; la definición es la de neb_paths.
+is_link = neb_paths.is_link
+same_path = neb_paths.same_path
 
 
 def _size(path):
@@ -460,11 +448,13 @@ def tree_pairs(src_root, dst_root):
 
 
 def same_content(a, b):
-    """True si los dos archivos tienen los mismos bytes."""
+    """True si los dos archivos tienen los mismos bytes, False si son distintos y None si no se pudo leer alguno
+    (un origen o destino ilegible no es «idéntico» ni «distinto»)."""
     try:
-        if os.path.getsize(a) != os.path.getsize(b):
-            return False
+        # Se abren antes de comparar tamaños: un archivo de nube sin conexión da su tamaño por stat y no se abre.
         with open(a, "rb") as fa, open(b, "rb") as fb:
+            if os.fstat(fa.fileno()).st_size != os.fstat(fb.fileno()).st_size:
+                return False
             while True:
                 ca, cb = fa.read(_COPY_CHUNK), fb.read(_COPY_CHUNK)
                 if ca != cb:
@@ -472,27 +462,42 @@ def same_content(a, b):
                 if not ca:
                     return True
     except OSError:
-        return False
+        return None
+
+
+def _undecidable(src, dst):
+    """True si el destino existe y no se puede saber si es el mismo archivo que el origen (same_path no lo afirma y
+    may_be_same no lo descarta): quitar el origen podría quitar el único ejemplar."""
+    return os.path.lexists(dst) and not same_path(src, dst) and neb_paths.may_be_same(src, dst)
 
 
 def plan_moves(pairs, newer_wins=False):
     """Clasifica cada (origen, destino) de archivos regulares: dict de listas
-       mover        el destino no existe
-       iguales      el destino tiene los mismos bytes: se quita el origen
-       conflictos   el destino es distinto (o no es un archivo regular): nada se toca
-       reemplazar   con newer_wins, el origen es más nuevo: reemplaza al destino
-       descartar    con newer_wins, el destino es más nuevo: se quita el origen
+       mover          el destino no existe
+       indecidibles   no se puede saber si origen y destino son el mismo archivo: nada se toca
+       iguales        el destino tiene los mismos bytes: se quita el origen
+       conflictos     el destino es distinto, no se pudo leer o no es un archivo regular: nada se toca
+       reemplazar     con newer_wins, el origen es más nuevo: reemplaza al destino
+       descartar      con newer_wins, el destino es más nuevo: se quita el origen
     Cada elemento: {"origen", "destino", "bytes"}. Solo lee."""
-    out = {"mover": [], "iguales": [], "conflictos": [], "reemplazar": [], "descartar": []}
+    out = {"mover": [], "iguales": [], "conflictos": [], "reemplazar": [], "descartar": [], "indecidibles": []}
     for src, dst in pairs:
         if same_path(src, dst) or is_link(src) or not os.path.isfile(src):
             continue
         row = {"origen": src, "destino": dst, "bytes": _size(src)}
         if not os.path.lexists(dst):
             out["mover"].append(row)
-        elif is_link(dst) or not os.path.isfile(dst):
+            continue
+        if _undecidable(src, dst):
+            out["indecidibles"].append(row)
+            continue
+        if is_link(dst) or not os.path.isfile(dst):
             out["conflictos"].append(row)
-        elif same_content(src, dst):
+            continue
+        igual = same_content(src, dst)
+        if igual is None:
+            out["conflictos"].append(row)        # origen o destino ilegible: antes de mirar newer_wins
+        elif igual:
             out["iguales"].append(row)
         elif newer_wins:
             try:
@@ -603,11 +608,12 @@ def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=()
     """Mueve lo que plan_moves deja mover, con su manifiesto. `dst_root`: la carpeta bajo la que caen los destinos
     (se crea, sin enlaces, nivel por nivel). `prune`: carpetas de origen que se borran si quedan vacías (nunca las
     de `keep`). Devuelve {"manifiesto", "movidos", "iguales", "reemplazados", "descartados", "conflictos",
-    "fallos"} (listas de filas {"origen", "destino", "bytes"[, "motivo"]}); "manifiesto" es None si no hubo nada
-    que hacer. Lanza OSError/ValueError solo si no se pudo escribir el manifiesto (entonces no se movió nada)."""
+    "indecidibles", "fallos"} (listas de filas {"origen", "destino", "bytes"[, "motivo"]}); "manifiesto" es None si
+    no hubo nada que hacer. Lanza OSError/ValueError solo si no se pudo escribir el manifiesto (entonces no se movió
+    nada)."""
     p = plan_moves(pairs, newer_wins)
     res = {"manifiesto": None, "movidos": [], "iguales": [], "reemplazados": [], "descartados": [],
-           "conflictos": list(p["conflictos"]), "fallos": []}
+           "conflictos": list(p["conflictos"]), "indecidibles": list(p["indecidibles"]), "fallos": []}
     if not (p["mover"] or p["iguales"] or p["reemplazar"] or p["descartar"]):
         return res
     entries = ([dict(r, accion="mover") for r in p["mover"]]
@@ -617,7 +623,7 @@ def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=()
     manifest = {"paso": step, "creado": _now(), "estado": "en-curso",
                 "deshacer": "mover cada «destino» de vuelta a su «origen»; las entradas quitar-origen-* no se "
                             "deshacen (el destino tenía los mismos bytes, o era más nuevo)",
-                "entradas": entries, "conflictos": p["conflictos"]}
+                "entradas": entries, "conflictos": p["conflictos"], "indecidibles": p["indecidibles"]}
     _write_new_json(manifest_path, manifest)
     res["manifiesto"] = manifest_path
 
@@ -645,6 +651,9 @@ def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=()
         try:
             if same_path(row["origen"], row["destino"]):
                 continue                         # el mismo archivo por otra ruta: borrarlo sería borrar el único
+            if _undecidable(row["origen"], row["destino"]):
+                res["indecidibles"].append(row)
+                continue
             if same_content(row["origen"], row["destino"]):
                 os.remove(row["origen"])
                 res["iguales"].append(row)
@@ -654,6 +663,11 @@ def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=()
             res["fallos"].append(dict(row, motivo=f"{type(e).__name__}: {getattr(e, 'strerror', '') or e}"))
     for row in p["reemplazar"]:
         try:
+            if same_path(row["origen"], row["destino"]):
+                continue                         # el mismo archivo por otra ruta: entre volúmenes se borraría el único
+            if _undecidable(row["origen"], row["destino"]):
+                res["indecidibles"].append(row)
+                continue
             prepare(row["destino"])
             _move_one(row["origen"], row["destino"], overwrite=True)
             res["reemplazados"].append(row)
@@ -663,6 +677,9 @@ def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=()
         try:
             if row.get("destino") and same_path(row["origen"], row["destino"]):
                 continue                         # el mismo archivo por otra ruta: no se descarta el único
+            if _undecidable(row["origen"], row["destino"]):
+                res["indecidibles"].append(row)
+                continue
             os.remove(row["origen"])
             res["descartados"].append(row)
         except OSError as e:
@@ -670,7 +687,7 @@ def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=()
     _prune_empty_dirs(prune, keep)
     manifest.update(estado="hecho", terminado=_now(),
                     **{k: res[k] for k in ("movidos", "iguales", "reemplazados", "descartados", "conflictos",
-                                           "fallos")})
+                                           "indecidibles", "fallos")})
     try:
         write_json_atomic(manifest_path, manifest)
     except (OSError, ValueError):

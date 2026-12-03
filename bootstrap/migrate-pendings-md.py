@@ -45,6 +45,7 @@ _LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks", "
 sys.path.insert(0, _LIB)
 
 import _db_shared          # noqa: E402
+import neb_paths           # noqa: E402
 import pendings            # noqa: E402
 
 _SCHEMA = _db_shared.INITIAL_SCHEMA_PATH          # esquema inicial del árbol de este script (6.48.0)
@@ -493,16 +494,14 @@ def _utf8_stdout():
             pass
 
 
-def _same_path(a, b):
-    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
-
-
 def _prepare(db_path):
     """Si db_path es la base por omisión (neb_paths.db_path del home): la guarda de la base sin mudar y la carpeta
     de datos (_db_shared.prepare_default_db; lanza UnmovedDb o DbUnavailable). Una base nueva sí se crea: el
     migrador también corre en una máquina sin neb.db. Otra ruta (--db) se abre tal cual."""
     home = os.path.expanduser("~")
-    if _same_path(db_path, _db_shared.resolve_db_path(home)):
+    # same_path y no may_be_same: con la base sin mudar la base por omisión no existe, y may_be_same trataría
+    # toda --db nueva como ella.
+    if neb_paths.same_path(db_path, _db_shared.resolve_db_path(home)):
         _db_shared.prepare_default_db(home)
 
 

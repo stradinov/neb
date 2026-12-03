@@ -21,7 +21,6 @@ import importlib.util
 import json
 import os
 import re
-import stat
 import sys
 import time
 from datetime import datetime, timezone
@@ -60,18 +59,7 @@ def _usage_tracker():
     return _UT
 
 
-def is_link(path):
-    """Enlace simbólico o junction (Path.is_junction es de 3.12). Otros reparse points no son enlaces."""
-    try:
-        if os.path.islink(path):
-            return True
-        tag = getattr(os.lstat(path), "st_reparse_tag", 0)
-        return tag in (getattr(stat, "IO_REPARSE_TAG_SYMLINK", 0xA000000C),
-                       getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003))
-    except FileNotFoundError:
-        return False
-    except OSError:
-        return True
+is_link = neb_paths.is_link
 
 
 # --------------------------------------------------------------------------- contexto

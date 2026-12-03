@@ -46,7 +46,6 @@ import os
 import re
 import shutil
 import sqlite3
-import stat
 import sys
 import tempfile
 import time
@@ -359,13 +358,13 @@ def _take_lock(home):
         return -1
     old = None
     legacy = _guided.legacy_lock_path(ctx)
-    if not _same_file(legacy, path) and os.path.isfile(legacy):
+    if not neb_paths.same_path(legacy, path) and os.path.isfile(legacy):
         try:
             old = _guided.try_lock(legacy, create=False)
             if old is None:
                 return None
         except OSError:
-            old = None                             # no se pudo abrir: tampoco lo toma una sesión 7.x
+            old = None              # no se pudo abrir ni revisar (enlace, permiso): una sesión 7.x tampoco lo toma
     try:
         new = _guided.try_lock(path)
     except OSError:
@@ -375,10 +374,6 @@ def _take_lock(home):
             _guided.unlock(old)
         return new
     return (old, new)
-
-
-def _same_file(a, b):
-    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
 
 def _release(held):
@@ -525,17 +520,30 @@ def _refuse(motivo, detalle, accion):
     return 1
 
 
-def _is_link(path):
-    """Enlace simbólico o junction (Path.is_junction es de 3.12; neb soporta 3.8+). Otros reparse points
-    (archivos de OneDrive, deduplicados) no son enlaces."""
+def _lstat_error(path):
+    """El error de os.lstat(path) si no es «no existe» (sin permiso, ruta de red caída), o None. neb_paths.is_link
+    responde False ante ese error: quien rechaza por un enlace lo revisa aparte."""
     try:
-        if os.path.islink(path):
-            return True
-        tag = getattr(os.lstat(path), "st_reparse_tag", 0)
-        return tag in (getattr(stat, "IO_REPARSE_TAG_SYMLINK", 0xA000000C),
-                       getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003))
-    except OSError:
-        return True
+        os.lstat(path)
+    except OSError as e:
+        return None if neb_paths._missing(e) else e
+    except ValueError as e:
+        return e
+    return None
+
+
+def _prune_pre_restore(folder, keep):
+    """Borra los neb.pre-restore.* de `folder` (con su -wal, -shm y -journal) salvo los que pueden ser uno de `keep`
+    (neb_paths.may_be_same: si no se sabe, no se borra)."""
+    import glob
+    for p in glob.glob(os.path.join(glob.escape(folder), _migrations.RESTORE_BACKUP_GLOB)):
+        if any(neb_paths.may_be_same(p, k) for k in keep):
+            continue
+        for f in (p, p + "-wal", p + "-shm", p + "-journal"):   # -journal: copia cortada a medias
+            try:
+                os.remove(f)
+            except OSError:
+                pass
 
 
 def restore(home, archivo, remigrar=False):
@@ -562,16 +570,29 @@ def _restore(home, archivo, remigrar=False):
     if not m:
         return _refuse("respaldo-no-valido", f"{name} no es un respaldo de {folder}",
                        "usa un neb.pre-paso-*.db o neb.pre-restore.*.db de `neb-migrate.py status`")
-    if not os.path.isfile(archivo) or _is_link(archivo) or _is_link(folder):
+    try:
+        parent = os.path.dirname(os.path.abspath(archivo))     # un nombre suelto: contra el directorio de trabajo
+    except ValueError:
+        parent = None
+    for p in (archivo, parent, folder):
+        e = _lstat_error(p) if p is not None else ValueError("ruta no válida")
+        if e is not None:                          # sin leerla no se sabe si es un enlace: restore es destructivo
+            return _refuse("respaldo-no-valido", f"no se pudo revisar {p} ({e})",
+                           "usa la ruta que muestra `neb-migrate.py status`")
+    if (not os.path.isfile(archivo) or neb_paths.is_link(archivo) or neb_paths.is_link(parent)
+            or neb_paths.is_link(folder)):
         return _refuse("respaldo-no-valido", "el archivo no existe o hay un enlace en la ruta",
                        "usa la ruta que muestra `neb-migrate.py status`")
-    # La carpeta de respaldos y el archivo no pueden ser enlace (arriba); un enlace en una carpeta superior (la
-    # carpeta de datos movida con junction, unidad subst) es del dev y no impide restaurar: se comparan rutas
-    # reales.
-    real_parent = os.path.normcase(os.path.realpath(os.path.dirname(os.path.abspath(archivo))))
-    if real_parent != os.path.normcase(os.path.realpath(folder)):
+    # Ni el archivo, ni su carpeta tal como la escribió el dev, ni la carpeta de respaldos pueden ser enlace (arriba):
+    # un archivo nombrado a través de un enlace a la carpeta de respaldos se rechaza. Un enlace en una carpeta
+    # superior (la carpeta de datos movida con junction, unidad subst, una junction a la carpeta de datos) no impide
+    # restaurar: a través de él solo se lee el nombre y, decidida la identidad de la carpeta, se opera sobre la ruta
+    # en la carpeta de respaldos, así que nada se escribe ni se poda a través del enlace. Ese mismo enlace como
+    # NEB_DATA sí se rechaza (_take_lock): ahí se escribiría a través de él.
+    if not neb_paths.same_path(parent, folder):
         return _refuse("respaldo-no-valido", f"el respaldo no está directamente en {folder}",
                        "usa la ruta que muestra `neb-migrate.py status`")
+    archivo = os.path.join(folder, name)
     ro = _migrations.open_readonly(archivo)
     if ro is None:
         return _refuse("respaldo-ilegible", f"no se pudo abrir {archivo}", "elige otro respaldo")
@@ -622,15 +643,7 @@ def _restore(home, archivo, remigrar=False):
     # Queda 1 neb.pre-restore: el nuevo; nunca se borra el archivo del que se restauró. Sin base previa
     # (pre = None) no hay nuevo, y no se poda.
     if pre:
-        keep = {os.path.normcase(os.path.abspath(p)) for p in (pre, archivo)}
-        import glob
-        for p in glob.glob(os.path.join(glob.escape(folder), _migrations.RESTORE_BACKUP_GLOB)):
-            if os.path.normcase(os.path.abspath(p)) not in keep:
-                for f in (p, p + "-wal", p + "-shm", p + "-journal"):   # -journal: copia cortada a medias
-                    try:
-                        os.remove(f)
-                    except OSError:
-                        pass
+        _prune_pre_restore(folder, (pre, archivo))
     print(json.dumps({"ok": True, "restaurada_desde": archivo, "respaldo_previo": pre,
                       "schema_version_db": v_r}, ensure_ascii=False))
     return 0
@@ -738,7 +751,7 @@ def _req_folder_ok(home):
     enlace, o todavía no existe (no_ofrecer la crea; al-iniciar calcula la oferta antes de crearla con el
     candado, y la primera sesión con 8.0.0 puede no tenerla aún)."""
     folder = os.path.dirname(_req_path(home))
-    if _machine.is_link(folder):
+    if _lstat_error(folder) is not None or neb_paths.is_link(folder):
         return False
     return os.path.isdir(folder) or not os.path.lexists(folder)
 
@@ -826,7 +839,11 @@ def no_ofrecer(home, r=None):
         print("no se pudo usar la carpeta de datos (%s): %s; la oferta seguirá saliendo"
               % (os.path.dirname(path), e), file=sys.stderr)
         return 1
-    if _machine.is_link(path):
+    e = _lstat_error(path)
+    if e is not None:
+        print("no se pudo leer %s (%s): no se escribe y la oferta seguirá saliendo" % (path, e), file=sys.stderr)
+        return 1
+    if neb_paths.is_link(path):
         print("%s es un enlace: no se escribe a través de él y la oferta seguirá saliendo" % path, file=sys.stderr)
         return 1
     rows = _req_read(home)

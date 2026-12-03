@@ -360,7 +360,7 @@ class TestMoverArchivos(Base):
         p = _relocate.plan_moves(_relocate.tree_pairs(self.a, self.b))
         names = {k: sorted(os.path.basename(r["origen"]) for r in v) for k, v in p.items()}
         self.assertEqual(names, {"mover": ["nuevo.md"], "iguales": ["igual.md"], "conflictos": ["distinto.md"],
-                                 "reemplazar": [], "descartar": []})
+                                 "reemplazar": [], "descartar": [], "indecidibles": []})
         self.assertEqual([r["bytes"] for r in p["mover"]], [1])
 
     def test_critico_apply_mueve_quita_iguales_deja_conflictos_y_escribe_el_manifiesto(self):

@@ -4,6 +4,30 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.4.0] - 2026-12-02
+
+> **Minor**: revisión de familia de la clase «una operación de archivo que no ve los alias de ruta» (symlink, junction, nombre corto 8.3, unidad `subst`, ruta UNC, otras mayúsculas) (`process/improvement.md` § "Recurrencia por familia (≥3 similares)"), tras diagnóstico del defecto C1 (origen Fase 4, tipo ejecución) en REQ `neb-directorio-datos-neb`. Nada que hacer al actualizar, salvo con `NEB_DATA` en `~/.claude` escrita por otra ruta, o con `~/.claude` enlazada a la carpeta que nombra `NEB_DATA`: los respaldos que quedaron en `~/.claude/backups/` se mueven a mano (viñeta en Fixed).
+
+### Changed
+- **Cambia fuerza normativa**: `hooks/README.md` § "Rutas del dev: identidad y escritura" obliga a quien agrega o cambia código de Neb que borra, poda, muda o reemplaza rutas del dev a probarlo con cada variante de `alias_variants`, y la suite trae una guarda estática; `tooling/config.md` § "Carpeta de datos" acota «nunca escribe a través de un enlace» al enlace que es o apunta a la carpeta de datos, a una carpeta dentro de ella o al archivo, y declara que un enlace que es una carpeta superior de la ruta de datos es del dev y se acepta.
+- `is_link` tiene una sola definición (`neb_paths`): symlink, junction o symlink de WSL. Ante un error de lectura distinto de «no existe» responde `False` y la operación falla con su error real (antes `_machine` respondía `True`). Otros reparse points (archivos de nube a petición, deduplicados) dejan de contar como enlace en la carpeta de datos, la mudanza y la purga de estado (antes `neb_paths`, `_migrations` y `_relocate` los trataban como enlace).
+- En la mudanza, un destino que es un reparse point sin ser enlace (nube a petición, deduplicado) ya no queda como conflicto: se compara por contenido (leerlo puede descargarlo) e, idéntico, se quita el origen. Un destino que no se puede leer queda como conflicto, también en `mover-estado`.
+
+### Fixed
+- `set-neb-env.py` ya no aborta con `exit 1` ante un `settings.json` con BOM: lo lee con `utf-8-sig` y lo escribe por `update_json`, que conserva el enlace, el BOM y el fin de línea.
+- Con `NEB_DATA` en `~/.claude` escrita por otra ruta (nombre corto, `subst`, UNC) o con `~/.claude` enlazada a la carpeta que nombra `NEB_DATA`, los respaldos de Neb vuelven a `neb-backups/`.
+- Los respaldos que una versión 8.0.0–8.3.x dejó en `~/.claude/backups/` con esa configuración o ese enlace no se mudan: `status`, `restore` y la poda ya no los ven. Si quieres conservarlos, muévelos a mano a `~/.claude/neb-backups/`.
+- `restore` acepta un respaldo nombrado por UNC; validado, opera siempre sobre su ruta en la carpeta de respaldos (antes, sobre la ruta tal como vino); uno nombrado a través de un enlace a la carpeta de respaldos se rechaza.
+- Con `NEB_DATA` en `~/.claude` escrita de otra forma, `neb-migrate` ya no responde `migracion-en-curso` en cada corrida.
+- `write-compas` rechaza un `compas.md` enlazado (`{"ok": false}`) en vez de escribir a través del enlace.
+- `restore` ya no borra el `neb.pre-restore.*` desde el que restauró cuando se le nombró por otra grafía.
+- `migrate-pendings-md --db` y `seed-pendings-taxonomy --db` con otra grafía de la base por omisión (nombre corto, `subst`, UNC, mayúsculas) detectan la base sin mudar y se niegan con ese aviso, en vez de crear otra base o responder «no existe la DB».
+- Un error de lectura al revisar el candado de `neb-migrate` recién abierto responde `candado-no-disponible`, no `migracion-en-curso`.
+- La mudanza a la carpeta de datos (8.0.0) ya no quita un archivo de `~/.claude` cuando no puede saber si origen y destino son el mismo: lo deja en su lugar, lo lista en el manifiesto si se escribe uno y responde `manual` en cada sesión mientras siga, también en `mover-estado`.
+
+### Notas
+- Pendiente en `[neb-identidad-rutas-latentes]` (`PD-1061`): la poda de respaldos de pasos de base, la poda de carpetas vacías de la mudanza y la creación de carpetas bajo la carpeta de datos todavía comparan por grafía. Son sitios latentes (sus llamadores arman las rutas con la misma grafía) y figuran como excepciones temporales de la guarda.
+
 ## [8.3.0] - 2026-12-01
 
 > **Minor**: los pendientes llevan fecha de inicio y fecha de compromiso, opcionales. La base se migra sola al conectar (paso de base 4, solo agrega columnas; no sube la mínima compatible). Nada que hacer al actualizar.

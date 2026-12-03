@@ -174,6 +174,22 @@ Cuando Neb se instala como **plugin** de Claude Code, su `hooks/hooks.json` regi
 4. Documentar en este README.
 5. Bump minor.
 
+## Rutas del dev: identidad y escritura
+
+Rige para el código de Neb en `hooks/`, `bootstrap/` y `migrations/` que compara, escribe, mueve o borra rutas del dev.
+
+**Identidad.** Dos rutas son la misma si nombran el mismo archivo en disco. Lo decide `neb_paths.same_path`: grafía igual, `os.path.samefile`, o —si alguna de las dos no existe— el ancestro existente más profundo de cada una es el mismo en disco y el resto de la ruta coincide. Comparar `normcase(abspath(...))` o `realpath` a mano no decide identidad (`realpath` no resuelve una ruta UNC). «Es `~/.claude`» también es una decisión de identidad: `neb_paths.is_legacy_dir`. La regla del nombre de `backup_dir` y `backups_dir` (cualquier carpeta llamada `.claude` usa `neb-backups/`) es aparte: no decide identidad. Límite: en una carpeta de Windows con distinción de mayúsculas activada, dos nombres que aún no existen y solo difieren en mayúsculas cuentan como el mismo.
+
+**Escritura, según el dueño del archivo.** Un archivo de Neb (carpeta de datos, respaldos, estado, caché, candados) no se escribe a través de un enlace que sea o apunte a la carpeta de datos, a una carpeta dentro de ella o al archivo; un enlace que es una carpeta superior de la ruta de datos es del dev y se acepta: [`../tooling/config.md`](../tooling/config.md) § "Carpeta de datos". Un archivo del dev o de Claude Code (`settings.json` y lo que el dev enlace desde sus dotfiles) se escribe en su destino real y el enlace nunca se reemplaza por un archivo regular: uno existente se reescribe con `update_json` de `hooks/lib/usage-tracker.py`; uno que falta se crea en su `realpath`.
+
+**Borrar o podar.** Antes de borrar o podar una ruta del dev, la comparación con lo que se conserva usa `neb_paths.may_be_same`: solo es falsa si las dos rutas existen y `samefile` dice que son distintas; ante cualquier error, no se borra. Todo lo demás (guardas, candados, avisos) usa `same_path`: si no puede decidir, la guarda no se aplica y la operación siguiente falla con su propio error.
+
+**Un solo «es enlace».** `neb_paths.is_link`: symlink, junction o symlink de WSL. Ante un error de lectura distinto de «no existe» responde falso, y la operación siguiente falla con su error real.
+
+**Pruebas.** Quien agrega o cambia código de Neb que borra, poda, muda o reemplaza rutas del dev, toma un candado o aplica una guarda por identidad, lo prueba en un `subTest` por cada variante de `alias_variants` (`hooks/tests/_alias.py`) y declara en la prueba el resultado que toca a cada una. Variante `grafia` (8.3, `subst`, UNC, mayúsculas): se trata como la misma ruta; la operación termina bien y hace lo esperado. Variante `enlace` (symlink, junction): en un archivo de Neb, rechazo si a través del enlace se escribiría o podaría (el enlace es la carpeta de datos configurada, una carpeta dentro de ella o el archivo, o apunta a uno de ellos), y aceptación si a través de él solo se lee y la operación sigue sobre la ruta canónica, o si el enlace es una carpeta superior de la ruta de datos (un ancestro de esa ruta); en un archivo del dev, escritura en el destino con el enlace intacto. Quien omite una variante anota en el registro del REQ cuál omitió y en qué máquina validó.
+
+La suite trae una guarda estática (`hooks/tests/test_identidad_rutas.py`) que falla ante una definición llamada `is_link`, `_is_link`, `same_path`, `_same_path`, `_same_file`, `may_be_same` o `is_legacy_dir` fuera de `neb_paths`, o ante una comparación directa con `normcase`. Quien necesita una excepción legítima la declara en la lista de la guarda, con su función y su motivo en una línea (una excepción temporal nombra el REQ que la retira); una excepción que ya no coincide con ningún sitio hace fallar la guarda. La guarda no ve comparaciones a través de un helper, `relpath`, `startswith` ni `basename`: eso lo cubren estas pruebas y la revisión.
+
 ## Filosofía
 
 - Idempotentes: corren múltiples veces sin efectos secundarios.

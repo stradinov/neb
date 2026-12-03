@@ -15,8 +15,10 @@ su fila de `schema_step` (todo o nada); el paso 1 (esquema inicial) también, y 
 Un paso destructivo lleva respaldo previo verificado en `<carpeta de la base>/backups/` (queda el último de cada
 paso; hasta 7.x, `neb-backups/`, que la migración guiada 8.0.0 muda).
 
-Este módulo NO importa módulos hermanos: el aviso de base (`_db_notice`, que corre `al-iniciar`) lee `SCHEMA_VERSION` de otro árbol como texto
-(regex sobre este archivo) sin cargarlo. Mantener la asignación en una sola línea literal.
+De sus hermanos, este módulo solo importa `neb_paths` (que no importa a ninguno): quien lo carga por ruta
+(bootstrap/neb-bootstrap-context.py) inserta antes su `hooks/lib` en `sys.path`. El aviso de base (`_db_notice`, que
+corre `al-iniciar`) lee `SCHEMA_VERSION` de otro árbol como texto (regex sobre este archivo) sin cargarlo. Mantener la
+asignación en una sola línea literal.
 
 Documento: tooling/migrations.md.
 """
@@ -25,10 +27,11 @@ import glob
 import os
 import re
 import sqlite3
-import stat
 import sys
 import time
 from datetime import datetime, timezone
+
+import neb_paths
 
 
 SCHEMA_VERSION = 4
@@ -537,29 +540,21 @@ def read_errors(con):
 # --------------------------------------------------------------------------- respaldo
 
 def backup_dir(db_path):
-    """Carpeta de los respaldos de la base: <carpeta de la base>/backups/. Si la base vive en una carpeta `.claude`
-    (una base abierta con --db, o NEB_DATA=~/.claude), neb-backups/: `~/.claude/backups/` es de Claude Code."""
+    """Carpeta de los respaldos de la base: <carpeta de la base>/backups/. Si la carpeta de la base es, en disco,
+    ~/.claude (neb_paths.is_legacy_dir, con el home de expanduser: NEB_DATA=~/.claude por cualquier grafía, o
+    ~/.claude enlazada a la carpeta de NEB_DATA) o se llama `.claude` (una base abierta con --db en otra carpeta
+    `.claude`), neb-backups/: `~/.claude/backups/` es de Claude Code."""
     folder = os.path.dirname(os.path.abspath(db_path))
-    name = LEGACY_BACKUP_DIR_NAME if os.path.basename(folder).lower() == ".claude" else BACKUP_DIR_NAME
+    legacy = os.path.basename(folder).lower() == ".claude" or neb_paths.is_legacy_dir(folder)
+    name = LEGACY_BACKUP_DIR_NAME if legacy else BACKUP_DIR_NAME
     return os.path.join(folder, name)
 
 
-def _is_link(path):
-    """Symlink o junction (Windows). Copia local de neb_paths._is_link: este módulo se carga también por ruta
-    (bootstrap/neb-bootstrap-context.py), sin hooks/lib en sys.path, y no puede importar a sus hermanos."""
-    try:
-        if os.path.islink(path):
-            return True
-        st = os.lstat(path)
-    except OSError:
-        return False
-    return bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
-
-
 def _private_dir(path):
-    """Crea la carpeta de respaldos (0700 donde el sistema lo respeta). OSError si es un enlace (symlink o
-    junction): un respaldo es una copia completa de la base y Neb no escribe a través de enlaces (8.0.0)."""
-    if _is_link(path):
+    """Crea la carpeta de respaldos (0700 donde el sistema lo respeta). OSError si es un enlace (neb_paths.is_link:
+    symlink, junction o symlink de WSL): un respaldo es una copia completa de la base y Neb no escribe a través de
+    enlaces (8.0.0)."""
+    if neb_paths.is_link(path):
         raise OSError(f"{path} es un enlace: Neb no escribe un respaldo a través de un enlace")
     os.makedirs(path, exist_ok=True)
     try:

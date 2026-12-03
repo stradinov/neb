@@ -110,10 +110,6 @@ def _stamp():
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S-%fZ")
 
 
-def _same_path(a, b):
-    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
-
-
 def _require_db(db_path):
     """Exige una base usable: un --db con typo no debe crear una DB vacía (sqlite3.connect la crearía en
     silencio). Si es la base por omisión (neb_paths.db_path del home) y la base sigue sin mudar en ~/.claude,
@@ -121,7 +117,7 @@ def _require_db(db_path):
     if _db_shared._is_usable_db(db_path):
         return
     home = os.path.expanduser("~")
-    if _same_path(db_path, _db_shared.resolve_db_path(home)):
+    if neb_paths.same_path(db_path, _db_shared.resolve_db_path(home)):
         err = _db_shared.unmoved_legacy(home)
         if err is not None:
             raise RuntimeError(f"{err.detalle} Cómo: {err.accion}.")
