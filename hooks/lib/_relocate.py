@@ -23,7 +23,8 @@ Lo usa la migración guiada de 8.0.0 (migrations/8.0.0.py). Tres piezas, ninguna
        lugar) y lo regresa a WAL.
 - plan_moves / apply_moves: mueve archivos sin pisar nada. Un homónimo idéntico en el destino quita el origen;
   uno distinto es un conflicto que queda en su lugar (salvo `newer_wins`, para estado efímero y caché, donde queda
-  el más nuevo). Antes de mover escribe un MANIFIESTO JSON nuevo (origen, destino y tamaño de cada archivo), que es
+  el más nuevo si las dos fechas se pueden leer y, al ir a quitar el origen, el destino sigue siendo un archivo
+  regular). Antes de mover escribe un MANIFIESTO JSON nuevo (origen, destino y tamaño de cada archivo), que es
   con qué deshacer el movimiento, y al terminar lo reescribe con lo que pasó.
 - write_witness / is_witness: la base testigo, una base SQLite con solo la tabla schema_step y la fila
   (step=1000, min_code=1000), sin tabla `work`. El código 6.48–7.6 de una sesión abierta antes de actualizar la
@@ -95,6 +96,20 @@ def ensure_tree(root, rel=""):
     for part in [p for p in rel.replace("\\", "/").split("/") if p]:
         path = neb_paths.ensure_dir(os.path.join(path, part))
     return path
+
+
+def ensure_within(folder, root):
+    """Crea `folder` (0700). Si está dentro de `root` en disco (neb_paths.relative_within: vale por nombre corto
+    8.3, unidad subst, UNC o enlace), comprueba `root`, la carpeta de la ruta de `folder` que es `root` y cada
+    nivel de ahí a `folder`: ninguno puede ser un enlace. Fuera de `root`, solo se revisa `folder`. Devuelve la
+    carpeta final; ValueError si un nivel es un enlace o no es carpeta."""
+    found = neb_paths.relative_within(folder, root)
+    if found is None:
+        return neb_paths.ensure_dir(folder)
+    ancestro, tramo = found
+    if is_link(os.path.abspath(root)):          # abspath: sin separador final, lstat no sigue el enlace
+        raise ValueError(f"{root} es un enlace: Neb no escribe a través de enlaces")
+    return ensure_tree(ancestro, tramo)
 
 
 # =========================================================================== base testigo
@@ -476,9 +491,10 @@ def plan_moves(pairs, newer_wins=False):
        mover          el destino no existe
        indecidibles   no se puede saber si origen y destino son el mismo archivo: nada se toca
        iguales        el destino tiene los mismos bytes: se quita el origen
-       conflictos     el destino es distinto, no se pudo leer o no es un archivo regular: nada se toca
+       conflictos     el destino es distinto, no se pudo leer o no es un archivo regular, o con newer_wins no se
+                      pudo leer la fecha de alguno de los dos: nada se toca
        reemplazar     con newer_wins, el origen es más nuevo: reemplaza al destino
-       descartar      con newer_wins, el destino es más nuevo: se quita el origen
+       descartar      con newer_wins, el origen no es más nuevo: se quita el origen
     Cada elemento: {"origen", "destino", "bytes"}. Solo lee."""
     out = {"mover": [], "iguales": [], "conflictos": [], "reemplazar": [], "descartar": [], "indecidibles": []}
     for src, dst in pairs:
@@ -503,7 +519,8 @@ def plan_moves(pairs, newer_wins=False):
             try:
                 newer = os.path.getmtime(src) > os.path.getmtime(dst)
             except OSError:
-                newer = False
+                out["conflictos"].append(row)    # sin fecha no se sabe cuál es el más nuevo: no se quita ninguno
+                continue
             out["reemplazar" if newer else "descartar"].append(row)
         else:
             out["conflictos"].append(row)
@@ -586,8 +603,7 @@ def _move_one(src, dst, overwrite=False):
 
 def _prune_empty_dirs(roots, keep):
     """Borra, de abajo hacia arriba, las carpetas vacías bajo cada raíz (y la raíz) que la mudanza dejó; nunca una
-    de `keep` ni un enlace."""
-    keep_n = {os.path.normcase(os.path.abspath(k)) for k in keep}
+    de `keep` ni un enlace. Si no puede saber si una carpeta es una de `keep` (neb_paths.may_be_same), no la borra."""
     for root in roots:
         if is_link(root) or not os.path.isdir(root):
             continue
@@ -596,7 +612,7 @@ def _prune_empty_dirs(roots, keep):
             subdirs[:] = [d for d in subdirs if not is_link(os.path.join(cur, d))]
             dirs.append(cur)
         for d in sorted(dirs, key=len, reverse=True):
-            if os.path.normcase(os.path.abspath(d)) in keep_n:
+            if any(neb_paths.may_be_same(d, k) for k in keep):
                 continue
             try:
                 os.rmdir(d)                      # solo si está vacía
@@ -606,8 +622,12 @@ def _prune_empty_dirs(roots, keep):
 
 def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=(), keep=()):
     """Mueve lo que plan_moves deja mover, con su manifiesto. `dst_root`: la carpeta bajo la que caen los destinos
-    (se crea, sin enlaces, nivel por nivel). `prune`: carpetas de origen que se borran si quedan vacías (nunca las
-    de `keep`). Devuelve {"manifiesto", "movidos", "iguales", "reemplazados", "descartados", "conflictos",
+    (se crea, sin enlaces, nivel por nivel: ensure_within). `prune`: carpetas de origen que se borran si quedan
+    vacías (nunca las de `keep`). Antes de quitar un origen que se descarta vuelve a mirar el destino: si ya no
+    existe, es un enlace o no es un archivo regular, la fila queda en `conflictos` y el origen en su lugar. Queda
+    una ventana entre esa comprobación y el borrado del origen, y no detecta otro archivo regular que reemplace al
+    destino.
+    Devuelve {"manifiesto", "movidos", "iguales", "reemplazados", "descartados", "conflictos",
     "indecidibles", "fallos"} (listas de filas {"origen", "destino", "bytes"[, "motivo"]}); "manifiesto" es None si
     no hubo nada que hacer. Lanza OSError/ValueError solo si no se pudo escribir el manifiesto (entonces no se movió
     nada)."""
@@ -628,15 +648,7 @@ def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=()
     res["manifiesto"] = manifest_path
 
     def prepare(dst):
-        folder = os.path.dirname(os.path.abspath(dst))
-        try:
-            rel = os.path.relpath(folder, os.path.abspath(dst_root))
-        except ValueError:                       # otra unidad (Windows)
-            rel = os.pardir
-        if rel == os.pardir or rel.startswith(os.pardir + os.sep):
-            neb_paths.ensure_dir(folder)         # fuera de dst_root: solo se revisa la carpeta final
-        else:
-            ensure_tree(dst_root, "" if rel == os.curdir else rel)
+        ensure_within(os.path.dirname(os.path.abspath(dst)), dst_root)
 
     for row in p["mover"]:
         try:
@@ -679,6 +691,9 @@ def apply_moves(pairs, manifest_path, step, dst_root, newer_wins=False, prune=()
                 continue                         # el mismo archivo por otra ruta: no se descarta el único
             if _undecidable(row["origen"], row["destino"]):
                 res["indecidibles"].append(row)
+                continue
+            if is_link(row["destino"]) or not os.path.isfile(row["destino"]):
+                res["conflictos"].append(row)    # el destino cambió desde el plan: el origen es el que queda
                 continue
             os.remove(row["origen"])
             res["descartados"].append(row)

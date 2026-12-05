@@ -236,9 +236,10 @@ def _db_notice(bootstrap_dir, neb_home=None, home=None):
     if con is None:
         return None
     try:
+        import neb_paths
         v, f = mig.read_version(con)
         trees = [(own_root, mig.code_version(), True)]
-        if neb_home and os.path.normcase(os.path.abspath(neb_home)) != os.path.normcase(os.path.abspath(own_root)):
+        if neb_home and not neb_paths.same_path(neb_home, own_root):
             clone_mig = os.path.join(neb_home, 'hooks', 'lib', '_migrations.py')
             c_clone = mig.read_schema_version_text(clone_mig)
             if c_clone is not None:

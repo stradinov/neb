@@ -163,6 +163,12 @@ def _deepest_existing(path):
         cur = parent
 
 
+def _same_spelling(a, b):
+    """Igual grafía (normcase) de dos rutas tal como vienen: no llama a abspath ni toca el disco. El único lugar
+    de este módulo que compara rutas con normcase."""
+    return os.path.normcase(a) == os.path.normcase(b)
+
+
 def same_path(a, b):
     """True si `a` y `b` nombran el mismo archivo o carpeta en disco: igual grafía (abspath + normcase), el mismo
     archivo (os.path.samefile: nombre corto 8.3, unidad subst, UNC a la misma unidad, enlace en la ruta, mayúsculas
@@ -173,7 +179,7 @@ def same_path(a, b):
     en mayúsculas cuentan como el mismo."""
     try:
         pa, pb = os.path.abspath(a), os.path.abspath(b)
-        if os.path.normcase(pa) == os.path.normcase(pb):
+        if _same_spelling(pa, pb):
             return True
         try:
             return os.path.samefile(pa, pb)
@@ -186,7 +192,7 @@ def same_path(a, b):
         (anc_a, rest_a), (anc_b, rest_b) = found_a, found_b
         if not rest_a or not rest_b:
             return False                   # una existe y la otra no: no son el mismo archivo
-        if os.path.normcase(os.path.join(*rest_a)) != os.path.normcase(os.path.join(*rest_b)):
+        if not _same_spelling(os.path.join(*rest_a), os.path.join(*rest_b)):
             return False
         return os.path.samefile(anc_a, anc_b)
     except (OSError, ValueError):
@@ -201,6 +207,55 @@ def may_be_same(a, b):
         return os.path.samefile(a, b)
     except (OSError, ValueError, TypeError):
         return True
+
+
+def _ancestors(path):
+    """(carpeta, tramo de ahí a `path`) de una ruta absoluta, de ella misma (tramo '') hacia arriba."""
+    rest = ""
+    cur = path
+    while True:
+        yield cur, rest
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            return
+        name = os.path.basename(cur)
+        rest = os.path.join(name, rest) if rest else name
+        cur = parent
+
+
+def _within_by_spelling(path, root):
+    """relative_within sin tocar el disco: el ancestro de `path` (absoluta) con la misma grafía que `root`. Las
+    dos se comparan sin separador final: dirname da `\\\\srv\\share\\` para la raíz de un recurso UNC."""
+    seps = os.sep + (os.altsep or "")
+    root = os.path.abspath(root).rstrip(seps)
+    return next(((anc, rest) for anc, rest in _ancestors(path) if _same_spelling(anc.rstrip(seps), root)), None)
+
+
+def relative_within(path, root):
+    """Si `path` está dentro de `root` en disco (o es `root`): (ancestro, tramo), con `ancestro` la carpeta de la
+    ruta de `path`, tal como está escrita, que es `root` en disco (la más profunda, si hay un enlace de vuelta a
+    `root`) y `tramo` lo que va de ahí a `path` ('' si es la misma). None si está fuera. Para decidir «está dentro
+    de» antes de escribir, mover o borrar: `relpath` y `startswith` no ven el nombre corto 8.3, la unidad subst,
+    el UNC ni el enlace. Solo lee, y no rechaza enlaces: eso es de quien escribe (ensure_dir).
+    Con `root` existente compara el `os.stat` de cada ancestro con el de `root` (os.path.samestat); si `root` o
+    un ancestro no se pueden leer por otra cosa que «no existe» (red caída, sin permiso, NUL), decide solo la
+    grafía y no vuelve a tocar el disco. Si `root` no existe, decide same_path ancestro por ancestro, cada uno con
+    su propia subida: ahí un error de red no corta, cuesta una espera por ancestro."""
+    path = os.path.abspath(path)
+    try:
+        root_st = os.stat(root)
+    except (OSError, ValueError) as e:
+        if _missing(e):
+            return next(((anc, rest) for anc, rest in _ancestors(path) if same_path(anc, root)), None)
+        return _within_by_spelling(path, root)
+    for anc, rest in _ancestors(path):
+        try:
+            if os.path.samestat(os.stat(anc), root_st):
+                return anc, rest
+        except (OSError, ValueError) as e:
+            if not _missing(e):
+                return _within_by_spelling(path, root)
+    return None
 
 
 def is_legacy_dir(folder, home=None):
@@ -255,20 +310,21 @@ _is_link = is_link
 
 
 def ensure_dir(path, root=None):
-    """Crea `path` (y padres) con 0700 si falta. ValueError si es un enlace o no es carpeta. Con `root` (un
-    ancestro de `path`, p. ej. la carpeta de datos), revisa también cada carpeta de `root` a `path`: una carpeta
-    de datos enlazada no se cuela por una subcarpeta."""
+    """Crea `path` (y padres) con 0700 si falta. ValueError si es un enlace o no es carpeta. Con `root` (la
+    carpeta bajo la que cae `path`, p. ej. la carpeta de datos), revisa también `root`, la carpeta de la ruta de
+    `path` que es `root` en disco (relative_within: vale por nombre corto 8.3, unidad subst, UNC o enlace) y cada
+    carpeta de ahí a `path`: una carpeta de datos enlazada no se cuela por una subcarpeta, ni un enlace que
+    apunta a ella. Lo que queda por encima de `root` no se revisa. Si `path` no está dentro de `root`, solo se
+    revisa `path`."""
     chain = [path]
     if root is not None:
-        stop = os.path.normcase(os.path.abspath(root))
-        cur = os.path.abspath(path)
-        while os.path.normcase(cur) != stop:
-            parent = os.path.dirname(cur)
-            if parent == cur:          # root no es ancestro: solo se revisa `path`
-                chain = [path]
-                break
-            cur = parent
-            chain.append(cur)
+        found = relative_within(path, root)
+        if found is not None:
+            cur, tramo = found
+            chain = [os.path.abspath(root), cur]          # abspath: sin separador final, lstat no sigue el enlace
+            for part in tramo.split(os.sep) if tramo else ():
+                cur = os.path.join(cur, part)
+                chain.append(cur)
     for item in chain:
         if _is_link(item):
             raise ValueError(f"{item} es un enlace: Neb no escribe a través de enlaces")

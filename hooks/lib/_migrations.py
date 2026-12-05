@@ -606,10 +606,10 @@ def prune_backups(db_path, pattern, keep_path):
     """Borra los archivos de <pattern> en la carpeta de respaldos (backup_dir) salvo keep_path (queda 1 de ese
     patrón), con sus -wal,
     -shm y -journal (desde 7.5.0 también el -journal: una copia que se cortó a medias, p. ej. porque la
-    plataforma mató la entrada de migración por su timeout, lo deja al lado)."""
-    keep = os.path.normcase(os.path.abspath(keep_path)) if keep_path else None
+    plataforma mató la entrada de migración por su timeout, lo deja al lado). Si no puede saber si un archivo es
+    keep_path (neb_paths.may_be_same: keep_path no existe o no se puede leer), no lo borra."""
     for p in glob.glob(os.path.join(glob.escape(backup_dir(db_path)), pattern)):
-        if keep and os.path.normcase(os.path.abspath(p)) == keep:
+        if keep_path and neb_paths.may_be_same(p, keep_path):
             continue
         for f in (p, p + "-wal", p + "-shm", p + "-journal"):
             _remove_quiet(f)

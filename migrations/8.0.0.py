@@ -73,13 +73,7 @@ def _manifest_path(ctx, step):
 
 def _prepare(ctx, folder):
     """Crea `folder` (0700) comprobando cada nivel desde la carpeta de datos: ninguno puede ser un enlace."""
-    try:
-        rel = os.path.relpath(os.path.abspath(folder), os.path.abspath(ctx.data_dir))
-    except ValueError:                                   # otra unidad (Windows)
-        rel = os.pardir
-    if rel == os.pardir or rel.startswith(os.pardir + os.sep):
-        return _relocate.ensure_tree(folder)
-    return _relocate.ensure_tree(ctx.data_dir, "" if rel == os.curdir else rel)
+    return _relocate.ensure_within(folder, ctx.data_dir)
 
 
 def _rows_text(rows):
@@ -96,20 +90,19 @@ def _moves_result(res, what, dst):
         f"; {dropped} ya estaba(n) en el destino y se quitaron del origen" if dropped else "")
     if respaldo:
         resumen += f"; manifiesto con qué deshacerlo: {respaldo}"
+    conflictos = (f"Quedan en su lugar, porque en el destino hay un archivo con el mismo nombre y otro contenido "
+                  "(o no se pudo leer alguno de los dos, o el destino no es un archivo regular o dejó de existir "
+                  f"antes de quitar el origen): {_rows_text(res['conflictos'])}. Compara cada uno con el del "
+                  "destino, conserva el que sirva y quita el otro de ~/.claude; si el destino ya no existe, no "
+                  "quites nada: se muda solo en la siguiente sesión") if res["conflictos"] else ""
     indecidibles = (f"Quedan en su lugar, porque no se pudo saber si el origen y el destino son el mismo archivo: "
                     f"{_rows_text(res['indecidibles'])}. Revisa cada uno: si es el mismo archivo no hay nada que "
                     "mudar; si no, muévelo a mano a la carpeta de datos") if res["indecidibles"] else ""
+    manual = [m for m in (conflictos, indecidibles) if m]
     if res["fallos"]:
         return {"estado": "fallo", "respaldo": respaldo,
                 "detalle": f"{resumen}. No se pudieron mudar: {_rows_text(res['fallos'])}; se reintenta en el "
-                           "siguiente inicio de sesión" + (f". {indecidibles}" if indecidibles else "")}
-    manual = []
-    if res["conflictos"]:
-        manual.append(f"Quedan en su lugar, porque en el destino hay un archivo con el mismo nombre y otro contenido "
-                      f"(o que no se pudo leer): {_rows_text(res['conflictos'])}. Compara cada uno con el del "
-                      "destino, conserva el que sirva y quita el otro de ~/.claude")
-    if indecidibles:
-        manual.append(indecidibles)
+                           "siguiente inicio de sesión" + "".join(f". {m}" for m in manual)}
     if manual:
         return {"estado": "manual", "respaldo": respaldo, "detalle": f"{resumen}. " + ". ".join(manual)}
     if not respaldo:

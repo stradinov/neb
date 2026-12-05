@@ -740,13 +740,24 @@ def idle_skills(p, u):
     return classify(p, u) == IN_USE and bool(p["skills"]) and u["skill"][0] == 0
 
 
+def _same_settings_by_spelling(a, b):
+    """Respaldo de project_overrides sin neb_paths (cargado por ruta desde una carpeta que no trae hooks/lib):
+    solo la grafía."""
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
 def project_overrides(cwd, user_settings):
     """{id: (archivo, valor)} de `enabledPlugins` en `.claude/settings.json` y `settings.local.json` del cwd
-    (el local gana); se omite el archivo si es el mismo settings de usuario (cwd = home)."""
+    (el local gana); se omite el archivo si es el mismo settings de usuario (cwd = home, también por otra ruta:
+    neb_paths.same_path; sin neb_paths, solo por grafía)."""
+    try:
+        from neb_paths import same_path as same
+    except ImportError:
+        same = _same_settings_by_spelling
     out = {}
     for fn in ("settings.json", "settings.local.json"):
         path = os.path.join(cwd, ".claude", fn)
-        if os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(user_settings)):
+        if same(path, user_settings):
             continue
         d = _load_json(path) or {}
         for pid, v in (d.get("enabledPlugins") or {}).items() if isinstance(d.get("enabledPlugins"), dict) else []:

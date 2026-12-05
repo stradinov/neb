@@ -2,17 +2,20 @@
 """test_identidad_rutas.py — identidad de rutas del dev (hooks/README.md § "Rutas del dev: identidad y escritura").
 
   • Guarda estática (con `ast`) sobre los `.py` de hooks/, bootstrap/ y migrations/ (sin hooks/tests/):
-      (a) un `def` llamado is_link, _is_link, same_path, _same_path, _same_file, may_be_same o is_legacy_dir
-          fuera de hooks/lib/neb_paths.py (una asignación no cuenta);
+      (a) un `def` llamado is_link, _is_link, same_path, _same_path, _same_file, may_be_same, is_legacy_dir o
+          _same_spelling fuera de hooks/lib/neb_paths.py (una asignación no cuenta);
       (b) una comparación ==, !=, in o not in donde un operando es una llamada a `normcase` (nombre suelto u
           os.path.normcase), o un nombre o conjunto construido con `normcase` en la misma función (por
-          asignación, desempaque, `+=`, `:=` o como variable de un `for` o una comprensión).
-    Las excepciones se declaran por módulo y función, con su motivo; una excepción que no cubre ningún sitio
-    marcado hace fallar la guarda.
+          asignación, desempaque, `+=`, `:=` o como variable de un `for` o una comprensión);
+      (c) fuera de hooks/lib/neb_paths.py, un uso de `_same_spelling` (llamada, referencia por nombre o
+          atributo, o import): la comparación por grafía de neb_paths. Una excepción de (b) no la cubre.
+    Las excepciones de (a) y (b) se declaran por módulo y función, con su motivo; una excepción que no cubre
+    ningún sitio marcado hace fallar la guarda. (c) no admite excepciones.
   • Fragmentos sintéticos que prueban que la guarda marca cada forma y no marca lo que no debe.
 
-Alcance declarado de la guarda: no ve comparaciones a través de un helper propio, relpath/startswith ni
-basename(...) ==; eso lo cubren las pruebas con `alias_variants` y la revisión.
+Alcance declarado de la guarda: no ve comparaciones a través de otro helper propio, relpath/startswith,
+basename(...) == ni un acceso dinámico (getattr) a `_same_spelling`; eso lo cubren las pruebas con
+`alias_variants` y la revisión.
 
 Framework: unittest (stdlib). La guarda solo lee archivos del repo.
   py -m unittest discover -s hooks/tests -p test_identidad_rutas.py
@@ -35,25 +38,20 @@ EXCLUIDA = os.path.join("hooks", "tests")
 MODULO_PUNTO_UNICO = "hooks/lib/neb_paths"
 NOMBRES_REGLA_A = frozenset({
     "is_link", "_is_link", "same_path", "_same_path", "_same_file", "may_be_same", "is_legacy_dir",
+    "_same_spelling",
 })
+NOMBRE_GRAFIA = "_same_spelling"                         # comparación por grafía de neb_paths: usarla fuera es la regla (c)
 AMBITO_MODULO = "<module>"
-
-PD_1061 = "pendiente en `[neb-identidad-rutas-latentes]` (`PD-1061`)"
 
 # (regla, módulo, función calificada, motivo). Módulo: ruta desde la raíz del repo, con '/' y sin `.py`.
 EXCEPCIONES = (
     ("a", "hooks/preprocess-prompt", "_is_link", "respaldo mínimo para cuando `neb_paths` no importó"),
-    # Permanentes. `neb_paths.may_be_same` se suma solo si al escribirla compara con normcase.
-    ("b", "hooks/lib/neb_paths", "same_path", "la definición de la identidad"),
+    # `neb_paths.may_be_same` se suma solo si al escribirla compara con normcase.
+    ("b", "hooks/lib/neb_paths", "_same_spelling", "la definición de la identidad"),
     ("b", "hooks/lib/req_link", "_change_md_rel", "ruta relativa para `trace`, sin efecto sobre archivos"),
     ("b", "migrations/7.3.0", "_borrar_copias_anteriores", "`keep` sale del mismo `scandir`"),
     ("b", "bootstrap/check-references", "resolve_path", "herramienta de referencias, fuera del alcance"),
-    # Temporales.
-    ("b", "hooks/lib/_migrations", "prune_backups", PD_1061),
-    ("b", "hooks/lib/_relocate", "_prune_empty_dirs", PD_1061),
-    ("b", "hooks/lib/neb_paths", "ensure_dir", PD_1061),
-    ("b", "hooks/lib/usage-tracker", "project_overrides", PD_1061),
-    ("b", "bootstrap/neb-bootstrap-context", "_db_notice", PD_1061),
+    ("b", "hooks/lib/usage-tracker", "_same_settings_by_spelling", "respaldo sin `neb_paths`"),
 )
 
 _OPS_REGLA_B = (ast.Eq, ast.NotEq, ast.In, ast.NotIn)
@@ -167,6 +165,14 @@ def _analizar_ambito(modulo, cuerpo, calificado, punto_unico, sitios):
     propios, anidados = _nodos_del_ambito(cuerpo)
     nombres = _nombres_construidos(propios)
     for nodo in propios:
+        # Todo uso de `_same_spelling` fuera de neb_paths: llamada, referencia (nombre o atributo) o import.
+        if not punto_unico and (
+                (isinstance(nodo, ast.Name) and nodo.id == NOMBRE_GRAFIA)
+                or (isinstance(nodo, ast.Attribute) and nodo.attr == NOMBRE_GRAFIA)
+                or (isinstance(nodo, ast.ImportFrom) and any(a.name == NOMBRE_GRAFIA for a in nodo.names))):
+            # Letra propia: una excepción de la regla (b) no la cubre.
+            sitios.append(Sitio(modulo, nodo.lineno, "c", calificado or AMBITO_MODULO))
+            continue
         if not isinstance(nodo, ast.Compare):
             continue
         operandos = [nodo.left] + list(nodo.comparators)
@@ -252,7 +258,7 @@ class TestGuardaIdentidad(unittest.TestCase):
         llaves = [(r, m, f) for r, m, f, _motivo in EXCEPCIONES]
         self.assertEqual(len(llaves), len(set(llaves)))
         for regla, modulo, funcion, motivo in EXCEPCIONES:
-            self.assertIn(regla, ("a", "b"))
+            self.assertIn(regla, ("a", "b"), f"{modulo}.{funcion}: solo (a) y (b) admiten excepciones; (c) no")
             self.assertTrue(motivo.strip(), f"{modulo}.{funcion} sin motivo")
             self.assertNotIn("\n", motivo)
 
@@ -269,7 +275,8 @@ class TestGuardaFragmentos(unittest.TestCase):
 
     def test_regla_a_cada_nombre_fuera_de_neb_paths(self):
         # La lista del README, escrita aquí: si sale de NOMBRES_REGLA_A, quitar un nombre no se notaría.
-        for nombre in ("is_link", "_is_link", "same_path", "_same_path", "_same_file", "may_be_same", "is_legacy_dir"):
+        for nombre in ("is_link", "_is_link", "same_path", "_same_path", "_same_file", "may_be_same", "is_legacy_dir",
+                       "_same_spelling"):
             with self.subTest(nombre=nombre):
                 texto = f"import os\n\n\ndef {nombre}(a, b=None):\n    return False\n"
                 self.assertEqual(self.marcados(texto), [("a", 4, nombre)])
@@ -450,13 +457,14 @@ class TestGuardaFragmentos(unittest.TestCase):
         """
         self.assertEqual(self.marcados(texto), [])
 
-    def test_recorrido_excluye_hooks_tests_y_neb_paths_solo_de_la_regla_a(self):
+    def test_recorrido_excluye_hooks_tests_y_neb_paths_de_las_reglas_a_y_c(self):
         raiz = tempfile.mkdtemp(prefix="neb-guarda-")
         self.addCleanup(shutil.rmtree, raiz, True)
         archivos = {
-            "hooks/tests/test_x.py": "def same_path(a, b):\n    return normcase(a) == b\n",
-            "hooks/lib/neb_paths.py": "def same_path(a, b):\n    return normcase(a) == b\n",
-            "hooks/lib/otro.py": "def _same_path(a, b):\n    return a == b\n",
+            "hooks/tests/test_x.py": "def same_path(a, b):\n    return normcase(a) == b or _same_spelling(a, b)\n",
+            "hooks/lib/neb_paths.py": "def same_path(a, b):\n    return normcase(a) == b or _same_spelling(a, b)\n",
+            "hooks/lib/otro.py": ("def _same_path(a, b):\n    return a == b\n\n\n"
+                                  "def f(a, b):\n    return neb_paths._same_spelling(a, b)\n"),
             "bootstrap/b.py": "def g(a, b):\n    return normcase(a) != b\n",
             "migrations/9.9.9.py": "def h(a, b):\n    return a in {normcase(b)}\n",
             "docs/fuera.py": "def is_link(p):\n    return False\n",
@@ -470,6 +478,7 @@ class TestGuardaFragmentos(unittest.TestCase):
             "bootstrap/b.py:2 regla (b) en g",
             "hooks/lib/neb_paths.py:2 regla (b) en same_path",
             "hooks/lib/otro.py:1 regla (a) en _same_path",
+            "hooks/lib/otro.py:6 regla (c) en f",
             "migrations/9.9.9.py:2 regla (b) en h",
         ])
 
@@ -2383,6 +2392,816 @@ class TestMudanzaQ7(_BaseMudanza):
                 parche, _llamadas = _open_ilegible(dst)
                 with parche:
                     self.assertIsNone(_relocate.same_content(src, dst))
+
+
+# --------------------------------------------------------------------------- sitios latentes (PD-1061): D5, D6
+
+def _enlace_a_carpeta(test_case, destino, enlace):
+    """Junction (Windows) o symlink a la carpeta `destino`; la prueba se omite si la máquina no da ninguno."""
+    if WINDOWS:
+        return _junction_o_omitir(test_case, destino, enlace)
+    try:
+        os.symlink(destino, enlace, target_is_directory=True)
+    except (OSError, NotImplementedError) as e:
+        test_case.skipTest(f"sin privilegio de enlaces: {e}")
+    test_case.addCleanup(_alias._quitar_enlace, enlace)
+    return enlace
+
+
+class TestPodaRespaldosDePaso(unittest.TestCase):
+    """L2 (D5): _migrations.prune_backups conserva `keep_path` nombrado por cualquier alias y, si no puede saber si
+    un respaldo es el que se conserva, no lo borra."""
+
+    PATRON = "neb.pre-paso-2.*.db"
+    KEEP = "neb.pre-paso-2.20250102T000000Z.db"
+    OTRO = "neb.pre-paso-2.20240101T000000Z.db"
+
+    def setUp(self):
+        self.home = _entorno.home_temporal(self, neb=True)
+        entorno = _entorno.home_en_proceso(self.home)
+        entorno.__enter__()
+        self.addCleanup(entorno.__exit__, None, None, None)
+        self.db = os.path.join(self.home, ".neb", "neb.db")
+        self.backups = _migrations.backup_dir(self.db)
+        os.makedirs(self.backups)
+        self.keep = os.path.join(self.backups, self.KEEP)
+        self.otro = os.path.join(self.backups, self.OTRO)
+
+    def _sembrar(self):
+        for ruta in (self.keep, self.otro, self.otro + "-journal"):
+            _archivo(ruta)
+
+    def _assert_podado(self, *contexto):
+        self.assertTrue(os.path.isfile(self.keep), ("el respaldo que se conserva sigue",) + contexto)
+        self.assertFalse(os.path.exists(self.otro), contexto)
+        self.assertFalse(os.path.exists(self.otro + "-journal"), contexto)
+
+    def test_critico_keep_por_cada_alias_de_la_carpeta(self):
+        for variante, tipo, alias in alias_variants(self, self.backups):
+            with self.subTest(variante=variante, tipo=tipo):
+                self._sembrar()
+                _migrations.prune_backups(self.db, self.PATRON, os.path.join(alias, self.KEEP))
+                # grafía y enlace: `keep_path` nombra, por otra ruta, el archivo que la poda encuentra en la carpeta
+                # de respaldos; sigue. La poda recorre la carpeta canónica: nada se borra a través del enlace.
+                self._assert_podado(variante)
+
+    def test_critico_keep_por_cada_alias_del_archivo(self):
+        self._sembrar()
+        for variante, tipo, alias in alias_variants(self, self.keep):
+            with self.subTest(variante=variante, tipo=tipo):
+                self._sembrar()
+                _migrations.prune_backups(self.db, self.PATRON, alias)
+                self._assert_podado(variante)          # los dos tipos: el mismo archivo por otra ruta
+
+    def test_critico_si_no_se_sabe_no_se_borra(self):
+        self._sembrar()
+        parche, llamadas = _samefile_indecidible(self.otro, self.keep)
+        with parche:
+            _migrations.prune_backups(self.db, self.PATRON, self.keep)
+        self.assertTrue(llamadas, "se consultó samefile para el par")
+        self.assertTrue(os.path.isfile(self.otro), "indecidible: no se borra")
+        self.assertTrue(os.path.isfile(self.keep))
+        # Un `keep_path` que no existe tampoco se puede comparar: no se borra nada.
+        _migrations.prune_backups(self.db, self.PATRON, os.path.join(self.backups, "falta.db"))
+        self.assertTrue(os.path.isfile(self.otro))
+
+    def test_sin_keep_poda_todo_el_patron(self):
+        self._sembrar()
+        ajeno = _archivo(os.path.join(self.backups, "neb.pre-paso-3.20240101T000000Z.db"))
+        _migrations.prune_backups(self.db, self.PATRON, None)
+        self.assertEqual(sorted(os.listdir(self.backups)), [os.path.basename(ajeno)])
+
+
+class TestPodaCarpetasVacias(unittest.TestCase):
+    """L3 (D6): _relocate._prune_empty_dirs nunca borra una carpeta de `keep`, nombrada por cualquier alias, ni entra
+    a un enlace."""
+
+    def setUp(self):
+        self.home = _entorno.home_temporal(self, claude=True)
+        self.legacy = os.path.join(self.home, ".claude")
+
+    def _sembrar(self):
+        os.makedirs(os.path.join(self.legacy, "approved-plans", "sub"), exist_ok=True)
+        os.makedirs(os.path.join(self.legacy, "research"), exist_ok=True)
+
+    def _assert_podado(self, *contexto):
+        self.assertTrue(os.path.isdir(self.legacy), ("la carpeta que se conserva sigue aunque quede vacía",) + contexto)
+        self.assertEqual(os.listdir(self.legacy), [], contexto)
+
+    def test_critico_keep_por_cada_alias(self):
+        for variante, tipo, alias in alias_variants(self, self.legacy):
+            with self.subTest(variante=variante, tipo=tipo):
+                self._sembrar()
+                _relocate._prune_empty_dirs((self.legacy,), (alias,))
+                # grafía y enlace: `keep` nombra, por otra ruta, la carpeta que el recorrido encuentra; sigue y las
+                # demás vacías se quitan. El recorrido parte de la ruta canónica, no del enlace.
+                self._assert_podado(variante)
+
+    def test_critico_el_recorrido_no_entra_a_un_enlace(self):
+        self._sembrar()
+        afuera = _carpeta(self)
+        os.makedirs(os.path.join(afuera, "vacia"))
+        enlace = _enlace_a_carpeta(self, afuera, os.path.join(self.legacy, "enlace"))
+        _relocate._prune_empty_dirs((self.legacy,), (self.legacy,))
+        self.assertTrue(os.path.isdir(os.path.join(afuera, "vacia")), "no se poda a través del enlace")
+        self.assertEqual(os.listdir(self.legacy), ["enlace"])
+        self.assertTrue(neb_paths.is_link(enlace), "el enlace sigue")
+
+    def test_critico_si_no_se_sabe_no_se_borra(self):
+        self._sembrar()
+        vacia = os.path.join(self.legacy, "research")
+        parche, llamadas = _samefile_indecidible(vacia, self.legacy)
+        with parche:
+            _relocate._prune_empty_dirs((self.legacy,), (self.legacy,))
+        self.assertTrue(llamadas, "se consultó samefile para el par")
+        self.assertTrue(os.path.isdir(vacia), "indecidible: no se borra")
+        self.assertFalse(os.path.exists(os.path.join(self.legacy, "approved-plans")), "las demás vacías se quitan")
+
+    def test_sin_keep_poda_tambien_la_raiz(self):
+        self._sembrar()
+        raiz = os.path.join(self.legacy, "approved-plans")
+        _relocate._prune_empty_dirs((raiz,), ())
+        self.assertFalse(os.path.exists(raiz))
+        self.assertTrue(os.path.isdir(os.path.join(self.legacy, "research")), "fuera de las raíces no se toca")
+
+
+# --------------------------------------------------------------------------- sitios latentes (PD-1061): D8, D9
+
+import subprocess  # noqa: E402
+import wave  # noqa: E402
+
+import approved_plan  # noqa: E402
+import notify_sound  # noqa: E402
+
+
+def _error_de_red(ruta="x"):
+    error = FileNotFoundError(errno.ENOENT, "ruta de red inalcanzable (simulado)", ruta, 53)
+    if not hasattr(error, "winerror"):                       # fuera de Windows el cuarto argumento no lo fija
+        error.winerror = 53
+    return error
+
+
+def _stat_solo(ruta, error):
+    """Parche de os.stat que lanza `error` solo para `ruta` (por grafía); lo demás pasa al os.stat real. Anota
+    cada llamada con esa ruta."""
+    real = os.stat
+    clave = _clave(ruta)
+    llamadas = []
+
+    def stat_(p, *args, **kwargs):
+        if isinstance(p, (str, os.PathLike)) and _clave(p) == clave:
+            llamadas.append(p)
+            raise error
+        return real(p, *args, **kwargs)
+    return mock.patch("os.stat", side_effect=stat_), llamadas
+
+
+def _vaciar(carpeta):
+    for nombre in os.listdir(carpeta):
+        ruta = os.path.join(carpeta, nombre)
+        if os.path.isdir(ruta) and not neb_paths.is_link(ruta):
+            shutil.rmtree(ruta)
+        else:
+            os.remove(ruta)
+
+
+class TestRelativeWithin(unittest.TestCase):
+    """L5: neb_paths.relative_within(path, root) → (ancestro de `path` que es `root` en disco, tramo) o None."""
+
+    def setUp(self):
+        self.base = _carpeta(self)
+        self.root = os.path.join(self.base, "raiz")
+        os.makedirs(os.path.join(self.root, "a", "b"))
+        self.dentro = os.path.join(self.root, "a", "b")
+        self.tramo = os.path.join("a", "b")
+        self.otra = _carpeta(self)
+
+    def test_critico_raiz_por_cada_alias(self):
+        for variante, tipo, alias in alias_variants(self, self.root):
+            with self.subTest(variante=variante, tipo=tipo):
+                # Los dos tipos: devuelve el ancestro de `path`, tal como está escrito, que es la raíz en disco.
+                # Que la raíz o ese ancestro sean un enlace lo rechaza quien escribe (ensure_dir, ensure_within).
+                escrito = os.path.abspath(alias)
+                self.assertEqual(neb_paths.relative_within(self.dentro, alias), (self.root, self.tramo))
+                self.assertEqual(neb_paths.relative_within(os.path.join(alias, "a", "b"), self.root),
+                                 (escrito, self.tramo))
+                self.assertEqual(neb_paths.relative_within(os.path.join(alias, "falta", "x"), self.root),
+                                 (escrito, os.path.join("falta", "x")))
+                self.assertEqual(neb_paths.relative_within(alias, self.root), (escrito, ""))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "falta")), "solo lee")
+
+    def test_misma_carpeta_y_fuera(self):
+        self.assertEqual(neb_paths.relative_within(self.root, self.root), (self.root, ""))
+        self.assertEqual(neb_paths.relative_within(self.root + os.sep, self.root), (self.root, ""))
+        self.assertIsNone(neb_paths.relative_within(os.path.join(self.otra, "x"), self.root))
+        self.assertIsNone(neb_paths.relative_within(self.base, self.root), "la carpeta superior no está dentro")
+        # Un nombre que empieza igual no está dentro (lo que `startswith` daría por bueno).
+        self.assertIsNone(neb_paths.relative_within(self.root + "2", self.root))
+        os.makedirs(self.root + "2")
+        self.assertIsNone(neb_paths.relative_within(os.path.join(self.root + "2", "x"), self.root))
+        for variante, _tipo, alias in alias_variants(self, self.otra):
+            with self.subTest(variante=variante):
+                self.assertIsNone(neb_paths.relative_within(os.path.join(alias, "x"), self.root))
+
+    def test_critico_raiz_inexistente_decide_same_path(self):
+        falta = os.path.join(self.base, "falta")
+        with mock.patch.object(neb_paths, "same_path", wraps=neb_paths.same_path) as espia:
+            self.assertEqual(neb_paths.relative_within(os.path.join(falta, "x", "y"), falta),
+                             (falta, os.path.join("x", "y")))
+        self.assertTrue(espia.called)
+        self.assertEqual(neb_paths.relative_within(falta, falta), (falta, ""))
+        self.assertIsNone(neb_paths.relative_within(os.path.join(self.base, "otra", "x"), falta))
+        for variante, _tipo, alias in alias_variants(self, self.base):
+            with self.subTest(variante=variante):
+                # La carpeta que contendrá a la raíz, por otra ruta: la raíz por crear es la misma.
+                self.assertEqual(neb_paths.relative_within(os.path.join(alias, "falta", "x"), falta),
+                                 (os.path.join(os.path.abspath(alias), "falta"), "x"))
+        self.assertFalse(os.path.exists(falta), "solo lee")
+
+    def test_critico_error_de_red_decide_por_grafia_con_una_sola_llamada(self):
+        casos = [(os.path.join(self.otra, "x"), None), (self.dentro, (self.root, self.tramo))]
+        if os.path.normcase("A") == os.path.normcase("a"):
+            otras = self.root.swapcase()                     # la grafía que normcase iguala también cuenta
+            casos.append((os.path.join(otras, "a"), (os.path.abspath(otras), "a")))
+        for path, esperado in casos:
+            with self.subTest(path=path):
+                with mock.patch("os.stat", side_effect=_error_de_red()) as st, \
+                        mock.patch("os.path.samefile", wraps=os.path.samefile) as samefile:
+                    self.assertEqual(neb_paths.relative_within(path, self.root), esperado)
+                self.assertEqual(st.call_count, 1, st.call_args_list)
+                self.assertEqual(samefile.call_count, 0)
+
+    def test_critico_raiz_ilegible_bajo_la_misma_grafia_da_el_par(self):
+        parche, llamadas = _stat_solo(self.root, PermissionError(errno.EACCES, "sin permiso (simulado)", self.root))
+        with parche:
+            self.assertEqual(neb_paths.relative_within(self.dentro, self.root), (self.root, self.tramo))
+            self.assertIsNone(neb_paths.relative_within(os.path.join(self.otra, "x"), self.root))
+        self.assertEqual(len(llamadas), 2, "una lectura de la raíz por consulta")
+
+    def test_ancestro_ilegible_decide_por_grafia(self):
+        intermedio = os.path.join(self.root, "a")
+        error = PermissionError(errno.EACCES, "sin permiso (simulado)", intermedio)
+        parche, llamadas = _stat_solo(intermedio, error)
+        with parche:
+            self.assertEqual(neb_paths.relative_within(self.dentro, self.root), (self.root, self.tramo))
+        self.assertTrue(llamadas)
+        # Con la raíz por otra grafía, la grafía no la reconoce: fuera de la raíz (el límite declarado).
+        otras = [(v, r) for v, t, r in alias_variants(self, self.root)
+                 if t == GRAFIA and os.path.normcase(r) != os.path.normcase(self.root)]
+        if not otras:
+            self.skipTest("ninguna variante de grafía distinta en esta máquina")
+        for variante, alias in otras:
+            with self.subTest(variante=variante):
+                parche, llamadas = _stat_solo(intermedio, error)
+                with parche:
+                    self.assertIsNone(neb_paths.relative_within(self.dentro, alias))
+                self.assertTrue(llamadas)
+
+    @unittest.skipUnless(os.name == "nt", "raíz de recurso UNC: solo Windows")
+    def test_raiz_de_recurso_unc_ilegible_decide_por_grafia(self):
+        # \\srv\share (sin barra final) contra el ancestro \\srv\share\ que da dirname: la misma raíz.
+        with mock.patch("os.stat", side_effect=PermissionError(errno.EACCES, "sin permiso (simulado)")):
+            self.assertEqual(neb_paths.relative_within(r"\\srv\share\a\b", r"\\srv\share"),
+                             ("\\\\srv\\share\\", os.path.join("a", "b")))
+            self.assertEqual(neb_paths.relative_within(r"\\srv\share", "\\\\srv\\share\\"), (r"\\srv\share", ""))
+            self.assertIsNone(neb_paths.relative_within(r"\\srv\otro\a", r"\\srv\share"))
+
+    def test_nul_no_levanta(self):
+        self.assertIsNone(neb_paths.relative_within(os.path.join(self.root, "a\0b"), self.otra))
+        self.assertIsNone(neb_paths.relative_within(self.dentro, "raiz\0"))
+        self.assertEqual(neb_paths.relative_within(os.path.join(self.root, "a\0b"), self.root),
+                         (self.root, "a\0b"))
+
+
+class TestEnsureDirConRaiz(unittest.TestCase):
+    """L4 (D8): neb_paths.ensure_dir(path, root=...) decide «dentro de root» por identidad y revisa `root`, el
+    ancestro de `path` que es `root` en disco y cada nivel de ahí a `path`."""
+
+    def setUp(self):
+        self.home = _entorno.home_temporal(self, neb=True)
+        self.data = os.path.join(self.home, ".neb")
+        self.afuera = _carpeta(self)                         # destino de los enlaces: aquí no debe escribirse nada
+
+    def _assert_rechazo(self, path, root, *contexto):
+        with self.assertRaises(ValueError, msg=contexto):
+            neb_paths.ensure_dir(path, root=root)
+        self.assertEqual(os.listdir(self.afuera), [], ("nada escrito a través del enlace",) + contexto)
+
+    def test_critico_subcarpeta_enlazada_con_la_raiz_por_cada_alias(self):
+        _enlace_a_carpeta(self, self.afuera, os.path.join(self.data, "sub"))
+        for variante, tipo, alias in alias_variants(self, self.data):
+            with self.subTest(variante=variante, tipo=tipo):
+                _vaciar(self.afuera)
+                # Los dos tipos, rechazo: bajo la raíz hay una subcarpeta enlazada (y en `enlace`, además, la raíz
+                # está escrita como un enlace a la carpeta de datos).
+                self._assert_rechazo(os.path.join(self.data, "sub", "x"), alias, variante, "path canónico")
+                self._assert_rechazo(os.path.join(alias, "sub", "x"), alias, variante, "path bajo el alias")
+
+    def test_critico_path_bajo_un_enlace_a_la_raiz_se_rechaza(self):
+        enlace = _enlace_a_carpeta(self, self.data, os.path.join(_carpeta(self), "j"))
+        with self.assertRaises(ValueError):
+            neb_paths.ensure_dir(os.path.join(enlace, "approved-plans"), root=self.data)
+        self.assertEqual(os.listdir(self.data), [], "nada creado a través del enlace a la raíz")
+        _enlace_a_carpeta(self, self.data, os.path.join(self.data, "bucle"))
+        with self.assertRaises(ValueError):
+            neb_paths.ensure_dir(os.path.join(self.data, "bucle", "x"), root=self.data)
+        self.assertEqual(os.listdir(self.data), ["bucle"])
+
+    def test_critico_raiz_por_cada_alias_sin_enlaces_debajo(self):
+        for variante, tipo, alias in alias_variants(self, self.data):
+            with self.subTest(variante=variante, tipo=tipo):
+                nombre = "n-" + variante.replace(".", "")
+                if tipo == GRAFIA:
+                    # La misma carpeta de datos por otra grafía: se crea bajo ella, venga `path` como venga.
+                    neb_paths.ensure_dir(os.path.join(self.data, nombre, "x"), root=alias)
+                    neb_paths.ensure_dir(os.path.join(alias, nombre, "y"), root=alias)
+                    self.assertEqual(sorted(os.listdir(os.path.join(self.data, nombre))), ["x", "y"])
+                else:
+                    # La raíz escrita como un enlace a la carpeta de datos: a través de él se escribiría.
+                    for path in (os.path.join(alias, nombre, "x"), os.path.join(self.data, nombre, "x")):
+                        with self.assertRaises(ValueError):
+                            neb_paths.ensure_dir(path, root=alias)
+                    self.assertFalse(os.path.exists(os.path.join(self.data, nombre)))
+
+    def test_critico_raiz_bajo_un_enlace_que_es_carpeta_superior_se_acepta(self):
+        enlace = _enlace_a_carpeta(self, self.home, os.path.join(_carpeta(self), "j"))
+        root = os.path.join(enlace, ".neb")
+        neb_paths.ensure_dir(os.path.join(root, "approved-plans"), root=root)
+        self.assertTrue(os.path.isdir(os.path.join(self.data, "approved-plans")))
+
+    def test_raiz_inexistente_se_crea(self):
+        root = os.path.join(self.home, "nueva")
+        neb_paths.ensure_dir(os.path.join(root, "a", "b"), root=root)
+        self.assertTrue(os.path.isdir(os.path.join(root, "a", "b")))
+
+    def test_raiz_que_es_un_enlace_colgante_se_rechaza(self):
+        destino = os.path.join(_carpeta(self), "destino")
+        os.makedirs(destino)
+        root = _enlace_a_carpeta(self, destino, os.path.join(self.home, "datos"))
+        os.rmdir(destino)
+        with self.assertRaises(ValueError):
+            neb_paths.ensure_dir(os.path.join(root, "sub"), root=root)
+        self.assertFalse(os.path.exists(destino), "nada creado en el destino del enlace")
+
+    def test_critico_raiz_con_separador_final_que_es_enlace_se_rechaza(self):
+        enlace = _enlace_a_carpeta(self, self.data, os.path.join(_carpeta(self), "j"))
+        real = os.lstat
+        seps = tuple(s for s in (os.sep, os.altsep) if s)
+
+        def lstat_posix(p, *args, **kwargs):
+            # En POSIX, lstat de «enlace/» sigue el enlace (en Windows no): se simula para correr en las dos.
+            if isinstance(p, str) and p.endswith(seps) and len(p.rstrip("".join(seps))) > 2:
+                return os.stat(p, *args, **kwargs)
+            return real(p, *args, **kwargs)
+        for nota, simular in (("lstat real", False), ("lstat de POSIX", True)):
+            with self.subTest(nota), mock.patch("os.lstat", side_effect=lstat_posix if simular else real):
+                with self.assertRaises(ValueError):
+                    neb_paths.ensure_dir(os.path.join(self.data, "x"), root=enlace + os.sep)
+                with self.assertRaises(ValueError):
+                    _relocate.ensure_within(os.path.join(self.data, "y"), enlace + os.sep)
+                self.assertEqual(os.listdir(self.data), [])
+
+    def test_raiz_que_no_es_ancestro_solo_revisa_path(self):
+        neb_paths.ensure_dir(os.path.join(self.home, "otra", "sub"), root=self.data)
+        self.assertTrue(os.path.isdir(os.path.join(self.home, "otra", "sub")))
+
+    def test_import_de_neb_paths_no_carga_relocate(self):
+        lib = os.path.join(REPO, "hooks", "lib")
+        codigo = ("import sys; sys.path.insert(0, sys.argv[1]); import neb_paths; "
+                  "neb_paths.relative_within(sys.argv[1], sys.argv[1]); print('_relocate' in sys.modules)")
+        r = subprocess.run([sys.executable, "-c", codigo, lib], capture_output=True, text=True,
+                           env=_entorno.env_con_home(self.home))
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "False"), r.stderr)
+
+
+class TestEscritoresBajoLaCarpetaDeDatos(unittest.TestCase):
+    """L4 (D8, conservación): los llamadores de ensure_dir con `root`, con NEB_DATA escrita por cada alias de la
+    carpeta de datos. write_compas: TestWriteCompas.test_critico_alias_de_la_carpeta_de_datos."""
+
+    def setUp(self):
+        self.home = _entorno.home_temporal(self, neb=True)
+        self.data = os.path.join(self.home, ".neb")
+        self.wav = os.path.join(_carpeta(self), "chimes.wav")
+        with wave.open(self.wav, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(b"\x00\x10" * 64)
+
+    def test_critico_ensure_loud(self):
+        for variante, tipo, alias in alias_variants(self, self.data):
+            with self.subTest(variante=variante, tipo=tipo):
+                _vaciar(self.data)
+                env = {"NEB_DATA": alias}
+                if tipo == GRAFIA:
+                    escrito = notify_sound.ensure_loud(self.wav, self.home, env)
+                    self.assertTrue(os.path.samefile(escrito, notify_sound.loud_cache(self.home, {})))
+                else:
+                    # NEB_DATA es un enlace a la carpeta de datos: rechazo, nada escrito.
+                    with self.assertRaises(ValueError):
+                        notify_sound.ensure_loud(self.wav, self.home, env)
+                    self.assertEqual(os.listdir(self.data), [])
+
+    def test_critico_approved_plan_save(self):
+        evento = {"tool_input": {"plan": "# Plan de prueba\n\ncuerpo"}, "session_id": "s", "cwd": "C:\\repo"}
+        for variante, tipo, alias in alias_variants(self, self.data):
+            with self.subTest(variante=variante, tipo=tipo):
+                _vaciar(self.data)
+                with _entorno.home_en_proceso(self.home, NEB_DATA=alias):
+                    if tipo == GRAFIA:
+                        escrito = approved_plan.save(evento, self.home)
+                        self.assertTrue(os.path.samefile(os.path.dirname(escrito),
+                                                         os.path.join(self.data, "approved-plans")))
+                    else:
+                        with self.assertRaises(ValueError):
+                            approved_plan.save(evento, self.home)
+                        self.assertEqual(os.listdir(self.data), [])
+
+
+class TestPrepararDestino(_BaseMudanza):
+    """L4 (D9): apply_moves.prepare y migrations/8.0.0._prepare (los dos por _relocate.ensure_within) deciden «dentro
+    de la raíz» por identidad y crean nivel por nivel desde el ancestro que es la raíz en disco."""
+
+    def setUp(self):
+        super().setUp()
+        self.afuera = _carpeta(self)                         # destino de los enlaces: aquí no debe escribirse nada
+        self.manifiestos = _carpeta(self)
+        self.n = 0
+
+    def _ctx(self, data_dir):
+        return types.SimpleNamespace(home=self.home, legacy_dir=self.legacy, data_dir=data_dir,
+                                     backups_dir=os.path.join(data_dir, "backups"))
+
+    def _mover(self, destino, dst_root):
+        """apply_moves de un archivo nuevo de ~/.claude a `destino`: (origen, resultado)."""
+        self.n += 1
+        src = _escribir(os.path.join(self.origen, f"plan-{self.n}.md"), b"plan")
+        res = _relocate.apply_moves([(src, destino)], os.path.join(self.manifiestos, f"m-{self.n}.json"),
+                                    "8.0.0:prueba", dst_root)
+        return src, res
+
+    def _assert_fallo(self, src, res, *contexto):
+        self.assertEqual([r["origen"] for r in res["fallos"]], [src], contexto)
+        self.assertIn("ValueError", res["fallos"][0]["motivo"], contexto)
+        self.assertEqual(res["movidos"], [], contexto)
+        self._assert_intacto(src, b"plan", *contexto)
+        self.assertEqual(os.listdir(self.afuera), [], ("nada escrito a través del enlace",) + contexto)
+
+    def _assert_prepare_rechaza(self, data_dir, folder, *contexto):
+        with self.assertRaises(ValueError, msg=contexto):
+            MIG800._prepare(self._ctx(data_dir), folder)
+        self.assertEqual(os.listdir(self.afuera), [], ("nada escrito a través del enlace",) + contexto)
+
+    def test_critico_subcarpeta_enlazada_con_la_raiz_por_cada_alias(self):
+        _enlace_a_carpeta(self, self.afuera, os.path.join(self.data, "sub"))
+        for variante, tipo, alias in alias_variants(self, self.data):
+            with self.subTest(variante=variante, tipo=tipo):
+                _vaciar(self.afuera)
+                # Los dos tipos, rechazo: bajo la raíz hay una subcarpeta enlazada (y en `enlace`, además, la raíz
+                # está escrita como un enlace a la carpeta de datos). El archivo se queda en ~/.claude.
+                for nota, base in (("destino canónico", self.data), ("destino bajo el alias", alias)):
+                    src, res = self._mover(os.path.join(base, "sub", "x", "plan.md"), alias)
+                    self._assert_fallo(src, res, variante, nota)
+                    self._assert_prepare_rechaza(alias, os.path.join(base, "sub", "x"), variante, nota)
+
+    def test_critico_destino_bajo_un_enlace_a_la_raiz_se_rechaza(self):
+        enlace = _enlace_a_carpeta(self, self.data, os.path.join(_carpeta(self), "j"))
+        src, res = self._mover(os.path.join(enlace, "planes", "plan.md"), self.data)
+        self._assert_fallo(src, res, "enlace a la raíz")
+        self._assert_prepare_rechaza(self.data, os.path.join(enlace, "planes"), "enlace a la raíz")
+        self.assertFalse(os.path.exists(os.path.join(self.data, "planes")), "nada creado a través del enlace")
+        _enlace_a_carpeta(self, self.data, os.path.join(self.data, "bucle"))
+        src, res = self._mover(os.path.join(self.data, "bucle", "x", "plan.md"), self.data)
+        self._assert_fallo(src, res, "enlace bajo la raíz que apunta a la raíz")
+        self._assert_prepare_rechaza(self.data, os.path.join(self.data, "bucle", "x"), "bucle")
+        self.assertFalse(os.path.exists(os.path.join(self.data, "x")))
+
+    def test_critico_raiz_por_grafia_con_el_destino_en_la_grafia_larga_se_muda(self):
+        grafias = [(v, r) for v, t, r in alias_variants(self, self.data) if t == GRAFIA]
+        if not grafias:
+            self.skipTest("ninguna variante de grafía en esta máquina")
+        for variante, alias in grafias:
+            with self.subTest(variante=variante):
+                nombre = "g-" + variante.replace(".", "")
+                destino = os.path.join(self.data, nombre, "sub", "plan.md")
+                src, res = self._mover(destino, alias)
+                self.assertEqual(([r["origen"] for r in res["movidos"]], res["fallos"]), ([src], []))
+                self.assertEqual(_leer(destino), b"plan")
+                MIG800._prepare(self._ctx(alias), os.path.join(self.data, nombre, "otra"))
+                self.assertTrue(os.path.isdir(os.path.join(self.data, nombre, "otra")))
+
+    def test_carpeta_de_datos_inexistente_se_crea_nivel_por_nivel(self):
+        shutil.rmtree(self.data)
+        MIG800._prepare(self.ctx, self.ctx.backups_dir)
+        self.assertTrue(os.path.isdir(self.ctx.backups_dir))
+
+    def test_carpeta_de_datos_que_es_un_enlace_colgante_se_rechaza(self):
+        shutil.rmtree(self.data)
+        destino = os.path.join(_carpeta(self), "destino")
+        os.makedirs(destino)
+        _enlace_a_carpeta(self, destino, self.data)
+        os.rmdir(destino)
+        with self.assertRaises((ValueError, OSError)):
+            MIG800._prepare(self.ctx, self.ctx.backups_dir)
+        self.assertFalse(os.path.exists(destino), "nada creado en el destino del enlace")
+        r = self._aplicar([self._par("plan.md", b"plan")])
+        self.assertEqual(r.get("estado"), "manual", r)
+        self.assertFalse(os.path.exists(destino))
+
+    def test_critico_carpeta_de_datos_bajo_un_enlace_que_es_carpeta_superior_se_acepta(self):
+        enlace = _enlace_a_carpeta(self, self.home, os.path.join(_carpeta(self), "j"))
+        data = os.path.join(enlace, ".neb")
+        ctx = self._ctx(data)
+        MIG800._prepare(ctx, ctx.backups_dir)
+        self.assertTrue(os.path.isdir(os.path.join(self.data, "backups")))
+        destino = os.path.join(data, "approved-plans", "sub", "plan.md")
+        src, res = self._mover(destino, data)
+        self.assertEqual(([r["origen"] for r in res["movidos"]], res["fallos"]), ([src], []))
+        self.assertEqual(_leer(os.path.join(self.data, "approved-plans", "sub", "plan.md")), b"plan")
+
+
+# --------------------------------------------------------------------------- PD-1064 (G11, G12) y PD-1063
+
+def _getmtime_ilegible(ruta):
+    """Parche de os.path.getmtime que lanza PermissionError solo para `ruta`; anota cada llamada con ella."""
+    real = os.path.getmtime
+    clave = _clave(ruta)
+    llamadas = []
+
+    def getmtime(p):
+        if _clave(p) == clave:
+            llamadas.append(p)
+            raise PermissionError(errno.EACCES, "Acceso denegado (simulado)", os.fspath(p))
+        return real(p)
+    return mock.patch("os.path.getmtime", side_effect=getmtime), llamadas
+
+
+class TestMudanzaDescartar(_BaseMudanza):
+    """L9–L11: en mover-estado (newer_wins), una fila sin fecha legible es conflicto (G11); la rama `descartar`
+    vuelve a mirar el destino antes de quitar el origen (G12); y el detalle de un fallo nombra los conflictos
+    (PD-1063)."""
+
+    def setUp(self):
+        super().setUp()
+        self.src_dir = os.path.join(self.legacy, "preprocess-state")
+        self.dst_dir = os.path.join(self.data, "state", "preprocess")
+        os.makedirs(self.src_dir)
+        os.makedirs(self.dst_dir)
+        self.manifiestos = _carpeta(self)
+
+    def _par_estado(self, nombre):
+        """Origen viejo y destino distinto y más nuevo: lo que mover-estado descarta."""
+        os.makedirs(self.src_dir, exist_ok=True)             # una corrida que vacía la carpeta la poda
+        src = _escribir(os.path.join(self.src_dir, nombre), b"viejo")
+        dst = _escribir(os.path.join(self.dst_dir, nombre), b"nuevo y distinto")
+        os.utime(src, (1_000_000_000, 1_000_000_000))
+        return src, dst
+
+    def _plan_descartar(self, src, dst):
+        plan = {"mover": [], "iguales": [], "conflictos": [], "reemplazar": [], "descartar": [], "indecidibles": []}
+        plan["descartar"] = [{"origen": src, "destino": dst, "bytes": 5}]
+        return plan
+
+    def test_critico_fecha_ilegible_es_conflicto(self):
+        for cual in ("origen", "destino"):
+            with self.subTest(fecha_ilegible=cual):
+                src, dst = self._par_estado(f"{cual}.json")
+                parche, llamadas = _getmtime_ilegible(src if cual == "origen" else dst)
+                with parche:
+                    p = _relocate.plan_moves([(src, dst)], newer_wins=True)
+                    r = MIG800._mover_estado(self.ctx)
+                self.assertTrue(llamadas, "se intentó leer la fecha")
+                self.assertEqual([x["origen"] for x in p["conflictos"]], [src], p)
+                self.assertEqual((p["descartar"], p["reemplazar"]), ([], []), p)
+                self.assertEqual(r.get("estado"), "manual", r)
+                self.assertIn(src, r["detalle"])
+                self.assertIn(TEXTO_CONFLICTO, r["detalle"])
+                self._assert_intacto(src, b"viejo", cual)
+                self.assertEqual(_leer(dst), b"nuevo y distinto")
+                os.remove(src)
+                os.remove(dst)
+
+    def test_critico_descartar_recomprueba_el_destino(self):
+        casos = ("ausente", "carpeta", "enlace")
+        corridos = []
+        for caso in casos:
+            with self.subTest(destino=caso):
+                src, dst = self._par_estado(f"{caso}.json")
+                plan = self._plan_descartar(src, dst)       # planeado con el destino regular y más nuevo
+                parche, llamadas = contextlib.nullcontext(), None
+                if caso == "ausente":
+                    os.remove(dst)
+                elif caso == "carpeta":
+                    os.remove(dst)
+                    os.makedirs(dst)
+                else:
+                    parche, llamadas = _lstat_solo(dst, _stat_reparse(IO_REPARSE_TAG_SYMLINK))
+                manifest = os.path.join(self.manifiestos, f"{caso}.json")
+                corridos.append(caso)
+                with mock.patch.object(_relocate, "plan_moves", return_value=plan), parche:
+                    res = _relocate.apply_moves([(src, dst)], manifest, "8.0.0:prueba", self.data, newer_wins=True)
+                if llamadas is not None:
+                    self.assertTrue(llamadas, "se consultó el destino")
+                self._assert_intacto(src, b"viejo", caso)
+                self.assertEqual([r["origen"] for r in res["conflictos"]], [src], caso)
+                self.assertEqual((res["descartados"], res["fallos"], res["indecidibles"]), ([], [], []), caso)
+                with open(manifest, encoding="utf-8") as fh:
+                    m = json.load(fh)
+                self.assertEqual(([r["origen"] for r in m["conflictos"]], m["descartados"]), ([src], []), caso)
+        self.assertEqual(corridos, list(casos), "corrieron los tres casos")
+
+    def test_critico_destino_regular_y_mas_nuevo_se_descarta_por_cada_alias(self):
+        for variante, tipo, alias in alias_variants(self, self.dst_dir):
+            with self.subTest(variante=variante, tipo=tipo):
+                nombre = "c-" + variante.replace(".", "") + ".json"
+                src, dst = self._par_estado(nombre)
+                res = _relocate.apply_moves([(src, os.path.join(alias, nombre))],
+                                            os.path.join(self.manifiestos, nombre), "8.0.0:prueba", self.data,
+                                            newer_wins=True)
+                # grafía y enlace: a través del alias solo se lee el destino; lo que se quita es el origen.
+                self.assertEqual([r["origen"] for r in res["descartados"]], [src], variante)
+                self.assertEqual((res["conflictos"], res["fallos"], res["indecidibles"]), ([], [], []), variante)
+                self.assertFalse(os.path.exists(src), variante)
+                self.assertEqual(_leer(dst), b"nuevo y distinto")
+
+    def test_critico_un_fallo_nombra_tambien_los_conflictos(self):
+        conf, conf_dst = self._par("conf.md", b"c", b"otro")
+        mov, mov_dst = self._par("mov.md", b"no se puede mover")
+        with mock.patch.object(_relocate, "_move_one", side_effect=OSError(errno.EIO, "falla simulada")):
+            r = self._aplicar([(conf, conf_dst), (mov, mov_dst)])
+        self.assertEqual(r.get("estado"), "fallo", r)
+        self.assertIn(mov, r["detalle"])
+        self.assertIn(conf, r["detalle"])
+        self.assertIn(TEXTO_CONFLICTO, r["detalle"])
+        self.assertNotIn(TEXTO_INDECIDIBLE, r["detalle"])
+        self.assertEqual((_leer(conf), _leer(mov)), (b"c", b"no se puede mover"))
+
+
+# --------------------------------------------------------------------------- sitios sin efecto destructivo (PD-1061)
+
+UT = _cargar_por_ruta("usage_tracker_ident", os.path.join(REPO, "hooks", "lib", "usage-tracker.py"))
+NBC = _cargar_por_ruta("neb_bootstrap_context_ident", os.path.join(REPO, "bootstrap", "neb-bootstrap-context.py"))
+ARBOL_EN_AVISO = "rbol de Neb `"                            # «El árbol…» abre el aviso; «el árbol…», los demás
+
+
+class TestProjectOverrides(unittest.TestCase):
+    """L6: usage-tracker.project_overrides no lee el settings de usuario como si fuera del proyecto cuando el cwd es
+    el home por otra ruta."""
+
+    PLUGIN = "a@mk"
+
+    def setUp(self):
+        self.home = _entorno.home_temporal(self, claude=True)
+        self.settings = os.path.join(self.home, ".claude", "settings.json")
+        with open(self.settings, "w", encoding="utf-8") as fh:
+            json.dump({"enabledPlugins": {self.PLUGIN: True}}, fh)
+
+    def test_critico_cwd_por_cada_alias_del_home(self):
+        self.assertEqual(UT.project_overrides(self.home, self.settings), {})
+        for variante, tipo, alias in alias_variants(self, self.home):
+            with self.subTest(variante=variante, tipo=tipo):
+                # Los dos tipos: es el mismo settings de usuario (solo se lee); no cuenta como del proyecto.
+                self.assertEqual(UT.project_overrides(alias, self.settings), {})
+
+    def test_proyecto_con_su_propio_settings_se_lee(self):
+        cwd = os.path.join(self.home, "repo")
+        os.makedirs(os.path.join(cwd, ".claude"))
+        local = os.path.join(cwd, ".claude", "settings.local.json")
+        with open(local, "w", encoding="utf-8") as fh:
+            json.dump({"enabledPlugins": {self.PLUGIN: False}}, fh)
+        self.assertEqual(UT.project_overrides(cwd, self.settings), {self.PLUGIN: (local, False)})
+
+    def test_sin_neb_paths_responde_como_antes(self):
+        # Cargado por ruta desde una carpeta que solo trae usage-tracker.py (como la de test_autoupdate): sin
+        # neb_paths, compara por grafía.
+        carpeta = _carpeta(self)
+        shutil.copy(os.path.join(REPO, "hooks", "lib", "usage-tracker.py"), carpeta)
+        with mock.patch.dict(sys.modules, {"neb_paths": None}):
+            suelto = _cargar_por_ruta("usage_tracker_suelto", os.path.join(carpeta, "usage-tracker.py"))
+            with mock.patch.object(suelto, "_same_settings_by_spelling",
+                                   wraps=suelto._same_settings_by_spelling) as respaldo:
+                self.assertEqual(suelto.project_overrides(self.home, self.settings), {})
+            self.assertTrue(respaldo.called, "sin neb_paths compara por el respaldo")
+            self.assertEqual(suelto.project_overrides(self.home + os.sep, self.settings), {})
+            cwd = os.path.join(self.home, "repo")
+            os.makedirs(os.path.join(cwd, ".claude"))
+            local = os.path.join(cwd, ".claude", "settings.json")
+            shutil.copy(self.settings, local)
+            self.assertEqual(suelto.project_overrides(cwd, self.settings), {self.PLUGIN: (local, True)})
+
+
+class TestAvisoDeBaseUnSoloArbol(unittest.TestCase):
+    """L6: el aviso de base del arranque (_db_notice) lista una sola vez el árbol propio cuando NEB_HOME lo nombra
+    por otra ruta."""
+
+    def setUp(self):
+        self.home = _entorno.home_temporal(self, claude=True, neb=True)
+        entorno = _entorno.home_en_proceso(self.home)
+        entorno.__enter__()
+        self.addCleanup(entorno.__exit__, None, None, None)
+        db = _db_shared.resolve_db_path(self.home)
+        with contextlib.redirect_stderr(io.StringIO()):
+            _db_shared._connect(db).close()
+        n = _migrations.SCHEMA_VERSION
+        con = sqlite3.connect(db)
+        con.execute("INSERT INTO schema_step VALUES (?, ?, 'prueba', 'x', 'x', NULL)", (n + 1, n + 1))
+        con.commit()
+        con.close()
+
+    def _aviso(self, neb_home):
+        return NBC._db_notice(os.path.join(REPO, "bootstrap"), neb_home, home=self.home)
+
+    def test_critico_neb_home_por_cada_alias_del_arbol_propio(self):
+        base = self._aviso(REPO)
+        self.assertEqual(base.count(ARBOL_EN_AVISO), 1, base)
+        for variante, tipo, alias in alias_variants(self, REPO):
+            with self.subTest(variante=variante, tipo=tipo):
+                # Los dos tipos: NEB_HOME nombra el árbol propio (solo se lee); el aviso lo lista una vez.
+                aviso = self._aviso(alias)
+                self.assertEqual(aviso.count(ARBOL_EN_AVISO), 1, aviso)
+
+    def test_otro_arbol_que_no_opera_la_base_tambien_se_lista(self):
+        clon = _carpeta(self)
+        os.makedirs(os.path.join(clon, "hooks", "lib"))
+        aviso = self._aviso(clon)
+        self.assertEqual(aviso.count(ARBOL_EN_AVISO), 2, aviso)
+        self.assertIn(clon, aviso)
+
+
+class TestGuardaSinTemporales(unittest.TestCase):
+    """L7: las cinco excepciones temporales de PD-1061 se retiraron; reponer una sobre una función ya corregida
+    hace fallar la guarda, y el respaldo de `project_overrides` queda como permanente en su propio helper."""
+
+    RETIRADAS = (
+        ("b", "hooks/lib/_migrations", "prune_backups"),
+        ("b", "hooks/lib/_relocate", "_prune_empty_dirs"),
+        ("b", "hooks/lib/neb_paths", "ensure_dir"),
+        ("b", "bootstrap/neb-bootstrap-context", "_db_notice"),
+        ("b", "hooks/lib/neb_paths", "same_path"),
+    )
+
+    def test_critico_ninguna_excepcion_temporal(self):
+        llaves = {(r, m, f) for r, m, f, _motivo in EXCEPCIONES}
+        for llave in self.RETIRADAS:
+            self.assertNotIn(llave, llaves)
+        for _r, modulo, funcion, motivo in EXCEPCIONES:
+            self.assertNotIn("PD-1061", motivo, f"{modulo}.{funcion}")
+
+    def test_critico_excepcion_repuesta_sobre_funcion_corregida_falla(self):
+        for llave in self.RETIRADAS:
+            with self.subTest(funcion=llave[2]):
+                sembrada = llave + ("siembra",)
+                sueltos, sin_uso = revisar(raiz=REPO, excepciones=EXCEPCIONES + (sembrada,))
+                self.assertEqual(sueltos, [], _informe(sueltos, sin_uso))
+                self.assertEqual(sin_uso, [sembrada], _informe(sueltos, sin_uso))
+
+    def test_critico_project_overrides_permanente_por_su_respaldo(self):
+        llave = ("b", "hooks/lib/usage-tracker", "_same_settings_by_spelling")
+        motivos = [motivo for r, m, f, motivo in EXCEPCIONES if (r, m, f) == llave]
+        self.assertEqual(motivos, ["respaldo sin `neb_paths`"])
+        marcados = {(s.regla, s.modulo, s.funcion) for s in analizar(raiz=REPO)}
+        self.assertIn(llave, marcados, "cubre una comparación marcada")
+        # La excepción no cubre project_overrides: un normcase que reemplace a same_path ahí hace fallar la guarda.
+        self.assertNotIn(("b", "hooks/lib/usage-tracker", "project_overrides"), marcados)
+        sueltos, _ = revisar(fuente="import os\n\ndef project_overrides(a, b):\n"
+                                    "    return os.path.normcase(a) == os.path.normcase(b)\n",
+                             modulo="hooks/lib/usage-tracker")
+        self.assertEqual([s.funcion for s in sueltos], ["project_overrides"])
+
+    def test_critico_same_spelling_fuera_de_neb_paths_se_marca(self):
+        llamada = "import neb_paths\n\ndef f(a, b):\n    return neb_paths._same_spelling(a, b)\n"
+        suelta = "from neb_paths import _same_spelling\n\ndef g(a, b):\n    return _same_spelling(a, b)\n"
+        definicion = "import os\n\ndef _same_spelling(a, b):\n    return a == b\n"
+        referencia = "import neb_paths\n\ndef h(a, b):\n    grafia = neb_paths._same_spelling\n    return grafia(a, b)\n"
+        alias = "from neb_paths import _same_spelling as g\n\ndef k(a, b):\n    return g(a, b)\n"
+        for fuente, esperado in ((llamada, [("c", "f")]), (suelta, [("c", AMBITO_MODULO), ("c", "g")]),
+                                 (definicion, [("a", "_same_spelling")]), (referencia, [("c", "h")]),
+                                 (alias, [("c", AMBITO_MODULO)])):
+            with self.subTest(fuente=fuente):
+                sueltos, _ = revisar(fuente=fuente, modulo="hooks/lib/otro", excepciones=())
+                self.assertEqual([(s.regla, s.funcion) for s in sueltos], esperado)
+        # Sano: dentro de neb_paths la llamada es el punto único; fuera, nombrarla en un texto no es usarla.
+        sueltos, _ = revisar(fuente=llamada.replace("neb_paths._same_spelling", "_same_spelling"),
+                             modulo=MODULO_PUNTO_UNICO, excepciones=())
+        self.assertEqual(sueltos, [])
+        texto = ('import neb_paths\n\ndef f(a, b):\n    """No usa _same_spelling: decide same_path."""\n'
+                 '    return neb_paths.same_path(a, "_same_spelling")\n')
+        sueltos, _ = revisar(fuente=texto, modulo="hooks/lib/otro", excepciones=())
+        self.assertEqual(sueltos, [])
+
+    def test_critico_excepcion_de_la_regla_b_no_tapa_el_uso_de_same_spelling(self):
+        # Una función con excepción permanente de la regla (b) que pasa a usar _same_spelling vuelve a marcarse.
+        de_b = [e for e in EXCEPCIONES if e[0] == "b" and e[1] != MODULO_PUNTO_UNICO]
+        self.assertTrue(de_b, "sin excepciones (b) fuera de neb_paths: la prueba no probaría nada")
+        for r, modulo, funcion, _motivo in de_b:
+            with self.subTest(funcion=f"{modulo}.{funcion}"):
+                fuente = f"import neb_paths\n\ndef {funcion}(a, b):\n    return neb_paths._same_spelling(a, b)\n"
+                sueltos, _ = revisar(fuente=fuente, modulo=modulo, excepciones=EXCEPCIONES)
+                self.assertEqual([(s.regla, s.funcion) for s in sueltos], [("c", funcion)])
+
+    def test_critico_la_grafia_de_neb_paths_en_un_solo_sitio(self):
+        en_neb_paths = [s.funcion for s in analizar(raiz=REPO) if s.modulo == MODULO_PUNTO_UNICO and s.regla == "b"]
+        self.assertEqual(en_neb_paths, ["_same_spelling"])
 
 
 if __name__ == "__main__":
