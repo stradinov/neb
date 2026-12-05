@@ -81,8 +81,8 @@ Una señal debe pasar todos los criterios para entrar con interpretación sugeri
 |---|---|---|---|
 | **Tokens + costo + breakdown por modelo** | 5/5 | ✅ Dato informativo (con interpretación) | — |
 | **Costo por tipo de agente** (hilo principal / cada `agentType` de subagente) | 5/5 | ✅ Dato informativo (con interpretación) | — |
-| % de llamadas del hilo principal con más de 300k de contexto (y mediana) | 4/5 | ⚪ Dato crudo | Falla 4: depende del tope de compactación configurado (`autoCompactWindow`), externo al REQ |
-| Compactaciones y relecturas del transcript tras compactar | 3/5 | ⚪ Dato crudo | Fallan 3 y 4: dependen del tope configurado y no sugieren por sí solas qué aprender; sirven para verificar un cambio de tope |
+| % de llamadas del hilo principal con más de 300k de contexto (y mediana) | 4/5 | ⚪ Dato crudo | Falla 4: depende del tope de compactación vigente (`auto` de la plataforma o `autoCompactWindow`, supuesto R23), externo al REQ |
+| Compactaciones y relecturas del transcript tras compactar | 3/5 | ⚪ Dato crudo | Fallan 3 y 4: dependen del tope de compactación vigente y no sugieren por sí solas qué aprender; sirven para verificar un cambio de tope |
 | Tiempo wall-clock | 2/5 | ❌ No admitida | Ruido por tools lentas; no atribuible a fases; varía con modelo |
 | Líneas de código netas | 2/5 | ❌ No admitida | No comparable cross-profile; no atribuible; refactors la distorsionan |
 | Conteo de commits | 1/5 | ❌ No admitida | No correlaciona con calidad; no atribuible |

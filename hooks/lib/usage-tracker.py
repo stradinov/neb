@@ -60,6 +60,7 @@ import re
 import statistics
 import sys
 import shutil
+import stat
 import tempfile
 import time
 from collections import defaultdict
@@ -848,14 +849,18 @@ def _dumps(data, indent):
     return json.dumps(data, indent=indent, ensure_ascii=False)
 
 
-DELETE = object()   # valor de un cambio (clave, subclave, DELETE): mutate quitó esa subclave
+DELETE = object()   # valor de un cambio: (clave, subclave, DELETE) = mutate quitó esa subclave;
+#                     (clave, None, DELETE) = mutate quitó la clave raíz entera
 
 
 def update_json(path, mutate, dumps=_dumps):
     """Relee path justo antes, aplica mutate(data) → [(clave, subclave, valor)], escribe a un temporal del mismo
     directorio, verifica que parsea, que trae los cambios y que nada más cambió, y reemplaza. Un cambio con
-    valor DELETE dice que mutate quitó esa subclave, y se verifica que ya no esté.
-    Devuelve (cambios, None) o (None, motivo); con motivo, el archivo quedó intacto."""
+    valor DELETE dice que mutate quitó esa subclave, y se verifica que ya no esté. Con subclave None, DELETE
+    dice que mutate quitó la clave raíz: se verifica que la clave ya no exista (no basta con que quede en null);
+    una clave raíz no se quita y se cambia a la vez, y sin DELETE no admite subclave None.
+    Devuelve (cambios, None) o (None, motivo); con motivo, el archivo quedó intacto. El temporal no sobrevive a
+    un fallo, tampoco con el original de solo lectura ni ante una excepción que no se atrapa aquí."""
     try:
         with open(path, encoding="utf-8", newline="") as f:
             raw = f.read()
@@ -877,15 +882,28 @@ def update_json(path, mutate, dumps=_dumps):
     out = dumps(data, _indent_of(text)).replace("\n", nl) + (nl if text.endswith("\n") else "")
     path = os.path.realpath(path)          # un settings enlazado (dotfiles) se escribe en su destino
     fd, tmp = tempfile.mkstemp(prefix=".neb-usage-", suffix=".tmp", dir=os.path.dirname(path))
+    replaced = False
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(("\ufeff" if bom else "") + out)
         with open(tmp, encoding="utf-8-sig") as f:
             check = json.load(f)
         touched = defaultdict(dict)
+        dropped = set()                    # claves raíz que mutate declaró quitadas
         for key, sub, value in changes:
-            touched[key][sub] = value
+            if sub is not None:
+                touched[key][sub] = value
+            elif value is DELETE and key in before:
+                dropped.add(key)
+            else:
+                raise ValueError("cambio de clave raíz inválido en `%s`" % key)
+        if dropped & set(touched):
+            raise ValueError("una clave raíz se quita y se cambia a la vez")
         for key in set(before) | set(check):
+            if key in dropped:
+                if key in check:
+                    raise ValueError("la clave `%s` no quedó como se esperaba" % key)
+                continue
             want = before.get(key)
             if key in touched:
                 want = dict(want or {})
@@ -898,12 +916,17 @@ def update_json(path, mutate, dumps=_dumps):
                 raise ValueError("la clave `%s` no quedó como se esperaba" % key)
         shutil.copymode(path, tmp)         # mkstemp crea con 0600 en POSIX
         os.replace(tmp, path)
+        replaced = True
     except (OSError, ValueError) as e:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
         return None, "no se escribió %s: %s" % (path, e)
+    finally:
+        if not replaced:                   # también ante una excepción que sale de aquí sin atraparse
+            # En Windows copymode le pasa al temporal el solo-lectura del original, y así no se puede borrar.
+            for cleanup in (lambda: os.chmod(tmp, stat.S_IWRITE), lambda: os.remove(tmp)):
+                try:
+                    cleanup()
+                except OSError:
+                    pass
     return changes, None
 
 

@@ -21,8 +21,10 @@ import io
 import json
 import os
 import shutil
+import stat
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(os.path.dirname(HERE), "lib")
@@ -577,6 +579,111 @@ class Apply(PluginsBase):
         self.assertIsNone(changes)
         self.assertIn("no quedó como se esperaba", err)
         self.assertEqual(self.load(), self.before)
+
+    # ── Quitar una clave raíz: (clave, None, DELETE) ──
+
+    def raw(self):
+        with open(self.settings, "rb") as f:
+            return f.read()
+
+    def intacto(self, raw, changes, err, motivo):
+        self.assertIsNone(changes)
+        self.assertIn(motivo, err)
+        self.assertEqual(self.raw(), raw)
+        self.assertEqual([n for n in os.listdir(self.claude) if n.endswith(".tmp")], [])
+
+    def test_quita_una_clave_raiz_y_nada_mas_cambia(self):
+        def mutate(d):
+            del d["model"]
+            return [("model", None, ut.DELETE)]
+        changes, err = ut.update_json(self.settings, mutate)
+        self.assertIsNone(err)
+        self.assertEqual(changes, [("model", None, ut.DELETE)])
+        after = self.load()
+        self.assertNotIn("model", after)
+        after["model"] = self.before["model"]
+        self.assertEqual(after, self.before)
+        self.assertEqual([n for n in os.listdir(self.claude) if n.endswith(".tmp")], [])
+
+    def test_quita_una_clave_raiz_que_es_un_objeto(self):
+        # El caso escalar (`model`) va en la prueba anterior; aquí la clave quitada es un objeto (`env`).
+        def mutate(d):
+            del d["env"]
+            return [("env", None, ut.DELETE)]
+        changes, err = ut.update_json(self.settings, mutate)
+        self.assertIsNone(err)
+        after = self.load()
+        self.assertNotIn("env", after)
+        after["env"] = self.before["env"]
+        self.assertEqual(after, self.before)
+
+    def test_clave_raiz_que_queda_en_null_no_cuenta_como_quitada(self):
+        raw = self.raw()
+
+        def mutate(d):
+            d["model"] = None
+            return [("model", None, ut.DELETE)]
+        self.intacto(raw, *ut.update_json(self.settings, mutate), "no quedó como se esperaba")
+
+    def test_quitar_una_clave_raiz_no_declarada_no_escribe(self):
+        raw = self.raw()
+
+        def mutate(d):
+            del d["model"], d["env"]                                   # `env` se quita sin declararlo
+            return [("model", None, ut.DELETE)]
+        self.intacto(raw, *ut.update_json(self.settings, mutate), "no quedó como se esperaba")
+
+    def test_borrado_de_raiz_declarado_que_no_ocurrio_no_escribe(self):
+        raw = self.raw()
+        self.intacto(raw, *ut.update_json(self.settings, lambda d: [("model", None, ut.DELETE)]),
+                     "no quedó como se esperaba")
+
+    def test_borrado_de_una_raiz_que_no_existia_no_escribe(self):
+        raw = self.raw()
+        self.intacto(raw, *ut.update_json(self.settings, lambda d: [("noExiste", None, ut.DELETE)]),
+                     "cambio de clave raíz inválido")
+
+    def test_clave_raiz_sin_subclave_solo_admite_delete(self):
+        raw = self.raw()
+
+        def mutate(d):
+            d["model"] = "otro"
+            return [("model", None, "otro")]
+        self.intacto(raw, *ut.update_json(self.settings, mutate), "cambio de clave raíz inválido")
+
+    def test_quitar_y_cambiar_la_misma_clave_raiz_no_escribe(self):
+        raw = self.raw()
+
+        def mutate(d):
+            del d["enabledPlugins"]
+            return [("enabledPlugins", None, ut.DELETE), ("enabledPlugins", self.pid, False)]
+        self.intacto(raw, *ut.update_json(self.settings, mutate), "se quita y se cambia a la vez")
+
+    @unittest.skipUnless(os.name == "nt", "solo en Windows el solo-lectura impide reemplazar y borrar")
+    def test_settings_de_solo_lectura_queda_intacto_y_sin_temporal(self):
+        raw = self.raw()
+
+        def mutate(d):
+            d["enabledPlugins"][self.pid] = False
+            return [("enabledPlugins", self.pid, False)]
+        os.chmod(self.settings, stat.S_IREAD)
+        try:
+            self.intacto(raw, *ut.update_json(self.settings, mutate), "no se escribió")
+            self.assertFalse(os.access(self.settings, os.W_OK), "sigue de solo lectura")
+        finally:
+            os.chmod(self.settings, stat.S_IWRITE)                     # tearDown borra el directorio
+
+    def test_excepcion_no_prevista_tampoco_deja_temporal(self):
+        raw = self.raw()
+
+        def mutate(d):
+            d["enabledPlugins"][self.pid] = False
+            return [("enabledPlugins", self.pid, False)]
+        with mock.patch("shutil.copymode", side_effect=RuntimeError("no prevista")):
+            with self.assertRaises(RuntimeError):
+                ut.update_json(self.settings, mutate)
+        self.assertEqual(self.raw(), raw)
+        self.assertEqual([n for n in os.listdir(self.claude) if n.endswith(".tmp")], [])
 
     def test_settings_invalido_no_se_toca(self):
         self._put(self.settings, "{no es json")

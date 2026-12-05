@@ -1,7 +1,6 @@
 {
   "autoUpdatesChannel": "stable",
   "autoCompactEnabled": true,
-  "autoCompactWindow": 500000,
   "env": {
     "CLAUDE_CODE_USE_POWERSHELL_TOOL": "1",
     "BASH_DEFAULT_TIMEOUT_MS": "600000",

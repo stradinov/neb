@@ -9,6 +9,7 @@ Una versión de Neb que pide algo más que pasos de base (configurar la máquina
 | [7.3.0](7.3.0.md) | `compas-proyectos`, `vacuum-neb-db` | Pasa `compas.md` al eje proyecto y sin roadmap (`Clientes:` → `Proyectos:`, sin `Roadmap:`, `version: 3`) y compacta `neb.db` (`VACUUM`): se ofrece cada vez que la base acumula páginas libres (más de una cuarta parte y más de 1 MB) y conserva solo la copia previa más reciente |
 | [7.4.0](7.4.0.md) | `compas-tema-proyecto` | Cambia en «- **Temas:**» de `compas.md` la cita `proyecto` por el slug al que el paso de base 3 movió ese tema (desde 7.4.0 el paso resuelve el choque de slug solo) |
 | [8.0.0](8.0.0.md) | `mover-base`, `mover-respaldos`, `mover-compas`, `mover-planes`, `mover-research`, `mover-estado`, `mover-requisitos`, `fusionar-config` | Muda a la carpeta de datos (`NEB_DATA` o `~/.neb`) lo que Neb guardaba en `~/.claude`: la base (con respaldo, y deja en su lugar la base testigo), los respaldos, `compas.md`, los planes aprobados, `research/`, el estado del preproceso, el caché de sonidos y el «No volver a ofrecer» de la oferta de Python; junta los tres JSON de configuración en `config.json`. Corre todo solo |
+| [8.5.0](8.5.0.md) | `quitar-tope-500k` | Ofrece quitar de la raíz del `settings.json` de usuario el `"autoCompactWindow": 500000` que la plantilla de neb trajo de 6.30.0 a 8.4.0, para que la compactación siga el `auto` de Claude Code (supuesto R23). Pide al dev: la llave no dice si viene de la plantilla o si el dev la eligió. No deja archivo de respaldo |
 
 ## Formato
 
