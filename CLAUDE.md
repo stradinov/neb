@@ -87,7 +87,7 @@ Ver definición técnica del modelo persona/subagente en [`methodology/roles-cat
 Cuándo toca y qué declara la versión: [`process/version-control.md`](process/version-control.md) § "Flujo al cerrar REQ". Mecánica:
 
 1. Un paso de base al final de `STEPS` en `hooks/lib/_migrations.py` y `SCHEMA_VERSION` al mismo número; `hooks/logbook-schema.sql` (esquema inicial) no se edita. Atributos y forma de `aplicar`: [`tooling/migrations.md`](tooling/migrations.md) § "Escribir un paso".
-2. Pruebas en `hooks/tests/` con la lista de pasos inyectable (`_connect(..., steps=...)`), cada una vista fallar con su falla sembrada, y el paso sobre una copia de una base real antes del gate de Fase 4 ([`profiles/self-applied/deployment.md`](profiles/self-applied/deployment.md) § "Validación").
+2. Pruebas en `hooks/tests/` con la lista de pasos inyectable (`_connect(..., steps=...)`), cada una vista fallar con su falla sembrada, y el paso sobre una copia de una base real antes del gate de Fase 4 ([`profiles/self-applied/deployment.md`](profiles/self-applied/deployment.md) § "Validación"). La evidencia va por prueba: quien implementa anota en el registro del REQ qué falla sembrada hace caer cada prueba nueva, y declara ahí como guarda de regresión (protege lo que ya funcionaba; no verifica el cambio) la aserción que ninguna hace caer.
 3. Bump minor; major si sube la mínima compatible. El fragmento declara el paso.
 
 ## Agregar una migración guiada
@@ -96,7 +96,7 @@ Cuándo toca y qué declara la versión: [`process/version-control.md`](process/
 
 1. `migrations/<X.Y.Z>.md` (el prompt) y `migrations/<X.Y.Z>.py` (`STEPS` con los pasos guiados), con la versión del REQ; fila en el índice de `migrations/README.md`. Formato: [`migrations/README.md`](migrations/README.md); qué corre solo y qué pide al dev: [`tooling/migrations.md`](tooling/migrations.md) § "Migración guiada".
 2. Para lo que el catálogo no cubre, un paso libre; si hace falta una operación nueva en `hooks/lib/_machine.py`, va con su detección, su respaldo (o «pide al dev») y sus pruebas en `test_machine_config.py`.
-3. Pruebas de la migración en `hooks/tests/` con su falla sembrada. Quién revisa en Fase 4: [`profiles/self-applied/roles.md`](profiles/self-applied/roles.md) § "Subagentes por fase".
+3. Pruebas de la migración en `hooks/tests/`, también ante un error inyectado, cada una vista fallar con su falla sembrada (evidencia por prueba: § "Agregar un paso de base", paso 2). Quién revisa en Fase 4: [`profiles/self-applied/roles.md`](profiles/self-applied/roles.md) § "Subagentes por fase".
    - Si un paso compara, escribe, mueve o borra rutas del dev: [`hooks/README.md`](hooks/README.md) § "Rutas del dev: identidad y escritura", con una prueba por variante de `alias_variants` (`hooks/tests/_alias.py`).
 4. Bump minor (major si la versión también sube la mínima compatible). El fragmento declara la migración.
 

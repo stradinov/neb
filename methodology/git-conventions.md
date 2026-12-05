@@ -2,7 +2,7 @@
 
 Formato y tipos del mensaje de commit. Son invariantes del estilo de commit del equipo; las **operaciones** git (push, gate de confirmación en Fase 4, autonomía sobre `.md`, CHANGELOG fragmentado) viven en [`../process/version-control.md`](../process/version-control.md).
 
-> **Punto de customización**: el formato del mensaje de commit es lo que un adoptante adapta con más frecuencia a su contexto (p. ej. [Conventional Commits](https://www.conventionalcommits.org/) en inglés, scopes obligatorios, gitmoji). Reemplazá esta convención en `personal/<usuario>.md` o `profiles/<profile>/deployment.md` sin tocar las operaciones git del proceso. El trailer `Req: <nombre>`, que liga cada commit con su REQ, es una de esas operaciones y no parte de este formato: se conserva aunque el formato se reemplace ([`../process/version-control.md`](../process/version-control.md) § "Trailer `Req:` — del commit al REQ").
+> **Punto de customización**: el formato del mensaje de commit es lo que un adoptante adapta con más frecuencia a su contexto (p. ej. [Conventional Commits](https://www.conventionalcommits.org/) en inglés, scopes obligatorios, gitmoji). Reemplaza esta convención en `personal/<usuario>.md` o `profiles/<profile>/deployment.md` sin tocar las operaciones git del proceso. El trailer `Req: <nombre>`, que liga cada commit con su REQ, es una de esas operaciones y no parte de este formato: se conserva aunque el formato se reemplace ([`../process/version-control.md`](../process/version-control.md) § "Trailer `Req:` — del commit al REQ").
 
 ## Formato
 

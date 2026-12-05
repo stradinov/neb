@@ -93,7 +93,7 @@ Desde 8.3.0 (`SCHEMA_VERSION = 4`). Agrega a `pending` dos columnas `TEXT` nulab
 1. Agrega un `Step` al final de `STEPS` con el siguiente número y sube `SCHEMA_VERSION` (una sola línea literal: el aviso de base, `_db_notice`, que corre `al-iniciar`, la lee de otro árbol como texto).
 2. `aplicar` relee lo que va a cambiar y toca solo lo que existe; nunca `commit()` ni `executescript`.
 3. Decide `min_code`, `destructivo`, `espera` y `precheck` con la tabla de arriba.
-4. Pruebas en `hooks/tests/`: el paso sobre una base de la versión anterior, sobre una base nueva y con su falla sembrada; y, antes del gate de Fase 4, sobre una copia de una base real (`profiles/self-applied/deployment.md` § "Validación").
+4. Pruebas en `hooks/tests/`: el paso sobre una base de la versión anterior, sobre una base nueva y ante un error inyectado, cada una vista fallar con su falla sembrada (evidencia por prueba: [`../CLAUDE.md`](../CLAUDE.md) § "Agregar un paso de base", paso 2); y, antes del gate de Fase 4, sobre una copia de una base real (`profiles/self-applied/deployment.md` § "Validación").
 5. El fragmento de la versión dice qué hace el paso y si sube la mínima compatible.
 
 ## Respaldo y vuelta atrás
