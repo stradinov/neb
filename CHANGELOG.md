@@ -4,7 +4,7 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
-## [8.6.0] - 2026-12-05
+## [8.8.0] - 2026-12-05
 
 > **Minor**: corrige en neb los sitios de identidad de rutas que quedaron latentes (REQ `neb-identidad-rutas-latentes`), tras diagnóstico del defecto C1 (origen Fase 4, tipo ejecución) en REQ `neb-directorio-datos-neb`; segunda parte de la revisión de familia `neb-familia-identidad-rutas`. **Al actualizar**: nada que hacer; en una instalación normal no hay cambio visible.
 
@@ -21,6 +21,24 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 - En `mover-estado`, la mudanza ya no quita el archivo de `~/.claude` cuando no puede leer la fecha del origen o del destino, ni cuando el destino dejó de existir o de ser un archivo regular antes de quitar el origen: queda como conflicto y el paso responde `manual` (`PD-1064`).
 - Cuando un paso de la mudanza no puede mover un archivo, su detalle nombra también los conflictos; antes solo nombraba los indecidibles (`PD-1063`).
 - `usage-tracker.project_overrides` ya no lee el `settings.json` de usuario como si fuera del proyecto cuando el cwd es el home por otra ruta, y el aviso de base del arranque ya no lista dos veces el árbol propio cuando `NEB_HOME` lo nombra por otra ruta.
+
+## [8.7.0] - 2026-12-05
+
+> **Minor**: dos supuestos de plataforma nuevos (R35, R36) y dos reglas nuevas: cómo se prueba un supuesto (la carga real, el efecto donde llega, el entorno de la sesión desechable) y la evidencia por prueba de un paso de base o de una migración guiada (REQ `neb-supuestos-y-evidencia-por-prueba`). Nada que hacer al actualizar.
+
+### Added
+- `methodology/platform-assumptions.md`: R35 (según la documentación de Claude Code, sin prueba propia del borrado: cuando Claude Code puede determinar con seguridad el periodo de retención, los transcripts con más antigüedad que `cleanupPeriodDays`, 30 días por omisión, se borran, salvo los de la app de escritorio) y R36 (una variable que el proceso ya trae no la reemplaza el `env` de `--settings` ni el de los settings de proyecto; una sesión lanzada desde otra hereda su entorno).
+
+### Changed
+- **Cambia fuerza normativa**: `methodology/platform-assumptions.md` § "Mantenimiento" → «Vía de la prueba»: la re-verificación de un supuesto usa la carga real (o la evidencia dice qué se usó y por qué) y lee el efecto donde llega, tras diagnóstico del defecto «el spike verificó la inyección con una regla de una línea cuando el arranque medía 17,304 caracteres» (origen Fase 5, tipo validación) en el REQ `neb-plugin-spike-y-fundamento`, visto en Fase 9 de `neb-arranque-en-partes`.
+- **Cambia fuerza normativa**: `methodology/platform-assumptions.md` § "Mantenimiento" → «Vía de la prueba»: quien lanza la sesión desechable desde otra sesión quita o fija en el entorno del proceso la variable que la prueba necesita con otro valor (supuesto R36).
+- **Cambia fuerza normativa**: `methodology/platform-assumptions.md` § "Mantenimiento" → «Lo que recibe un agente» (bullet nuevo): las herramientas, el prompt de sistema y el listado de skills de un agente se leen en su transcript, en las rutas del supuesto R21 y con los nombres de campo de 2.1.336, y quien no encuentra un nombre busca el nuevo y actualiza el bullet. La columna «Cómo probarlo» de R6, R13, R14, R16, R17 y R24 lo aplica: lee en el transcript lo que recibe el agente en vez de preguntárselo, como pide «Vía de la prueba».
+- **Cambia fuerza normativa**: `CLAUDE.md` § "Agregar un paso de base" y § "Agregar una migración guiada": quien implementa anota en el registro qué falla sembrada hace caer cada prueba nueva, y declara guarda de regresión la aserción que ninguna hace caer, tras diagnóstico del defecto «la evidencia iba por mutante y una de 29 pruebas nuevas no caía con ninguno» (origen Fase 4, tipo ejecución) en el REQ `neb-compactacion-auto-plataforma`. `tooling/migrations.md` y `migrations/README.md` remiten a esa oración.
+- `CLAUDE.md` § "Agregar una migración guiada", `tooling/migrations.md` § "Escribir un paso" y `migrations/README.md` llaman «error inyectado» al escenario de prueba con un error provocado (el original queda intacto, el paso reporta el fallo), que también llamaban «falla sembrada»; «falla sembrada» queda para el defecto puesto en el código que hace caer una prueba. La obligación de probar ese escenario no cambia.
+- `methodology/principles.md` § "Fuente de verdad: el repo y el estado actual" cita el supuesto R35.
+
+### Fixed
+- Voseo residual en `methodology/git-conventions.md` y `process/plan-review.md`.
 
 ## [8.5.0] - 2026-12-04
 
