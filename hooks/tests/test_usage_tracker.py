@@ -250,6 +250,25 @@ class Precios(unittest.TestCase):
         for m in ("claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-5", "claude-haiku-5-5"):
             self.assertIn("cache_write_1h_per_mtok", prices[m], m)
 
+    def test_critico_fable_5_2_y_sonnet_5_5(self):
+        """8.9.0 (PD-1065). Verifica razones, no los números copiados: la lectura de caché de Fable 5.2 es 0.025× su entrada
+        (la razón que da la fuente: skill `claude-api`, tabla de modelos del 2026-11-03) y la de Sonnet 5.5, 0.05× (se
+        deriva de los precios de la fuente, $0.10 sobre $2.00); las escrituras de Fable 5.2, 1.25× (5 min) y 2× (1 h)."""
+        prices = ut.load_pricing()
+        f = prices["claude-fable-5-2"]
+        for campo in ("input_per_mtok", "output_per_mtok", "cache_write_per_mtok", "cache_write_1h_per_mtok",
+                      "cache_read_per_mtok"):
+            self.assertIn(campo, f)
+        self.assertAlmostEqual(f["cache_read_per_mtok"] / f["input_per_mtok"], 0.025)
+        self.assertAlmostEqual(f["cache_write_per_mtok"] / f["input_per_mtok"], 1.25)
+        self.assertAlmostEqual(f["cache_write_1h_per_mtok"] / f["input_per_mtok"], 2)
+        s = prices["claude-sonnet-5-5"]
+        self.assertAlmostEqual(s["cache_read_per_mtok"] / s["input_per_mtok"], 0.05)
+        llamada = self.call(model="claude-fable-5-2", **{"in": 1000, "out": 1000, "cr": 1000})
+        self.assertGreater(ut.cost(llamada, prices), 0)
+        total, *_ = ut.summarize([dict(llamada, agent=ut.MAIN, req="r")], prices)
+        self.assertFalse(total["partial"])
+
 
 class Escritura(unittest.TestCase):
     def setUp(self):

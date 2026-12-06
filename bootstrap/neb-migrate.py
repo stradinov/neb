@@ -30,7 +30,7 @@ neb-migrate.py — estado y operación de la versión de esquema de neb.db y de 
                              corre lo que deja con qué deshacerlo (como apply --guiados, con presupuesto de tiempo
                              y ventana de reintento de los exclusivos) y emite el aviso para el contexto de Claude:
                              lo aplicado, lo pendiente, el aviso de base y el encargo del menú para lo que pide al
-                             dev. Sale siempre con 0.
+                             dev. Una vez cargado el guion, sale siempre con 0.
 
 apply, skip, restore y al-iniciar toman el mismo candado (desde 8.0.0, doble: el de ~/.claude, que toman las
 sesiones abiertas con 7.5–7.6, y el de la carpeta de datos): si otra corrida lo tiene, responden
@@ -687,9 +687,12 @@ def _sh_quote(s):
 
 
 # --------------------------------------------------------------------------- requisitos del intérprete (7.6.0)
-# El Python que corre los hooks (el primero que responde a `python … || python3 …` de hooks.json) se compara con
-# lo que neb pide. Si no alcanza, el aviso de al-iniciar encarga a Claude ofrecer instalar uno que sí alcance:
-# con winget en Windows (un menú; nada se descarga sin «Instalarlo»), una línea con el comando fuera de Windows.
+# El Python que corre al-iniciar (el primer lado de `python … || python3 … || py -3 …` de hooks.json que carga sin
+# error este guion) se compara con lo que neb pide. Es el que corre los hooks mientras el primer intérprete de la
+# cadena que arranca cargue sin error todos los guiones: cada entrada resuelve el suyo por separado
+# (tooling/migrations.md § "Requisitos del intérprete"). Si no alcanza, el aviso de al-iniciar encarga a Claude
+# ofrecer instalar uno que sí alcance: con winget en Windows (un menú; nada se descarga sin «Instalarlo»), una
+# línea con el comando fuera de Windows.
 
 PYTHON_MIN = (3, 8, 0)                       # las cuatro comprobaciones del aporte por PR (CONTRIBUTING.md)
 SQLITE_MIN = _migrations.DROP_COLUMN_SQLITE  # el paso 2 de 7.0.0 sobre una base con el esquema de equipo
@@ -887,7 +890,7 @@ def al_iniciar(home):
     base que un árbol no opera o de paso detenido y el encargo del menú para lo que pide al dev. Desde 7.6.0,
     también el encargo de la oferta de instalar Python si el intérprete no alcanza lo que neb pide (se calcula
     antes de la corrida y va también en el aviso de falla). Devuelve siempre 0: el envoltorio
-    `python … || python3 …` de hooks.json volvería a correrla con otro código."""
+    `python … || python3 … || py -3 …` de hooks.json volvería a correrla con otro código."""
     started = time.monotonic()
     try:
         bc = _load_bootstrap()
@@ -1134,5 +1137,6 @@ if __name__ == "__main__":
         sys.exit(main(sys.argv[1:]))
     except Exception as e:                       # defensivo, igual que el resto de bootstrap
         print(f"[neb-migrate] ERROR inesperado: {e}", file=sys.stderr)
-        # al-iniciar sale siempre con 0: con otro código, el `|| python3` de hooks.json la volvería a correr.
+        # al-iniciar sale siempre con 0: con otro código, los lados siguientes de la cadena de hooks.json
+        # (`|| python3 … || py -3 …`) la volverían a correr.
         sys.exit(0 if sys.argv[1:2] == ["al-iniciar"] else 1)

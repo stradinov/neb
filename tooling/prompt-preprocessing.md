@@ -145,7 +145,7 @@ Umbral conservador a propósito: ante duda, pasa a Capa B (Haiku decide).
 - **No interactivo**: el hook no lee stdin del dev (corre sin terminal controlador).
 - **Latencia**: 13–25 s por prompt no trivial (medida localmente con Haiku 4.5 + `--system-prompt` completo). Excepción documentada a la filosofía "< 100ms" de los hooks — la llamada inevitable a Haiku lo justifica. La estimación inicial del plan (2–4 s) era optimista; el dev mide el costo real en uso y decide si compensa los typos que corrige.
 - **Costo**: ≈ 40–120 tokens de Haiku por prompt típico.
-- **Comportamiento ante falla** (red, API, timeout, Python ausente, `claude` CLI ausente): `exit 0` silencioso sin contexto inyectado; el prompt pasa raw. Nunca bloquea la sesión.
+- **Comportamiento ante falla** (red, API, timeout, `claude` CLI ausente): `exit 0` silencioso sin contexto inyectado; el prompt pasa raw. Sin Python, la entrada del plugin sale con 1: es un error que no bloquea (supuesto R37 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)) y el prompt también pasa raw. Nunca bloquea la sesión.
 - **Slash commands**: skipeados; el hook detecta `^/` y deja pasar.
 - **Plan mode**: SÍ aplica (decisión consciente — corrige antes de planear evita planes erróneos).
 - **Múltiples hooks UserPromptSubmit**: Claude Code no soporta matcher en este event; si el equipo agrega otro hook UserPromptSubmit, todos los `additionalContext` se concatenan.

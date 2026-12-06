@@ -91,7 +91,7 @@ else
   done
   if [ -z "$OVERLAY_DIR" ]; then
     OVERLAY_DIR="$WS/overlay"
-    warn "No encontré un overlay preexistente bajo $WS — uso el fallback $OVERLAY_DIR (se creará). Si no es el destino esperado, montá tu overlay (wakeup/setup-workspace) o usá --core."
+    warn "No encontré un overlay preexistente bajo $WS — uso el fallback $OVERLAY_DIR (se creará). Si no es el destino esperado, monta tu overlay (wakeup/setup-workspace) o usa --core."
   fi
   PROFILE_DIR="$OVERLAY_DIR/profiles/$PROFILE_NAME"
 fi
@@ -188,17 +188,11 @@ else
   info "     - Agregar fila en tabla 'Default por profile'"
   info "     - Agregar fila en matriz 'Cobertura mínima por fase'"
   info ""
-  info "  4. process/delivery.md"
-  info "     - Agregar fila en tabla 'Pre-ejecución de Fase 7 (gate de subagente)'"
-  info ""
-  info "  5. process/execution.md"
-  info "     - Agregar fila en tabla 'Cierre de Fase 4 (gate de subagente)'"
-  info ""
-  info "  6. CHANGELOG.md"
+  info "  4. CHANGELOG.md"
   info "     - Fragment en changelog.d/<version>.md + bump minor (o major si rompe imports)"
   info ""
   if [ "$OVERLAY_BASE" != "none" ]; then
-    info "  7. general/profile-detection.md paso 0 (overlay por path)"
+    info "  5. general/profile-detection.md paso 0 (overlay por path)"
     info "     - Agregar mención del overlay si tiene prioridad máxima"
     info ""
   fi

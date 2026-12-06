@@ -29,7 +29,7 @@ Si el REQ también toca la metodología general (`general/`, `methodology/`, `pr
 | Fase general | Adaptación en profile-authoring |
 |---|---|
 | **Fase 1 — Clarificación** | Identificar: qué profile se crea/actualiza, qué gap cierra, si es overlay o raíz, archivos hermanos afectados, si requiere subagente nuevo o hereda revisores de `self-applied` |
-| **Fase 3 — Propuesta** | El plan lista: archivos a crear/editar, acoples cross-cutting (`profiles/index.md`, `general/profile-detection.md`, `process/roles-invocation.md`, `process/delivery.md`, `process/execution.md`), heurística propuesta, decisión overlay vs raíz |
+| **Fase 3 — Propuesta** | El plan lista: archivos a crear/editar, acoples cross-cutting (`profiles/index.md`, `general/profile-detection.md`, `process/roles-invocation.md`), heurística propuesta, decisión overlay vs raíz |
 | **Fase 4 — Implementación** | Crear/editar archivos en `profiles/<nombre>/`. Si se agrega heurística, actualizarla en `profiles/index.md` + `general/profile-detection.md` (Claude la lee en tiempo de ejecución). Al terminar: verificar que el profile se detecta abriendo una sesión Claude en un directorio cubierto |
 | **Fase 5 — Validación** | Smoke de detección: abrir una sesión Claude en cwd cubierto y confirmar que el profile activo es el correcto (Claude aplica la heurística de `profiles/index.md`) |
 | **Fase 6–7 — Entrega** | Commit + push al repo `neb`. Avisar al equipo si la heurística nueva puede afectar detección en proyectos existentes |

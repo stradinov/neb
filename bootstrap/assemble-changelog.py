@@ -93,7 +93,9 @@ def main() -> int:
             return 1
         return 0
 
-    CHANGELOG_PATH.write_text(new_content, encoding="utf-8")
+    # LF también en Windows. El `newline` de Path.write_text pide Python 3.10, y neb admite 3.8.
+    with open(CHANGELOG_PATH, "w", encoding="utf-8", newline="\n") as f:
+        f.write(new_content)
     count = len(list(FRAGMENTS_DIR.glob("*.md")))
     print(f"Generado: {CHANGELOG_PATH} ({count} fragments)")
     return 0

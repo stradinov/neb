@@ -27,9 +27,9 @@ import sys
 import time
 import types
 from datetime import datetime, timezone
-from pathlib import Path
 
 import _machine
+import _migrations
 
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 STEP_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -452,7 +452,7 @@ def _check_declared_backup(ctx, path, started, before):
         if os.path.exists(real + "-journal"):      # con immutable=1 SQLite no aplica un journal caliente
             return f"el respaldo {path} tiene un -journal al lado: la copia quedó a medias"
         try:
-            con = sqlite3.connect(Path(real).as_uri() + "?mode=ro&immutable=1", uri=True)
+            con = sqlite3.connect(_migrations.sqlite_uri(real, "mode=ro&immutable=1"), uri=True)
             try:
                 ok = con.execute("PRAGMA integrity_check").fetchone()[0]
             finally:

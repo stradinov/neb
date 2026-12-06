@@ -6,7 +6,8 @@ LIMIT unidades UTF-16 o menos, una por entrada de hooks/hooks.json:
   • split_parts: sin pérdida, cada parte con su cabecera dentro de LIMIT, sin cortar un bloque de código,
     corte duro de una línea larga, caracteres fuera del BMP, desbordamiento con lugar para el aviso
   • el script como lo corre el hook: --part k reconstruye la salida completa con la misma huella y sin CR;
-    parte fuera de rango, `neb: skip` y la subsesión interna no emiten nada; el aviso va en la última
+    parte fuera de rango, `neb: skip` y la subsesión interna no emiten nada; un CLAUDE.md que no está en UTF-8
+    (8.9.0); el aviso va en la última
   • --check-size (gate 6 del pre-push): pasa sobre el repo y falla con un núcleo inflado, en partes o en caracteres
   • main() dentro del proceso, con un stdout sin `.buffer`
   • la oferta de actualización automática (hooks/lib/autoupdate.py): desde un caché simulado, sin decidir
@@ -178,6 +179,19 @@ class TestPartesDelArranque(unittest.TestCase):
             f.write("# Proyecto\n\n<!-- neb: skip -->\n")
         self.assertEqual(self._partes(CLAUDE_PROJECT_DIR=self.tmp), [""] * nb.MAX_PARTS)
         self.assertEqual(self._out("--part", 1, NEB_INTERNAL_SUBSESSION="1"), "")
+
+    def test_claude_md_que_no_esta_en_utf8(self):
+        # 8.9.0: un CLAUDE.md en cp1252 se lee con reemplazo. Con el marcador no emite nada; sin él, la parte 1 sale
+        # normal. Antes, el UnicodeDecodeError tumbaba el arranque.
+        claude_md = os.path.join(self.tmp, "CLAUDE.md")
+        with open(claude_md, "wb") as f:
+            f.write("# Configuración\n\n<!-- neb: skip -->\n".encode("cp1252"))
+        self.assertEqual(self._run("--part", 1, CLAUDE_PROJECT_DIR=self.tmp), (0, "", ""))
+        with open(claude_md, "wb") as f:
+            f.write("# Configuración\n".encode("cp1252"))
+        rc, out, err = self._run("--part", 1, CLAUDE_PROJECT_DIR=self.tmp)
+        self.assertEqual((rc, err), (0, ""))
+        self.assertTrue(out.startswith("# Arranque de Neb — parte 1 de "), out[:200])
 
     def test_desbordamiento_avisa_en_la_ultima(self):
         ov = os.path.join(self.tmp, "ws", "ov")

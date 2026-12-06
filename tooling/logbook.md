@@ -42,7 +42,7 @@ De activación voluntaria: el plugin registra el hook, y corre si `logbook-sync`
 
 ## Modos de fallo (defensivo)
 
-- Sin Python → warning a stderr, `exit 0`.
+- Sin Python → la entrada del plugin sale con 1, un error que no bloquea (supuesto R37 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md); [`../hooks/README.md`](../hooks/README.md) § "Filosofía"); los wrappers de settings salen con 0 (`logbook-sync.sh` avisa a stderr; `logbook-sync.ps1`, en silencio).
 - Sin REQ activo → registra sesión exploratoria (no falla).
 - DB inaccesible o error → `exit 0` (nunca bloquea el turno).
 - Base que este código ya no puede operar, o paso de base detenido → la captura no escribe y el CLI responde `ok: false` con el motivo (si el paso detenido y todos los posteriores tienen `espera`, la base sigue operando en su versión); como el `stderr` se descarta, lo dicen el aviso de migración del inicio de sesión y `neb-migrate.py status` ([`migrations.md`](migrations.md)).

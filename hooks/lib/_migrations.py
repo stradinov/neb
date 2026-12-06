@@ -946,14 +946,36 @@ def migrate(con, db_path, schema_path, steps=None, fresh=None, retry=False):
 
 # --------------------------------------------------------------------------- lectura sin escribir
 
+def sqlite_uri(path, query):
+    """URI `file:` de `path` para sqlite3.connect(..., uri=True), con `query` (p. ej. "mode=ro") tras el `?` (8.9.0).
+
+    Path.as_uri() no sirve en Windows: con una ruta UNC da `file://localhost/c%24/…` y con el prefijo `\\\\?\\`,
+    `file://%3F/…`, y SQLite no abre ninguna de las dos. Aquí la autoridad va siempre vacía: `file://` y la ruta, que
+    empieza con `/`. En Windows se quita el prefijo `\\\\?\\UNC\\` (queda `\\\\servidor\\…`) o `\\\\?\\`, sin distinguir
+    mayúsculas (`normcase` lo deja en minúsculas), y las barras pasan a `/`: una ruta UNC queda `file:////servidor/…` y
+    una con letra de unidad, `file:///C:/…`. En macOS y Linux, `file:///…`, la forma de as_uri(). La ruta se escapa con
+    quote sobre os.fsencode, como as_uri(): `%`, `#`, `?` y los espacios no cambian el archivo que SQLite abre, y una
+    ruta POSIX con bytes que no son UTF-8 no lanza."""
+    from urllib.parse import quote
+    p = os.path.abspath(path)
+    if os.sep == "\\":
+        if p[:8].upper() == "\\\\?\\UNC\\":
+            p = "\\\\" + p[8:]
+        elif p.startswith("\\\\?\\"):
+            p = p[4:]
+        p = p.replace("\\", "/")
+        if not p.startswith("//"):
+            p = "/" + p                       # letra de unidad: /C:/…; una UNC ya empieza con //servidor
+    return "file://" + quote(os.fsencode(p), safe="/:") + "?" + query
+
+
 def open_readonly(db_path):
     """Conexión de solo lectura (no crea el archivo). None si no existe, está vacío o no abre."""
     try:
         if not os.path.isfile(db_path) or os.path.getsize(db_path) == 0:
             return None
-        from pathlib import Path
-        return sqlite3.connect(Path(os.path.abspath(db_path)).as_uri() + "?mode=ro", uri=True, timeout=1.0)
-    except (OSError, sqlite3.Error):
+        return sqlite3.connect(sqlite_uri(db_path, "mode=ro"), uri=True, timeout=1.0)
+    except (OSError, ValueError, sqlite3.Error):
         return None
 
 

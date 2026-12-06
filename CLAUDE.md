@@ -53,7 +53,6 @@ Acoples de roles (todo profile nuevo):
 - Definir rol principal en `profiles/<nombre>/roles.md`; decidir herencia de revisores (overlay) o propios.
 - Si define revisores propios como subagentes: seguir "Agregar un subagente" abajo.
 - Agregar fila en `process/roles-invocation.md` tabla "Default por profile" + matriz "Cobertura mínima por fase".
-- Agregar filas en `process/execution.md` y `process/delivery.md` tablas de gate.
 
 Para profiles que viven como **overlays por path** dentro de un repo ya detectado:
 - Actualizar la heurística de detección por path en `profiles/index.md` + `general/profile-detection.md` paso 0 (fila prioritaria en `profiles/index.md`).

@@ -26,14 +26,16 @@ Variables de entorno (provistas por Claude Code / el usuario):
   NEB_WORKSPACE                workspace del adoptante (overlay/ + personal/ + changes/).
   CLAUDE_PLUGIN_OPTION_USERNAME nombre de usuario (de userConfig) para personal/<username>.md.
 
-Defensivo: si algo falta, emite lo que pueda + una guia a /wakeup; nunca aborta.
+Defensivo: sin NEB_WORKSPACE emite el arranque del nucleo mas una guia a /wakeup, y un overlay o una configuracion
+personal ausentes se omiten; nunca aborta. Ante una excepcion no atrapada (p. ej., sin assemble-startup.py), `run`
+sale con 0 (salvo --check-size) y la parte 1 avisa que el arranque no se inyecto: la cadena de interpretes de
+hooks/hooks.json solo corre el lado siguiente si el anterior sale con codigo distinto de 0.
 """
 import hashlib
 import json
 import os
 import re
 import sqlite3
-from pathlib import Path
 import sys
 import importlib.util
 
@@ -189,7 +191,7 @@ def _relax_axis_step(bootstrap_dir, home=None):
         return False
     try:
         # mode=rw: si la base desapareció entre la lectura y aquí (un restore), no la crea vacía.
-        con = sqlite3.connect(Path(os.path.abspath(db)).as_uri() + '?mode=rw', uri=True, timeout=1.0)
+        con = sqlite3.connect(mig.sqlite_uri(db, 'mode=rw'), uri=True, timeout=1.0)
     except sqlite3.Error:
         return False
     try:
@@ -410,13 +412,14 @@ def _project_opts_out():
     """True si el CLAUDE.md del proyecto activo declara el marcador <!-- neb: skip -->.
 
     El proyecto opta por NO recibir la inyeccion del arranque de Neb. Defensivo: si no hay
-    CLAUDE_PROJECT_DIR o no hay CLAUDE.md legible, devuelve False (comportamiento normal).
+    CLAUDE_PROJECT_DIR o no hay CLAUDE.md legible, devuelve False (comportamiento normal). Un CLAUDE.md
+    que no esta en UTF-8 se lee con reemplazo (8.9.0): el marcador es ASCII y se sigue viendo.
     """
     proj = os.environ.get('CLAUDE_PROJECT_DIR')
     if not proj:
         return False
     try:
-        with open(os.path.join(proj, 'CLAUDE.md'), encoding='utf-8') as f:
+        with open(os.path.join(proj, 'CLAUDE.md'), encoding='utf-8', errors='replace') as f:
             content = f.read()
     except OSError:
         return False
@@ -663,12 +666,8 @@ def main(argv=None):
     neb_home = resolve_neb_root(os.path.dirname(bootstrap_dir))
     neb_home = os.path.abspath(neb_home)
 
-    try:
-        asm = _load_assembler(bootstrap_dir)
-    except Exception as exc:  # noqa: BLE001 — el hook no debe romper la sesion
-        if opts['part'] in (None, 1):
-            _emit("<!-- neb-bootstrap-context: no se pudo cargar el ensamblador: %s -->\n" % exc)
-        return 0
+    # Si el ensamblador no carga, la excepción sube a `run`, que sale con 0 y avisa en la parte 1 (8.9.0).
+    asm = _load_assembler(bootstrap_dir)
 
     blocks = _blocks(asm, neb_home, bootstrap_dir)
     text = ''.join(b[2] for b in blocks)
@@ -688,5 +687,38 @@ def main(argv=None):
     return 0
 
 
+FAIL_NOTICE = ("el arranque de Neb falló en esta sesión (%s) y no se inyectó: sus instrucciones no aplican. "
+               "Avísale al dev en tu primera respuesta.")
+
+
+def run(argv=None):
+    """Punto de entrada del guion (8.9.0). En modo hook, una excepción no atrapada sale con 0: con código distinto de
+    0, la cadena de intérpretes de hooks/hooks.json (`python … || python3 … || py -3 …`) volvería a correr el arranque
+    con el intérprete siguiente. Deja una línea en stderr y, en la parte 1 (o sin `--part`) y fuera de una subsesión
+    interna, un aviso en stdout: con salida 0, Claude no ve el stderr (supuesto R37), y sin el aviso la sesión
+    arrancaría sin Neb sin que nadie lo note. El mensaje escapa los sustitutos sueltos (p. ej. de una ruta que no está
+    en UTF-8): sin el escape se perderían el aviso, porque `_emit` codifica en UTF-8 estricto, y la línea de stderr,
+    que `_utf8_stdout` deja en UTF-8 estricto; cada uno, en su `try` interno. `--check-size` (gate 6 del pre-push)
+    conserva su salida de error."""
+    argv = list(argv or [])
+    if _parse(argv)['check']:
+        return main(argv)
+    try:
+        return main(argv)
+    except Exception as exc:  # noqa: BLE001 — el hook no debe romper la sesion ni correr dos veces
+        msg = "%s: %s" % (type(exc).__name__, str(exc).replace('\n', ' '))
+        msg = msg.encode('utf-8', 'backslashreplace').decode('utf-8')
+        try:
+            sys.stderr.write("neb-bootstrap-context: %s\n" % msg)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if _parse(argv)['part'] in (None, 1) and not is_internal_subsession():
+                _emit(ENV_NOTICE % (FAIL_NOTICE % msg[:200]))
+        except Exception:  # noqa: BLE001
+            pass
+        return 0
+
+
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(run(sys.argv[1:]))

@@ -4,6 +4,7 @@
   • assemble sin rel_root: enlaces relativos a .md reescritos a paths absolutos (comportamiento de siempre)
   • assemble con rel_root: relativos a la raíz, también desde un archivo importado de otra carpeta; conserva
     el ancla; un destino fuera de la raíz conserva su path absoluto; URLs, anclas y no-.md no se tocan
+  • un import que no está en UTF-8 (8.9.0): assemble deja el comentario y sigue; collect_errors lo reporta
   • CLI: --relative-to <raíz>; sin valor, uso y exit 1
   • el hook (neb-bootstrap-context.py): el núcleo sale con enlaces relativos y la intro anuncia la raíz con un
     ejemplo de ruta completa; el overlay del adoptante conserva enlaces absolutos (supuesto R34)
@@ -97,6 +98,20 @@ class TestEnsamblador(_Arbol):
         self.assertIn("[correo](general/correspondence.md)", r.stdout)
         r = subprocess.run([sys.executable, ASM, self.startup], capture_output=True, text=True, encoding="utf-8")
         self.assertIn("[correo](%s)" % _posix(self.root, "general", "correspondence.md"), r.stdout)
+
+    def test_un_import_que_no_esta_en_utf8_no_tumba_el_ensamblado(self):
+        # 8.9.0: un archivo en cp1252 se reemplaza por el comentario de siempre y el resto sale; --check lo reporta
+        # como ilegible. Antes, el UnicodeDecodeError escapaba de assemble y de collect_errors.
+        fases = os.path.join(self.root, "process", "fases.md")
+        with open(fases, "wb") as f:
+            f.write("Configuración\n".encode("cp1252"))
+        out = asm.assemble(self.startup, 0, frozenset())
+        self.assertIn("<!-- assemble-startup: no se pudo leer %s:" % fases, out)
+        self.assertIn("[correo](", out)
+        errores = []
+        asm.collect_errors(self.startup, 0, set(), errores)
+        self.assertEqual(len(errores), 1, errores)
+        self.assertIn("import faltante o ilegible: %s" % fases, errores[0])
 
     def test_cli_relative_to_sin_valor_es_uso(self):
         r = subprocess.run([sys.executable, ASM, "--relative-to"], capture_output=True, text=True, encoding="utf-8")

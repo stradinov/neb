@@ -1,5 +1,5 @@
 # Precios de los modelos de Anthropic — USD por millón de tokens (MTok), API de primera parte.
-# Fuente: tabla de modelos del skill `claude-api` (cacheada 2026-10-06) y https://www.anthropic.com/pricing.
+# Fuente: tabla de modelos del skill `claude-api` (cacheada 2026-11-03) y https://www.anthropic.com/pricing.
 # Actualizar al publicarse un modelo o cambiar un precio. Clave = model ID exacto del campo `message.model`
 # del transcript.
 #
@@ -13,7 +13,14 @@
 #                             multiplica (Haiku 5.5)
 # Sin un campo de caché, el tracker usa esos múltiplos de la entrada.
 # Los valores de caché salen de la regla general de la fuente (1.25× / 2× / ~0.1× la entrada), salvo las
-# excepciones que se anotan (Fable 5.1, Opus 5.5). [asumido] marca lo que la fuente no dice.
+# excepciones que se anotan (Fable 5.2, Fable 5.1, Opus 5.5, Sonnet 5.5). [asumido] marca lo que la fuente no dice.
+
+claude-fable-5-2:
+  input_per_mtok: 8.00
+  output_per_mtok: 40.00
+  cache_write_per_mtok: 10.00
+  cache_write_1h_per_mtok: 16.00
+  cache_read_per_mtok: 0.20          # 0.025× la entrada
 
 claude-fable-5-1:
   input_per_mtok: 10.00
@@ -48,7 +55,7 @@ claude-sonnet-5-5:
   output_per_mtok: 10.00
   cache_write_per_mtok: 2.50
   cache_write_1h_per_mtok: 4.00
-  cache_read_per_mtok: 0.20
+  cache_read_per_mtok: 0.10          # 0.05× la entrada
 
 claude-sonnet-5:
   input_per_mtok: 2.00

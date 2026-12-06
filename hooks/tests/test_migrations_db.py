@@ -1420,6 +1420,21 @@ class TestReparacionMinimaDelPaso3(Base):
             self.assertEqual(NM.al_iniciar(self.home), 0)
         self.assertEqual(self.raw_min_code(), 2)
 
+    def test_critico_el_arranque_repara_en_una_ruta_unc(self):
+        """Con el home en una ruta UNC, `_relax_axis_step` abre la base en solo lectura (open_readonly) y luego con
+        mode=rw (8.9.0, PD-1014: las dos URI las arma _migrations.sqlite_uri; con Path.as_uri() ninguna abría)."""
+        from _alias import alias_variants
+        unc = {v: r for v, _t, r in alias_variants(self, self.home)}.get("unc")
+        if unc is None:
+            self.skipTest("variante unc omitida")
+        spec = importlib.util.spec_from_file_location(
+            "neb_bootstrap_context_paso3_unc", os.path.join(NEB_ROOT, "bootstrap", "neb-bootstrap-context.py"))
+        nb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(nb)
+        self.migrada_por_7_3_0()
+        self.assertTrue(nb._relax_axis_step(os.path.join(NEB_ROOT, "bootstrap"), home=unc))
+        self.assertEqual(self.raw_min_code(), 2)
+
     def test_el_arranque_no_escribe_sin_la_fila_ni_sobre_una_base_mas_nueva(self):
         spec = importlib.util.spec_from_file_location(
             "neb_bootstrap_context_paso3b", os.path.join(NEB_ROOT, "bootstrap", "neb-bootstrap-context.py"))

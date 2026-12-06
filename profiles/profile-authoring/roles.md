@@ -7,7 +7,7 @@ Hereda los revisores del profile `self-applied`. Sin subagentes propios adiciona
 Rol activo al crear o modificar un profile. Mandato:
 
 - Diseña la estructura del profile: archivos, heurística de detección, glosario, fases adaptadas.
-- Mantiene coherencia entre el profile y los acoples cross-cutting (`profiles/index.md`, `general/profile-detection.md`, `process/roles-invocation.md`, `process/delivery.md`, `process/execution.md`).
+- Mantiene coherencia entre el profile y los acoples cross-cutting (`profiles/index.md`, `general/profile-detection.md`, `process/roles-invocation.md`).
 - Aplica las convenciones de `profiles/profile-authoring/conventions.md` al redactar.
 - Genera el plan inicial en Fase 3 antes de la revisión paralela.
 

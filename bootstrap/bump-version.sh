@@ -45,7 +45,7 @@ PYTHON="$(neb_python || true)"
 
 # Sin Python no se puede sincronizar plugin.json.version. Abortar ruidoso y temprano
 # —antes de escribir VERSION o crear el fragment— en vez de degradar a un aviso
-# "hacelo a mano" que se ignora (causa raíz de la deriva de versión histórica). El
+# "hazlo a mano" que se ignora (causa raíz de la deriva de versión histórica). El
 # gate 5 del pre-push es el backstop; aquí se previene la desincronía en origen.
 if [ -f "$PLUGIN_JSON" ] && [ -z "$PYTHON" ]; then
   echo "ERROR: no se encontró Python ejecutable (python3/python/py) y existe $PLUGIN_JSON." >&2
@@ -110,7 +110,7 @@ path, new = sys.argv[1], sys.argv[2]
 with open(path, encoding='utf-8') as f:
     data = json.load(f)
 data['version'] = new
-with open(path, 'w', encoding='utf-8') as f:
+with open(path, 'w', encoding='utf-8', newline='\n') as f:  # LF también en Windows
     json.dump(data, f, indent=2, ensure_ascii=False)
     f.write('\n')
 PY

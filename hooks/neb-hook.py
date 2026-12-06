@@ -4,7 +4,7 @@
 `hooks/hooks.json` registra una entrada por hook con un gate en el shell, que solo arranca Python
 si el hook está activado:
 
-  case ",$NEB_HOOKS,$NEB_PROJECT_HOOKS," in *,<hook>,*) python ".../hooks/neb-hook.py" <hook> || python3 … ;; esac
+  case ",$NEB_HOOKS,$NEB_PROJECT_HOOKS," in *,<hook>,*) python ".../hooks/neb-hook.py" <hook> || python3 … || py -3 … || exit 1 ;; esac
 
 `NEB_HOOKS` es la lista personal (env de `~/.claude/settings.json` o de `settings.local.json`) y
 `NEB_PROJECT_HOOKS` la del proyecto (env de su `.claude/settings.json` versionado); cuenta la unión.
@@ -12,7 +12,9 @@ si el hook está activado:
 Este script lee una vez el JSON del evento (stdin) y corre el hook con el código de su propio árbol:
 la versión instalada del plugin, o el clon con `--plugin-dir`. No usa NEB_HOME.
 
-Defensivo: ante cualquier falla, exit 0 — un hook no bloquea la sesión.
+Defensivo: una vez cargado, ante cualquier falla sale con 0 — un hook no bloquea la sesión. Si falla al cargar (un
+import, o un intérprete que no lo compila), sale con 1 y corre el lado siguiente de la cadena; si ningún lado lo
+corre, la entrada sale con 1, un error que tampoco bloquea (hooks/README.md § "Filosofía").
 """
 import json
 import os
@@ -73,7 +75,7 @@ def _child_env(extra=None):
 
 
 def _log(msg):
-    # Con exit 0, Claude Code muestra el stderr de un hook solo en modo verbose: rastro sin ruido.
+    # Con exit 0, Claude no ve el stderr de un hook (supuesto R37): rastro sin ruido.
     try:
         sys.stderr.write("[neb-hook] %s\n" % msg)
     except (OSError, ValueError):

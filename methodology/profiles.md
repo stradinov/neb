@@ -78,7 +78,7 @@ Cada profile declara su heurística en `profiles/index.md`. Reglas:
 
 ## Asociación con roles y subagentes
 
-Decisiones de diseño al crear un profile: (1) definir el rol principal en `profiles/<profile>/roles.md` (siempre persona); (2) decidir si hereda revisores de otro profile (overlay) o define los propios. El **procedimiento operativo completo** (acoples en `process/roles-invocation.md`, `process/execution.md`, `process/delivery.md`, y cómo formalizar un subagente) vive en el `CLAUDE.md` del repo § "Agregar un profile nuevo" / "Agregar un subagente".
+Decisiones de diseño al crear un profile: (1) definir el rol principal en `profiles/<profile>/roles.md` (siempre persona); (2) decidir si hereda revisores de otro profile (overlay) o define los propios. El **procedimiento operativo completo** (los acoples y cómo formalizar un subagente) vive en el `CLAUDE.md` del repo § "Agregar un profile nuevo" / "Agregar un subagente".
 
 ## Versionado
 

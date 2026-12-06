@@ -79,7 +79,7 @@ def assemble(path, depth, seen, rel_root=None):
     try:
         with open(path, encoding='utf-8') as fh:
             lines = fh.readlines()
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:   # 8.9.0: un archivo que no esta en UTF-8 no tumba el arranque
         return "<!-- assemble-startup: no se pudo leer {}: {} -->\n".format(path, exc)
     file_dir = os.path.dirname(path)
     out = []
@@ -105,7 +105,7 @@ def collect_errors(path, depth, seen, errors):
     try:
         with open(path, encoding='utf-8') as fh:
             lines = fh.readlines()
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         errors.append("import faltante o ilegible: {} ({})".format(path, exc))
         return
     file_dir = os.path.dirname(path)
