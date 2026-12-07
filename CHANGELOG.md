@@ -4,6 +4,19 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.12.0] - 2026-12-07
+
+> **Minor**: el recorrido `/wakeup` cierra con una mención única de la estrella de GitHub cuando montó o conectó el espacio de trabajo, y el `README.md` la menciona al pie (REQ `neb-mencion-estrella-wakeup-readme`). **Al actualizar**: nada que hacer.
+
+### Added
+- `skills/wakeup/SKILL.md` § "4. Cierre" (skill `wakeup` 1.2.0): si en esa corrida `setup-workspace.sh` montó o conectó con éxito el espacio de trabajo, el cierre termina con una línea que dice que Neb es de código abierto y que una estrella en el repo ayuda a que otros desarrolladores lo encuentren. Va sin pregunta ni menú, y Claude no marca la estrella por el usuario ni ofrece hacerlo. Con el espacio de trabajo ya conectado, o si el usuario sale antes de montar o conectar, la línea no va. El arranque no cambia: la mención no viaja en el hook `SessionStart`.
+- `README.md`: una línea al pie con el enlace al repo, fuera del bloque `<!-- human -->`.
+- `skills/wakeup/validation-prompts.md`: sección "Comportamiento del cierre" con cinco casos (montó, conectó uno detectado, ya conectado, salió antes, conectó uno del barrido de `$HOME`) y la tabla "Registro de resultados" que pide `profiles/skill-authoring/deployment.md`, con los resultados de esta versión.
+
+### Changed
+- `commands/wakeup.md`: lleva el espejo de la línea de cierre, con la misma condición y la misma restricción, y su instrucción «no lo dupliques acá» exceptúa esa línea. Quien cambie el literal lo cambia en los dos archivos (`skills/wakeup/SKILL.md` lo dice).
+- `skills/README.md`: fila `wakeup` a 1.2.0 (2026-12-07).
+
 ## [8.11.0] - 2026-12-06
 
 > **Minor**: el lanzador `py` (como `py -3`) entra en la cadena de intérpretes de los hooks, un arranque que falla lo avisa en la sesión, Neb abre su base en una ruta UNC o con prefijo `\\?\`, `/neb-usage` costea Claude Fable 5.2, los guiones de versión escriben LF en Windows y la checklist de profile deja de pedir filas en tablas que no existen; un supuesto de plataforma nuevo (R37) (REQ `neb-interprete-py-y-parches-de-codigo`). **Al actualizar**: nada que hacer. Baja un requisito de instalación: Python ya no tiene que estar como `python` o `python3`; el lanzador `py` cuenta (`INSTALL.md`).
