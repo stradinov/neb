@@ -1422,7 +1422,7 @@ class TestReparacionMinimaDelPaso3(Base):
 
     def test_critico_el_arranque_repara_en_una_ruta_unc(self):
         """Con el home en una ruta UNC, `_relax_axis_step` abre la base en solo lectura (open_readonly) y luego con
-        mode=rw (8.9.0, PD-1014: las dos URI las arma _migrations.sqlite_uri; con Path.as_uri() ninguna abría)."""
+        mode=rw (8.11.0, PD-1014: las dos URI las arma _migrations.sqlite_uri; con Path.as_uri() ninguna abría)."""
         from _alias import alias_variants
         unc = {v: r for v, _t, r in alias_variants(self, self.home)}.get("unc")
         if unc is None:

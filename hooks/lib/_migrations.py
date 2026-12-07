@@ -947,7 +947,7 @@ def migrate(con, db_path, schema_path, steps=None, fresh=None, retry=False):
 # --------------------------------------------------------------------------- lectura sin escribir
 
 def sqlite_uri(path, query):
-    """URI `file:` de `path` para sqlite3.connect(..., uri=True), con `query` (p. ej. "mode=ro") tras el `?` (8.9.0).
+    """URI `file:` de `path` para sqlite3.connect(..., uri=True), con `query` (p. ej. "mode=ro") tras el `?` (8.11.0).
 
     Path.as_uri() no sirve en Windows: con una ruta UNC da `file://localhost/c%24/…` y con el prefijo `\\\\?\\`,
     `file://%3F/…`, y SQLite no abre ninguna de las dos. Aquí la autoridad va siempre vacía: `file://` y la ruta, que

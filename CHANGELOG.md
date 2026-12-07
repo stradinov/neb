@@ -4,7 +4,7 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
-## [8.9.0] - 2026-12-05
+## [8.11.0] - 2026-12-05
 
 > **Minor**: el lanzador `py` (como `py -3`) entra en la cadena de intérpretes de los hooks, un arranque que falla lo avisa en la sesión, Neb abre su base en una ruta UNC o con prefijo `\\?\`, `/neb-usage` costea Claude Fable 5.2, los guiones de versión escriben LF en Windows y la checklist de profile deja de pedir filas en tablas que no existen; un supuesto de plataforma nuevo (R37) (REQ `neb-interprete-py-y-parches-de-codigo`). **Al actualizar**: nada que hacer. Baja un requisito de instalación: Python ya no tiene que estar como `python` o `python3`; el lanzador `py` cuenta (`INSTALL.md`).
 
@@ -26,6 +26,15 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 - `bootstrap/neb-bootstrap-context.py` y `bootstrap/assemble-startup.py`: un `CLAUDE.md` de proyecto o un archivo del arranque que no está en UTF-8 ya no tumba el arranque. El `CLAUDE.md` se lee con reemplazo (el marcador `<!-- neb: skip -->` es ASCII y se sigue viendo); un archivo del arranque ilegible se reemplaza por el comentario de siempre, y `--check` lo reporta como ilegible.
 - Voseo residual en `bootstrap/bump-version.sh` y `bootstrap/init-profile-subproject.sh`.
 - **Pruebas**: `hooks/tests/test_hooks_json.py` (la cadena de tres con `py -3` en cada entrada y el `|| exit 1` en las de gate, contados en el texto del archivo; tres comandos reales en un shell con `python`, `python3` y `py` simulados, y sin el guion una entrada con gate sale con 1; `run` ante una excepción, dentro del proceso y como guion, con el aviso solo en la parte 1 y fuera de la subsesión, también sin `assemble-startup.py` y con un sustituto suelto en el mensaje de una falla que llega por el `main` real), `test_sqlite_uri.py` (nuevo: `open_readonly` en la variante `unc` de `alias_variants` y con prefijo `\\?\` o `\\?\unc\`, la forma de la URI en Windows y en POSIX simulado, el respaldo declarado en UNC y con prefijo `\\?\UNC\`, y una guarda estática contra `as_uri()` en una URI de SQLite, también en `migrations/` salvo 7.3.0 y 7.4.0), `test_bootstrap_context.py` (un `CLAUDE.md` en cp1252, con y sin el marcador), `test_assemble_startup.py` (un import en cp1252), `test_migrations_db.py` (la reparación del paso 3 en UNC), `test_usage_tracker.py` (las razones de Fable 5.2 y Sonnet 5.5 contra su entrada, que da la fuente o se derivan de sus precios) y `test_release_scripts_eol.py` (nuevo).
+
+## [8.10.0] - 2026-12-06
+
+> **Minor**: la resolución de colisión de versión cubre un número sin publicar que queda igual o debajo de uno ya publicado (REQ `neb-colision-version-menor`), tras diagnóstico del defecto «la norma no cubre dos números distintos, sin choque, publicados en otro orden que el de commit» (origen Fase 3, tipo producción) del REQ `changelog-fragmentado` del repo `methodology`, visto en la Fase 7 del REQ `neb-identidad-rutas-latentes`. Nada que hacer al actualizar.
+
+### Changed
+- **Cambia fuerza normativa**: `process/version-control.md` § "Resolución de colisión de versión": un REQ sin publicar cuyo número queda igual o debajo de la versión publicada al actualizar su rama con la principal se renumera al siguiente valor disponible sobre la publicada (ni publicado ni reclamado por otro REQ con su commit), con el mismo nivel SemVer, aunque haya reclamado antes su número; el número que deja queda como hueco. El reclamo por commit cede ante un número ya publicado. Motivo: publicar el menor dejaría la instalación de quien ya tiene el mayor «más nueva que la referencia» en `INSTALL.md` § "4.3 Comparar y decidir", que no le ofrece actualizar, y `CHANGELOG.md` lo ordenaría debajo del mayor.
+- **Cambia fuerza normativa**: misma sección: quien renumera renombra también el encabezado `## [X.Y.Z]` del fragmento y bumpea `.claude-plugin/plugin.json`; cambia las menciones de su número que el propio REQ agregó fuera de los archivos de versión, y las de la versión sobre la que se calculó cuando la nombran como la anterior al REQ; reensambla `CHANGELOG.md` y anota el número nuevo en el registro del requerimiento. "Siguiente valor disponible" (ni publicado ni reclamado por otro REQ con su commit; los reclamos del clon los muestra `git log --all --oneline -- changelog.d/<X.Y.Z>.md`) rige también para la segunda sesión de un choque de número.
+- El bullet de la incorporación de un PR se funde con el caso nuevo («lo que se publica primero conserva su número») y remite al subpaso «Push» de `profiles/self-applied/deployment.md` § "Incorporar un PR". Para la incorporación de un PR no cambia nada.
 
 ## [8.8.0] - 2026-12-05
 

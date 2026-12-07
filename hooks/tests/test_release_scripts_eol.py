@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_release_scripts_eol.py — los guiones de versión escriben LF también en Windows (8.9.0, PD-767).
+"""test_release_scripts_eol.py — los guiones de versión escriben LF también en Windows (8.11.0, PD-767).
 
   • bootstrap/assemble-changelog.py: CHANGELOG.md sin `\\r`
   • bootstrap/bump-version.sh --patch: .claude-plugin/plugin.json sin `\\r` y con la versión nueva

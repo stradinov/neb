@@ -3,12 +3,12 @@
 
   • cada entrada de un hook opcional usa el mismo nombre en el gate y en el argumento de neb-hook.py,
     y está en el evento que declara neb-hook.py (HOOKS); no falta ninguna
-  • el placeholder va entre comillas y la cadena de intérpretes es `python … || python3 … || py -3 …` (8.9.0: el
+  • el placeholder va entre comillas y la cadena de intérpretes es `python … || python3 … || py -3 …` (8.11.0: el
     lanzador `py`, con versión explícita), con los mismos argumentos en los tres lados de cada entrada `command`;
     las entradas con gate la cierran con `|| exit 1`
   • la cadena en un shell real: sin `python` ni `python3` útiles corre el lado `py -3`, una sola vez, con los
     argumentos y el stdin íntegros; con `python` útil, solo ese lado; sin el guion, una entrada con gate sale con 1
-  • el punto de entrada del arranque (`run`) sale con 0 ante una excepción en modo hook (D1 del plan de 8.9.0): con
+  • el punto de entrada del arranque (`run`) sale con 0 ante una excepción en modo hook (D1 del plan de 8.11.0): con
     código distinto de 0, la cadena volvería a correr el arranque con el intérprete siguiente; deja una línea en
     stderr y el aviso en stdout solo en la parte 1 (o sin `--part`) y fuera de la subsesión interna, también si no
     carga el ensamblador y con un sustituto suelto en el mensaje
@@ -372,7 +372,7 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
     AVISO = "**Aviso de Neb (entorno):** el arranque de Neb falló en esta sesión (RuntimeError: falla sembrada)"
 
     def _entrada(self):
-        return getattr(nb, "run", nb.main)      # antes de 8.9.0 el __main__ llamaba a main
+        return getattr(nb, "run", nb.main)      # antes de 8.11.0 el __main__ llamaba a main
 
     def test_critico_excepcion_en_modo_hook_sale_con_0(self):
         # La falla sembrada dentro de main (split_parts): con salida 0, el aviso le llega a Claude y el stderr no
@@ -448,7 +448,7 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
 
     def test_critico_sin_ensamblador_el_guion_avisa(self):
         # La copia no trae assemble-startup.py: `_load_assembler` falla en main y la falla sube a `run`, que sale con
-        # 0 y avisa en la parte 1 (8.9.0; antes, main emitía solo un comentario HTML, sin aviso ni stderr).
+        # 0 y avisa en la parte 1 (8.11.0; antes, main emitía solo un comentario HTML, sin aviso ni stderr).
         rc, out, err = self._corre_copia(os.remove)
         self.assertEqual(rc, 0, err)
         self.assertIn("**Aviso de Neb (entorno):** el arranque de Neb falló en esta sesión (FileNotFoundError", out)

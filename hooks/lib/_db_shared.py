@@ -258,7 +258,7 @@ def _is_usable_db(path):
     no cuenta como base.
     Abre con un connect normal (no de solo lectura): quien solo lee (el arranque) no pasa por aquí y usa
     _migrations.open_readonly, con la URI de _migrations.sqlite_uri y mode=ro, que también abre una ruta UNC o con
-    prefijo \\\\?\\ (8.9.0)."""
+    prefijo \\\\?\\ (8.11.0)."""
     try:
         if not os.path.isfile(path) or os.path.getsize(path) == 0:
             return False

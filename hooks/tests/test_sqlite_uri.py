@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_sqlite_uri.py — la URI con que Neb abre una base SQLite (8.9.0, PD-1014).
+"""test_sqlite_uri.py — la URI con que Neb abre una base SQLite (8.11.0, PD-1014).
 
 `_migrations.sqlite_uri` arma la URI `file:` de una ruta: quita el prefijo `\\\\?\\` (o `\\\\?\\UNC\\`), escapa con
 `quote` y pone una ruta UNC a cuatro barras. `Path.as_uri()` daba `file://localhost/c%24/…` con una ruta UNC y
@@ -9,7 +9,7 @@
   • open_readonly con prefijo `\\\\?\\` y `\\\\?\\UNC\\`; un nombre con espacio, `#`, `%` y `ñ` (y `?` donde cabe)
   • el respaldo declarado de una migración guiada (_guided._check_declared_backup) en una ruta UNC
   • ningún `.py` de hooks/ (fuera de tests/), de bootstrap/ ni de migrations/ arma una URI de SQLite con `as_uri()`,
-    salvo las dos migraciones guiadas publicadas que 8.9.0 no cambia (7.3.0 y 7.4.0)
+    salvo las dos migraciones guiadas publicadas que 8.11.0 no cambia (7.3.0 y 7.4.0)
 
 La variante `_relax_axis_step` en UNC (mode=rw) vive en test_migrations_db.py (TestReparacionMinimaDelPaso3).
 
@@ -204,7 +204,7 @@ class TestSinAsUri(unittest.TestCase):
     def test_detector(self):
         self.assertEqual(_uris_con_as_uri(MUESTRA), [1, 2])
 
-    # Las dos migraciones guiadas publicadas que abren la base con as_uri(): 8.9.0 no las cambia (su efecto en una ruta
+    # Las dos migraciones guiadas publicadas que abren la base con as_uri(): 8.11.0 no las cambia (su efecto en una ruta
     # UNC lo declara el CHANGELOG). Una migración nueva con as_uri() cae aquí, y también si una de estas desaparece.
     PERMITIDOS = {"migrations/7.3.0.py:257", "migrations/7.4.0.py:75"}
 

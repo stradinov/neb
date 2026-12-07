@@ -413,7 +413,7 @@ def _project_opts_out():
 
     El proyecto opta por NO recibir la inyeccion del arranque de Neb. Defensivo: si no hay
     CLAUDE_PROJECT_DIR o no hay CLAUDE.md legible, devuelve False (comportamiento normal). Un CLAUDE.md
-    que no esta en UTF-8 se lee con reemplazo (8.9.0): el marcador es ASCII y se sigue viendo.
+    que no esta en UTF-8 se lee con reemplazo (8.11.0): el marcador es ASCII y se sigue viendo.
     """
     proj = os.environ.get('CLAUDE_PROJECT_DIR')
     if not proj:
@@ -666,7 +666,7 @@ def main(argv=None):
     neb_home = resolve_neb_root(os.path.dirname(bootstrap_dir))
     neb_home = os.path.abspath(neb_home)
 
-    # Si el ensamblador no carga, la excepción sube a `run`, que sale con 0 y avisa en la parte 1 (8.9.0).
+    # Si el ensamblador no carga, la excepción sube a `run`, que sale con 0 y avisa en la parte 1 (8.11.0).
     asm = _load_assembler(bootstrap_dir)
 
     blocks = _blocks(asm, neb_home, bootstrap_dir)
@@ -692,7 +692,7 @@ FAIL_NOTICE = ("el arranque de Neb falló en esta sesión (%s) y no se inyectó:
 
 
 def run(argv=None):
-    """Punto de entrada del guion (8.9.0). En modo hook, una excepción no atrapada sale con 0: con código distinto de
+    """Punto de entrada del guion (8.11.0). En modo hook, una excepción no atrapada sale con 0: con código distinto de
     0, la cadena de intérpretes de hooks/hooks.json (`python … || python3 … || py -3 …`) volvería a correr el arranque
     con el intérprete siguiente. Deja una línea en stderr y, en la parte 1 (o sin `--part`) y fuera de una subsesión
     interna, un aviso en stdout: con salida 0, Claude no ve el stderr (supuesto R37), y sin el aviso la sesión
