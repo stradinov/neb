@@ -20,7 +20,7 @@ Lineamientos concretos: qué archivos genera la metodología, dónde viven, cóm
 | Change MD (registro del requerimiento) | `<proyecto>/changes/<YYYY-MM-DD>-<nombre>.md` | Sí | Trazabilidad del proyecto |
 | Memoria del proyecto (duradero) | `~/.claude/projects/.../memory/project_<nombre>.md` | No | Contexto duradero del proyecto |
 | REQ activo | `~/.claude/projects/.../memory/active_<proyecto>_<slug>.md` | No | Estado vivo de un REQ (incluye "Pendiente de entrega"); uno por REQ |
-| MEMORY.md (índice) | `~/.claude/projects/.../memory/MEMORY.md` | No | Index de memorias |
+| MEMORY.md (índice) | `~/.claude/projects/.../memory/MEMORY.md` | No | Índice que Claude Code carga al arrancar hasta su tope (supuesto R38): cada REQ activo alcanzable, sin estado vivo del REQ en la línea ([memory.md](memory.md) § "Índice (`MEMORY.md`)") |
 | Pendientes del dev | `<datos>/neb.db` (carpeta de datos de Neb, convencionalmente `~/.neb`; ver [`tooling/config.md`](../tooling/config.md)) | No | Seguimiento cross-sesión |
 | Sesiones pausadas | `<datos>/neb.db` (pendiente tipo `session`) | No | Reanudar por nombre la propia sesión |
 | Incidente en prod | `<proyecto>/changes/<YYYY-MM-DD>-incident-<slug>.md` | Sí | Trazabilidad del incidente (ver [`general/incidents.md`](../general/incidents.md)) |
