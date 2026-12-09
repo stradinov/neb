@@ -4,6 +4,17 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.13.0] - 2026-12-08
+
+> **Minor**: si Claude ya midió los flujos del plan de pruebas, la pregunta de cierre lleva esa evidencia y el OK del dev a esa pregunta cumple «Validación superada»; Claude no pide una validación aparte (REQ `neb-cierre-sin-validacion-adicional`). **Al actualizar**: nada que hacer.
+
+### Changed
+- `process/phase-transitions.md` § "Gates de cola" (arranque): la cláusula **Cierre** decía «sin validación del dev», más estricta que la regla que espeja (`methodology/done-criteria.md` § "Obligatorios": «usuario o Claude confirmó»). Ahora pide el OK del dev a la pregunta de cierre (o el criterio del profile, como la aprobación del receptor) y dice que, con los flujos medidos, la pregunta lleva la evidencia y Claude no pide otra validación.
+- `process/delivery.md` § "Cierre del requerimiento", paso 4: la pregunta de cierre lleva «Evidencia: <flujo del plan de pruebas → dato medido>»; en profiles de proceso, el resultado del mecanismo verificable de su profile; en validación implícita, el cambio que el dev revisa en contexto. Si falta medir un flujo, Claude no pregunta por el cierre: dice cuál falta y lo mide, o pide al dev que lo pruebe. El OK a la pregunta con evidencia cumple «Validación superada»; el dev puede responder que no y probar por su cuenta.
+- `methodology/done-criteria.md` § "Confirmación post-entrega": el OK a la pregunta de cierre con evidencia cuenta como la señal positiva (punto 1) y como la confirmación explícita de complejidad alta (punto 3).
+- `methodology/vocabulary.md` § "Tipos de validación": en **Con ambiente de revisión**, el usuario valida el flujo principal o delega en Claude la medición contra el plan de pruebas (ya lo admitía `process/delivery.md` § "Validación").
+- `process/execution.md` § "Retomar una sesión interrumpida": el ejemplo de reanudación ya no pregunta «¿Validaste el flujo principal?», sino «¿Ya lo probaste? Si no, Claude lo mide.».
+
 ## [8.12.0] - 2026-12-07
 
 > **Minor**: el recorrido `/wakeup` cierra con una mención única de la estrella de GitHub cuando montó o conectó el espacio de trabajo, y el `README.md` la menciona al pie (REQ `neb-mencion-estrella-wakeup-readme`). **Al actualizar**: nada que hacer.
