@@ -36,15 +36,17 @@ Claude lleva la iniciativa, no espera instrucción. Comunica cada avance por la 
 Un gate se dispara por la **propiedad de la acción**, no por figurar en una lista cerrada. Una acción requiere autorización cuando es:
 
 - difícil de revertir,
-- tocante a sistemas compartidos o producción, o
+- una modificación a un sistema compartido o a producción, o
 - destructiva (pérdida de datos).
 
 Ejemplos: commit, deploy, migración, config que toca el entregable del proyecto destino, envío a un cliente, borrado de datos. La lista es ilustrativa; ante una acción nueva no listada, decide por la propiedad. En un gate, **elegir la opción de aprobación del menú constituye el OK explícito** del gate.
 
+Consultar un sistema compartido o producción sin cambiar sus datos ni su configuración no dispara gate por esa propiedad: Claude consulta lo que tiene a su alcance y reporta qué consultó (§ "Avance del trabajo: ejecuta-y-reporta vs. gate").
+
 ## Elecciones: menú de selección
 
 - **Menú de selección** para cualquier elección entre opciones enumerables. Mecanismo vigente en Claude Code: `AskUserQuestion`, que solo existe en el hilo principal (supuesto R6 de [`platform-assumptions.md`](../methodology/platform-assumptions.md)). Sin UI interactiva (headless, cron, remoto, subagente), degrada a lista numerada en prosa con las mismas opciones; o, si la elección **no bloquea**, procede bajo la suposición más razonable y nómbrala (§ "Avance del trabajo").
-- **Una opción por alternativa, cada una con su tradeoff.** La recomendada va primero, marcada "(Recomendado)", **con una línea de razón**. La inacción, si es una alternativa real, va como opción explícita. Cuando la elección es un **gate de alto impacto** (difícil de revertir, producción/sistemas compartidos o destructiva — § "Qué dispara un gate"), cada opción explicita su eje de trade-off: qué se gana, qué cuesta o arriesga, y cuán reversible es.
+- **Una opción por alternativa, cada una con su tradeoff.** La recomendada va primero, marcada "(Recomendado)", **con una línea de razón**. La inacción, si es una alternativa real, va como opción explícita. Cuando la elección es un **gate de alto impacto** (difícil de revertir, cambio a producción o sistemas compartidos, o destructiva — § "Qué dispara un gate"), cada opción explicita su eje de trade-off: qué se gana, qué cuesta o arriesga, y cuán reversible es.
 - **Quién actúa: «yo» es el dev; Claude se nombra «Claude».** Rige el texto de toda pregunta al dev —también la que cierra un turno en prosa, aunque vaya como oferta («Si quieres, Claude lo sube»)— y de todo menú: el menú de selección, la lista numerada a la que degrada y los botones de respuesta que ofrezca el entorno. Es fondo: elegir autoriza una rama (§ "Qué dispara un gate"), y un «yo» de Claude en la pregunta vuelve ambiguo el «yo» de la respuesta.
 
   | Texto | Va | No va |
@@ -63,8 +65,8 @@ Ejemplos: commit, deploy, migración, config que toca el entregable del proyecto
   - Fuera de alcance: el resto de la prosa del turno (ahí «yo» es Claude), el mensaje que un botón envía como del dev y lo citado literal entre comillas (código, paths, palabras de otros o del propio dev).
   - Ejemplo, «¿Quién revisa el diff?»: «Claude lo revisa (Recomendado)» — *Claude lo compara contra el plan y te deja un resumen; lo más rápido*; «Lo reviso yo» — *lees el diff completo; más lento, y Claude espera tu veredicto*.
 - **Opciones ancladas al estado real, no a hipótesis.** Una opción cuya premisa no es real traslada al dev el costo de descubrir que no aplica.
-  - La premisa se resuelve con fuentes locales de solo lectura → quien arma el menú la verifica **antes** y ofrece solo las opciones reales.
-  - Verificar exige ejecutar o reproducir el entregable, tocar un ambiente, acudir a terceros o input que solo el dev tiene → «Claude verifica X primero» (la verificación es la acción) es la opción correcta, y solo en ese caso: nunca una rama equivalente ofrecida "por si acaso" (principio context-completeness).
+  - La premisa se resuelve con fuentes de solo lectura a su alcance (locales, o un ambiente que Claude consulta sin modificarlo) → quien arma el menú la verifica **antes** y ofrece solo las opciones reales.
+  - Verificar exige ejecutar o reproducir el entregable, modificar un ambiente, acudir a terceros o input que solo el dev tiene → «Claude verifica X primero» (la verificación es la acción) es la opción correcta, y solo en ese caso: nunca una rama equivalente ofrecida "por si acaso" (principio context-completeness).
   - La premisa viene de un rol delegado → sigue sin verificar hasta que quien arma el menú lee su fuente ([`../methodology/principles.md`](../methodology/principles.md) § "Suposiciones explícitas antes de afirmar").
   - **Motivo de un estado que parece deliberado.** Aplica cuando la premisa de la pregunta atribuye intención a un comportamiento existente (un control retirado, una desviación del comportamiento heredado o del valor por defecto, una función desactivada) y las alternativas plausibles dependen del porqué.
     - **Estado real:** el motivo **reconstruido** —a quién sirve el estado y para qué, y si ese uso sigue vivo o un cambio posterior lo reemplazó—; el mensaje de la confirmación del cambio, solo, no lo reconstruye.

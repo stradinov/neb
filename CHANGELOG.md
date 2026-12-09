@@ -4,6 +4,14 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.17.0] - 2026-12-09
+
+> **Minor**: consultar producción o un sistema compartido deja de pedir autorización; el gate queda para lo que los modifica (REQ `neb-gate-consulta-sin-ok`). **Al actualizar**: Claude consulta un ambiente a su alcance sin preguntar y reporta qué consultó. Un adoptante que quiera seguir autorizando esas consultas lo declara en su overlay, en un profile o en su `personal/<usuario>.md`, que pueden estrechar la regla.
+
+### Changed
+- **Cambia fuerza normativa (relaja)**: `general/communication.md` § "Qué dispara un gate": la propiedad «tocante a sistemas compartidos o producción» pasa a «una modificación a un sistema compartido o a producción». Consultarlos sin cambiar sus datos ni su configuración no dispara gate por esa propiedad; una consulta que cae en otra propiedad (difícil de revertir, destructiva) conserva su gate. El paréntesis del gate de alto impacto en § "Elecciones: menú de selección" sigue la misma redacción.
+- **Cambia fuerza normativa (endurece)**: `general/communication.md` § "Elecciones: menú de selección", «Opciones ancladas al estado real»: la premisa que se resuelve consultando un ambiente sin modificarlo la verifica quien arma el menú **antes** de ofrecerlo, igual que con las fuentes locales. La opción «Claude verifica X primero» queda para la verificación que exige modificar un ambiente, ejecutar o reproducir el entregable, acudir a terceros o input que solo el dev tiene.
+
 ## [8.16.0] - 2026-12-09
 
 > **Minor**: memoria del equipo. Un adoptante declara en su overlay los lugares versionados donde vive el conocimiento durable que le sirve a todos sus devs, y Claude los mantiene sin pedir OK, con commit y push solo de `.md` (REQ `neb-memoria-del-equipo`). **Al actualizar**: sin la declaración del overlay cambian dos cosas. Claude mantiene tu memoria personal sin pedir OK, y una autorización o excepción a un gate guardada en la memoria vale solo si cita la indicación expresa del dev y su fecha: si tu memoria declara autonomía por proyecto sin citarlas, agrégalas. Para declarar la memoria del equipo, el overlay agrega un addendum de `workflow/memory.md` y su espejo en el arranque, que lleva completo el momento de la regla 1.
