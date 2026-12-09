@@ -63,7 +63,7 @@ Al retomar un requerimiento interrumpido:
 
 Resumir el estado en una línea al inicio:
 
-> "Retomamos `proteger-textos-zonacliente` (en Fase 5 — validación pendiente). ¿Validaste el flujo principal?"
+> "Retomamos `proteger-textos-zonacliente` (en Fase 5 — falta medir el flujo principal). ¿Ya lo probaste? Si no, Claude lo mide."
 
 ### Pausar y reanudar la misma sesión Claude
 

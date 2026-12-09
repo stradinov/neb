@@ -29,7 +29,7 @@ Espejo de las reglas canónicas de [`change-control-gate.md`](change-control-gat
 
 - **Confirmación**: toda confirmación que toque el entregable del proyecto destino (commit, deploy, migración, config) espera **OK explícito del dev** durante la implementación, salvo las excepciones de [`change-control-gate.md`](change-control-gate.md). Una de ellas, la confirmación autónoma de un commit dentro del plan aprobado, tiene un piso no relajable y solo el adoptante la activa; sin activación, rige el OK. La integración de un cambio ya validado no es una confirmación ([`version-control.md`](version-control.md) § "Integración a la rama principal").
 - **Validación antes de entregar**: no se entrega a producción sin Fase 5 ejecutada — o saltada con OK explícito (transiciones especiales en `delivery.md`).
-- **Cierre**: un REQ no pasa a `Cerrado` sin validación del dev (o el criterio de validación que defina su profile).
+- **Cierre**: un REQ no pasa a `Cerrado` sin el OK del dev a la pregunta de cierre (o el criterio de validación que defina su profile, como la aprobación del receptor); si Claude ya midió los flujos del plan de pruebas, la pregunta lleva esa evidencia y Claude no pide otra validación ([`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Obligatorios").
 
 ## Conflictos y vacíos normativos (always-on)
 

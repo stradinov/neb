@@ -160,7 +160,7 @@ Archivar el `work` de un REQ en la bitácora de relevo no altera el estado canó
 
 Clasificación según la naturaleza del entregable. Los pasos de ejecución de Fase 5 viven en [`../process/delivery.md`](../process/delivery.md) § "Validación".
 
-- **Con ambiente de revisión** (e-commerce, etc.): el usuario valida el flujo principal en el ambiente de revisión antes de la entrega final.
+- **Con ambiente de revisión** (e-commerce, etc.): el usuario valida el flujo principal en el ambiente de revisión antes de la entrega final, o delega en Claude la medición contra el plan de pruebas ([`../process/delivery.md`](../process/delivery.md) § "Validación").
 - **Con ciclo de revisión cliente** (profiles de análisis): el cliente valida el entregable iterativamente; cada vuelta produce una nueva versión hasta la aprobación final.
 - **Sin ambiente pero con artefactos** (scripts, migraciones, CLI): validación directa — ejecución local, simulación, o revisión.
 - **Sin artefactos** (docs sin proceso, comentarios, typos): validación implícita — el usuario revisa en contexto y confirma.

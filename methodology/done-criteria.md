@@ -20,6 +20,8 @@ Criterios que determinan cuándo un **requerimiento** está terminado. Lo que se
 
 ## Confirmación post-entrega (no bloquea, salvo complejidad alta)
 
+El OK del dev a la pregunta de cierre con evidencia ([`../process/delivery.md`](../process/delivery.md) § "Cierre del requerimiento", paso 4) cuenta como la señal del punto 1 y como la confirmación explícita del punto 3.
+
 1. **Señal positiva del dev** — agradecimiento o reconocimiento explícito. Si hay varios requerimientos en paralelo, Claude infiere por contexto.
 2. **Seguimiento diferido** — sin señal, Claude cierra y da de alta un pendiente en `neb.db` ([`../workflow/pendings.md`](../workflow/pendings.md)): «Confirmar que <req> está aprobado en el ambiente final — validado <fecha>». El pendiente persiste hasta que el dev confirma la aprobación explícitamente; no se auto-elimina por paso del tiempo.
 3. **Excepción (complejidad alta, 7+ elementos / arquitectura / regresión alta)** — solicitar confirmación explícita antes de cerrar. No aplica el cierre diferido.
