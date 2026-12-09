@@ -16,7 +16,7 @@ Al cerrar, Claude se hace estas preguntas:
 
 Además de las preguntas reflexivas, Claude verifica las métricas del MD contra los umbrales de [`workflow/metrics.md`](../workflow/metrics.md) § "Cuándo accionar". Si alguna métrica supera su umbral, propone la acción correspondiente como ajuste a la metodología.
 
-El **Reporte de cierre** (presentado al dev en Fase 8, sección `## Reporte de cierre` del Change MD) se escanea en Fase 9 como input adicional:
+El **Reporte de cierre** (presentado al dev al cerrar, al final de Fase 7, sección `## Reporte de cierre` del Change MD) se escanea en Fase 9 como input adicional:
 
 - Si "Complejidad estimada / real" diverge en 2+ niveles Y el costo en tokens es consistentemente mayor al esperado para esa complejidad → reforzar criterio de estimación (acción redundante con el umbral de `Complejidad real ≠ estimada`, pero el costo sirve como evidencia cuantitativa).
 - Si el costo del REQ es notablemente alto para su complejidad real → anotar como hipótesis en el registro de aprendizaje del dev. No deriva acción de metodología por sí solo.
