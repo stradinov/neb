@@ -13,7 +13,7 @@
 
 ## Cuándo Claude lo escribe / lee
 
-- **Escribe**: al cerrar sin confirmación de prod (ver [delivery.md](../process/delivery.md)) o ítems sin urgencia identificados durante el requerimiento.
+- **Escribe**: al cerrar sin confirmación de prod (ver [`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Confirmación post-entrega") o ítems sin urgencia identificados durante el requerimiento.
 - **Lee**: cuando el dev pide pendientes o al saludar (ver [communication.md](../general/communication.md)), por el skill `pendings-review`.
 
 ## Sesiones pausadas

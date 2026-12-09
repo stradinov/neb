@@ -147,7 +147,7 @@ Estado y fase son propiedades del REQ (la unidad abstracta de trabajo); ningún 
 | `En progreso` | Plan aprobado, implementación en curso | 4 |
 | `En validación` | Implementación lista, esperando validación (con QA, local con artefactos, o implícita) | 5 |
 | `Listo para aprobación` | Validación pasada, esperando entrega final / aprobación del receptor | 6–7 |
-| `Cerrado` | Entrega final confirmada por el dev (o aprobación del receptor) | post 8/9 |
+| `Cerrado` | Entrega final verificada con evidencia y OK del dev (o aprobación del receptor; o, por decisión del dev, con seguimiento diferido) | 7 (al final) |
 
 **Bloqueado** se anota como sufijo del estado activo: `En progreso (bloqueado por X)`. No es estado paralelo — no inventa transiciones nuevas.
 

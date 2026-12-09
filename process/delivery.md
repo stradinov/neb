@@ -15,6 +15,7 @@ Aplican sobre el ENUM de estados (ver [`../methodology/vocabulary.md`](../method
 - **Validación implícita** (sin artefactos: docs, metodología): `En progreso` → `Cerrado` directo. Se omiten `En validación` y `Listo para aprobación`.
 - **Cambios sin ambiente de revisión pero con artefactos** (scripts, migraciones, CLI): `En progreso` → `En validación` → `Cerrado`. Se omite `Listo para aprobación`.
 - **Validación falla**: `En validación` → `En progreso` sin formalizar.
+- **Falla tras la entrega final**: la evidencia de la entrega muestra una falla → `En progreso`; rige [`../general/incidents.md`](../general/incidents.md) y el OK de cierre caduca (§ "Cierre del requerimiento", paso 4).
 - **Aporte al núcleo e incorporación de un PR**: no abren registro ni recorren estados. El aporte es parte de la Fase 9 del REQ que lo originó ([`upstream-contribution.md`](upstream-contribution.md)); la incorporación tiene sus gates en [`../profiles/self-applied/deployment.md`](../profiles/self-applied/deployment.md) § "Incorporar un PR".
 
 ## Confirmación del cambio y entrega
@@ -52,19 +53,32 @@ Qué subagente por profile (default + obligatorio adicional por dimensión, p. e
 
 ## Cierre del requerimiento
 
-Antes de la entrega final:
+El momento del cierre depende de la entrega final del profile (`profiles/<profile>/deployment.md`); `Cerrado` registra la entrega final verificada ([`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Estados del requerimiento"):
+
+- **Push único** — la entrega final es el push del repo que guarda el registro: el cierre va antes y `Cerrado` viaja en ese push (paso 6).
+- **Entrega aparte** — deploy, envío al cliente, aprobación del receptor o push de otro repo: el cierre va después, con la evidencia de la entrega; el paso 6 no aplica.
+- **Sin entrega** (p. ej. research local): el REQ cierra por el criterio de su profile.
+
+El gate de § "Pre-ejecución de Fase 7 (gate de subagente)" queda cerrado antes de la pregunta del paso 4.
 
 1. Verificar pendientes — sección "Pendiente de entrega" del `active_*.md` del REQ + tareas abiertas.
 2. Si hay pendientes → notificar y preguntar si resolverlos antes de cerrar.
-3. Presentar el **Reporte de cierre** — llenar el bloque de "Uso de API" con `/neb-usage --write <change MD>` ([`../workflow/metrics.md`](../workflow/metrics.md) § "Tokens, costo y breakdown por modelo"), leer la sección `## Reporte de cierre` del draft del Change MD y mostrarla al dev inline. Si el bloque no se pudo llenar, indicarlo.
+3. Presentar el **Reporte de cierre** — llenar el bloque de "Uso de API" con `/neb-usage --write <change MD>` ([`../workflow/metrics.md`](../workflow/metrics.md) § "Tokens, costo y breakdown por modelo"), leer la sección `## Reporte de cierre` del draft del Change MD y mostrarla al dev inline. Si el bloque no se pudo llenar, indicarlo. Si el cierre llega después (evidencia diferida, paso 4), Claude vuelve a correr `/neb-usage --write` al cerrar.
 4. Si no hay pendientes (o el dev decide no continuar) → preguntar:
    > "¿El requerimiento se da por terminado? Evidencia: <flujo del plan de pruebas → dato medido>. Al confirmarlo, Claude pasa a Documentación (Fase 8)."
    - La línea «Evidencia» lleva lo que Claude midió de los flujos del plan de pruebas; en profiles de proceso, el resultado del mecanismo verificable de su profile; en ciclo de revisión con el cliente, la aprobación del receptor; en validación implícita, el cambio que el dev revisa en contexto ([`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Tipos de validación").
    - Si falta medir un flujo, Claude no pregunta por el cierre: dice cuál falta y lo mide, o pide al dev que lo pruebe.
    - El OK a la pregunta con evidencia cumple «Validación superada» ([`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Obligatorios"): Claude no antepone otra solicitud de validación. El dev puede responder que no y probar por su cuenta antes de cerrar.
+   - **Un solo OK para entregar y cerrar.** La pregunta va junto con la autorización de la entrega final: «¿Se entrega y se cierra? Evidencia de validación: <…>; al entregar, Claude verifica <SHA en el remoto, flujo en producción, aprobación del receptor>». Con push único, ese OK autoriza también el push del entregable, incluido su componente de código.
+     - Con push único, Claude marca `Cerrado` y entrega en el mismo push (paso 6). Con entrega aparte, entrega y verifica primero lo que no guarda el registro y, al final, marca `Cerrado` con esa evidencia y entrega el registro (paso 5).
+     - Si a la entrega le falta evidencia (el flujo todavía no ocurre en producción), el REQ conserva su estado y Claude anota en el registro, en «Entregas › Final (Aprobación)», la parte de cierre del OK: la fecha y la evidencia que espera; entrega esa anotación de inmediato para que otra sesión la lea. Cuando esa evidencia cumple el plan de pruebas, Claude cierra sin volver a preguntar y lo reporta, también en otra sesión. La autorización de la entrega en sí no se reutiliza, y donde el push del registro es por sí mismo una entrega ([`version-control.md`](version-control.md) § "Push", entrega temprana del registro), ese push diferido pide su OK.
+     - Si la evidencia muestra una falla, rige [`../general/incidents.md`](../general/incidents.md): el REQ vuelve a `En progreso` (§ "Transiciones especiales de estado") y el OK caduca. Una corrección que no es menor (§ "Pre-ejecución de Fase 7 (gate de subagente)", «Corrección menor») entre el OK y la entrega también lo anula.
+     - Si el dev decide cerrar sin evidencia de la entrega, Claude cierra con su OK y da de alta el seguimiento diferido ([`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Confirmación post-entrega", punto 2).
+     - En complejidad alta, el OK previo cubre la entrega, no el cierre: con la evidencia de la entrega, Claude hace la pregunta de cierre (punto 3 de esa sección); con push único, el cierre va en un commit posterior.
 5. Al confirmar → marcar `Cerrado` en el MD (ver [`workflow/index.md`](../workflow/index.md) § "Estados del requerimiento"). Marcar `Cerrado` y **confirmar+entregar el Change MD son un solo acto**:
    - El commit final y el push del Change MD se ejecutan en el mismo acto de marcar `Cerrado`, sin esperar una indicación separada del dev: son `.md`-only, autónomos por ownership `.md` (ver [change-control.md](change-control-gate.md) y [`process/version-control.md`](version-control.md) § "Push"). Cubre el push del **Change MD**, no del entregable.
-   - `Cerrado` se marca solo cuando el REQ alcanza el cierre por el criterio de su profile (en `self-applied`, tras la revisión de roles + coherencia; ver `profiles/<profile>/deployment.md`).
+   - `Cerrado` se marca solo cuando el REQ alcanza el cierre por el criterio de su profile (en `self-applied`, tras la revisión de roles + coherencia; ver `profiles/<profile>/deployment.md`) y, con entrega aparte, con la evidencia de la entrega.
+   - Con push único, `Cerrado` vale cuando `git ls-remote` muestra el SHA entregado. Si el push falla, Claude reintenta bajo el mismo OK solo tras una corrección menor o la regeneración de `CHANGELOG.md` ([`version-control.md`](version-control.md) § "Gate pre-push"), y entonces `**Commits:**` lista los hashes; una corrección que no es menor anula el OK y el registro vuelve a su estado anterior.
    - **Entrega temprana**: si el registro se entregó antes, por un relevo o porque el dev pidió push ([`../workflow/changes.md`](../workflow/changes.md) § "Ciclo de vida del draft"), al cierre solo se confirma/entrega el delta restante del Change MD.
-6. **Entrega final** — entrega el entregable + documentación juntos según `profiles/<profile>/deployment.md` (en profiles git cuyo glosario define el push como entrega final: push único; la integración previa a la rama principal sigue [`version-control.md`](version-control.md) § "Integración a la rama principal"). El entregable sigue su gate de validación/entrega por profile; el push `.md`-only del cierre no lo arrastra.
+6. **Entrega final con push único** — entrega el entregable + documentación juntos según `profiles/<profile>/deployment.md`, con `Cerrado` en el mismo push (la integración previa a la rama principal sigue [`version-control.md`](version-control.md) § "Integración a la rama principal"). El entregable sigue su gate de validación/entrega por profile. Con entrega aparte, este paso no aplica: la entrega ya ocurrió.
 7. Proceder a Fase 8.
