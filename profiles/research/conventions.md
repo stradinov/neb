@@ -10,7 +10,7 @@ Claude abre el REQ de research sin preguntar.
 
 ### Conservador (default)
 
-Output esperado de Claude ante pregunta sobre tema especializado sin antecedente en skills/memoria del proyecto y complejidad media o alta (ver `process/planning.md` tabla de Riesgo de regresión):
+Output esperado de Claude ante pregunta sobre tema especializado sin antecedente en skills/memoria del proyecto/memoria del equipo y complejidad media o alta (ver `process/planning.md` tabla de Riesgo de regresión):
 
 > "¿Se abre un REQ de research sobre `<tema>` antes de proceder?"
 
@@ -19,7 +19,7 @@ El dev puede rechazar; Claude procede sin research.
 ### Proactivo (bajo condiciones)
 
 Claude propone abrir REQ de research sin que el dev pregunte cuando:
-- El prompt toca un tema sin antecedente en skills ni memoria del proyecto, Y
+- El prompt toca un tema sin antecedente en skills, memoria del proyecto ni memoria del equipo, Y
 - El REQ activo es de impacto medio o alto (`complejidad: media | alta` según `process/planning.md`), Y
 - No existe un research vigente sobre el mismo tema (verificar `methodology/research/` + `<proyecto>/research/`).
 

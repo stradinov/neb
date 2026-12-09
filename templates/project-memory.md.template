@@ -12,11 +12,11 @@ type: project
 
 ## Convenciones del proyecto
 
-<!-- patrones, módulos, decisiones de diseño no obvias -->
+<!-- patrones, módulos, decisiones de diseño no obvias. Si el adoptante declara memoria del equipo, lo que le sirve a otro dev va allá y aquí queda el enlace: workflow/memory.md § "Memoria del equipo" -->
 
 ## Bugs resueltos importantes
 
-<!-- una línea + commit hash -->
+<!-- una línea + commit hash. Con memoria del equipo declarada, igual que arriba -->
 
 ## Requerimiento activo
 

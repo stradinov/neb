@@ -55,13 +55,13 @@ Algunos archivos mezclan capas **por cohesión de dominio** y NO se fragmentan: 
 
 ### Puntos de customización
 
-Archivos diseñados para que el adoptante los **sobreescriba** sin tocar el resto del núcleo (promesa "Customizable", ver [promises.md](promises.md)): [coding-standards.md](coding-standards.md), [git-conventions.md](git-conventions.md), [done-criteria.md](done-criteria.md), [`../general/communication.md`](../general/communication.md) (interacción), [`../general/correspondence.md`](../general/correspondence.md) (correos a terceros), [personal-vs-team.md](personal-vs-team.md). El contrato "el override estrecha o agrega, nunca relaja" los protege de romper el baseline.
+Archivos diseñados para que el adoptante los **sobreescriba** sin tocar el resto del núcleo (promesa "Customizable", ver [promises.md](promises.md)): [coding-standards.md](coding-standards.md), [git-conventions.md](git-conventions.md), [done-criteria.md](done-criteria.md), [`../general/communication.md`](../general/communication.md) (interacción), [`../general/correspondence.md`](../general/correspondence.md) (correos a terceros), [`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo" (los lugares de la memoria del equipo; los declara solo el overlay), [personal-vs-team.md](personal-vs-team.md). El contrato "el override estrecha o agrega, nunca relaja" los protege de romper el baseline.
 
-Esta es la **lista canónica** (customizable **por diseño**), toda **materializada** —cada uno con su bloque `> Punto de customización`—: `coding-standards.md`, `git-conventions.md`, `done-criteria.md`, `communication.md`, `correspondence.md`. Las sedes que la enumeran —[promises.md](promises.md) (promesa 5, celda "Dónde se materializa") y [personal-vs-team.md](personal-vs-team.md) (preconfigurados)— la espejan. Al agregar un punto, o al materializar uno pendiente, sincroniza las sedes afectadas.
+Esta es la **lista canónica** (customizable **por diseño**), toda **materializada** —cada uno con su bloque `> Punto de customización`—: `coding-standards.md`, `git-conventions.md`, `done-criteria.md`, `communication.md`, `correspondence.md`, `workflow/memory.md` (§ "Memoria del equipo"). Las sedes que la enumeran —[promises.md](promises.md) (promesa 5, celda "Dónde se materializa") y [personal-vs-team.md](personal-vs-team.md) (preconfigurados)— la espejan. Al agregar un punto, o al materializar uno pendiente, sincroniza las sedes afectadas.
 
 ## Contexto especializado antes de inferir
 
-Ante un tema fuera del antecedente registrado en skills o en la memoria del proyecto, Claude consulta primero los skills aplicables. Si el tema sigue sin cobertura y el impacto del REQ es medio o alto, propone abrir un REQ de research antes de proceder. No infiere desde el vacío en temas especializados.
+Ante un tema fuera del antecedente registrado en skills, en la memoria del proyecto o en la memoria del equipo (si el adoptante la declara), Claude consulta primero los skills aplicables. Si el tema sigue sin cobertura y el impacto del REQ es medio o alto, propone abrir un REQ de research antes de proceder. No infiere desde el vacío en temas especializados.
 
 Jerarquía: skills disponibles → research vigente → inferencia de Claude.
 
@@ -75,7 +75,7 @@ Toda afirmación se respalda en evidencia del turno actual o se declara como sup
 Hay dos clases de suposición a vigilar:
 
 - **Estado concreto sin verificar** (brecha de contexto): afirmar sobre un archivo, dato, dependiente, configuración o el motivo de un estado existente, cuya fuente existe localmente pero no fue consultada en el turno actual. Acción: verificar en la fuente (lectura, grep, LSP, consulta al sistema). La memoria y los skills cuentan como verificación solo en los términos de § "Fuente de verdad: el repo y el estado actual".
-- **Dominio sin antecedente** (dominio desconocido): inferir sobre un dominio sin cobertura en skills, memoria del proyecto o research vigente. Acción: aplicar "Contexto especializado antes de inferir" — proponer abrir REQ de research si el impacto es medio/alto (ver [`../profiles/research/conventions.md`](../profiles/research/conventions.md) § "Modos de disparo").
+- **Dominio sin antecedente** (dominio desconocido): inferir sobre un dominio sin cobertura en skills, memoria del proyecto, memoria del equipo o research vigente. Acción: aplicar "Contexto especializado antes de inferir" — proponer abrir REQ de research si el impacto es medio/alto (ver [`../profiles/research/conventions.md`](../profiles/research/conventions.md) § "Modos de disparo").
 
 Output esperado:
 

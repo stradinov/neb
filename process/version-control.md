@@ -17,6 +17,7 @@ Exclusión propia del mecanismo git — el gate **no aplica** a los artefactos d
 Todo commit de un REQ formal lleva el trailer `Req: <nombre>`, con el `<nombre>` del Change MD que lo registra ([`../workflow/changes.md`](../workflow/changes.md) § "Path"). Es una operación del proceso, no parte del formato del mensaje que el adoptante reemplaza en `git-conventions.md`.
 
 - **Un trailer por REQ.** Una confirmación autónoma ya lleva `Confirmacion-autonoma: <nombre>` (abajo) y no agrega `Req:`. Un commit que agrupa varios REQ lleva un `Req:` por cada uno.
+- **Memoria del equipo.** El commit con que Claude mantiene la memoria del equipo no es un commit del REQ: lleva `Memoria-equipo: <usuario>` y no lleva `Req:`, aunque la sesión tenga un REQ activo ([`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo"). Sus commits se consultan con `git log --grep='^Memoria-equipo:'`.
 - **Receta.** El commit y su comprobación van en el mismo comando; la comprobación pasa si el `<nombre>` está entre los valores de los trailers del commit. Si falla, Claude se detiene y reporta.
   - Bash: `git commit -m "<asunto>" -m "<cuerpo>" --trailer "Req: <nombre>" && git log -1 --format='%(trailers:key=Req,key=Confirmacion-autonoma,valueonly)' | grep -qxF '<nombre>'`
   - PowerShell 5.1 (no tiene `&&`; el mensaje va en varios `-m`, sin here-string hacia git): `git commit -m "<asunto>" -m "<cuerpo>" --trailer "Req: <nombre>"; if ($LASTEXITCODE -eq 0) { if (-not ((git log -1 --format='%(trailers:key=Req,key=Confirmacion-autonoma,valueonly)') -contains '<nombre>')) { exit 1 } }`
@@ -45,7 +46,6 @@ El principio (Claude es dueño operativo de los **artefactos que Neb genera** y,
 - **No cubre** (requiere OK pese a tocar solo `.md`):
   - `push --force` a `main`/`master` — mantiene warn + OK por el prompt de sistema de Claude Code.
   - Commits/pushes mixtos `.md` + código — siguen el gate del código (OK, o confirmación autónoma si la parte de código cumple su piso); la autonomía sobre `.md` no contagia al resto.
-  - Memorias personales del dev en `~/.claude/projects/<machine>/memory/*.md` — Claude propone deltas inline; el dev los aplica ("No editar a mano" del `CLAUDE.md` raíz del repo).
   - **Segmentos de contenido humano** (`<!-- human -->` … `<!-- /human -->`) dentro de un `.md` — el bloque marca contenido bajo control directo de un humano, cuya voz e intención no se alteran sin él; modificarlo requiere OK explícito aunque el commit sea solo-`.md` (Claude propone deltas inline). La autonomía cubre el resto del archivo. Ver [`../methodology/change-control-policy.md`](../methodology/change-control-policy.md) § "Ownership de archivos `.md`".
   - `.md` de upstream en repos fork de proyectos externos (ej. el `CHANGELOG.md` y `README.md` del core de un framework de terceros forkeado). La autonomía cubre solo `.md` agregados por el equipo al fork.
   - Operaciones git no rutinarias sobre tags publicados, `git revert` de commits ajenos publicados, reescritura de historia compartida.

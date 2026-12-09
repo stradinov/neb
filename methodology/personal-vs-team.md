@@ -8,9 +8,9 @@ Pasos:
 
 1. Importa el archivo al final de tu `~/CLAUDE.md` — ver § "Orden de carga".
 2. Cada override en `personal/<usuario>.md` estrecha o agrega sobre `general/`; nunca lo relaja — ver § "Regla central".
-3. Puntos de customización preconfigurados —con bloque listo; subconjunto materializado de [principles.md](principles.md) § "Puntos de customización"—: [coding-standards.md](coding-standards.md), [git-conventions.md](git-conventions.md), [done-criteria.md](done-criteria.md), [communication.md](../general/communication.md) § "Idioma", [correspondence.md](../general/correspondence.md).
+3. Puntos de customización preconfigurados —con bloque listo; subconjunto materializado de [principles.md](principles.md) § "Puntos de customización"—: [coding-standards.md](coding-standards.md), [git-conventions.md](git-conventions.md), [done-criteria.md](done-criteria.md), [communication.md](../general/communication.md) § "Idioma", [correspondence.md](../general/correspondence.md), [`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo" (la declara solo el overlay del adoptante; lo personal solo la estrecha o agrega).
 
-Criterio verificable: un override en `personal/<usuario>.md` cambia un comportamiento sin editar ningún archivo bajo `general/` ni `methodology/`.
+Criterio verificable: un override en `personal/<usuario>.md` cambia un comportamiento sin editar ningún archivo bajo `general/` ni `methodology/`. La memoria del equipo se comprueba en el overlay: su addendum la declara sin editar el núcleo.
 
 ## Regla central
 
@@ -33,6 +33,8 @@ La "Regla central" (estrechar/agregar/nunca relajar) gobierna las **reglas de pr
 | **Punto de customización** (sin eje de severidad) | **Sustituye** el default | idioma/variedad/registro, formato de salida, alias |
 
 Por eso `permitir_voseo: true` del individuo es legítimo aunque el default del equipo sea no-voseo — sustituye una preferencia, no relaja un control.
+
+La memoria del equipo tiene las dos partes ([`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo"). Sus lugares son un punto de customización que declara solo el overlay del adoptante: un override personal no los declara ni los sustituye. Cómo la mantiene Claude es regla de proceso: el overlay o lo personal la estrechan o agregan, nunca la relajan.
 
 ## Idioma del individuo
 

@@ -24,7 +24,7 @@ Gate de entrada al workflow. Contenido canónico en [`phase-transitions.md`](pha
 
 ## Sugerencia de research
 
-Si el REQ toca un tema especializado sin antecedente en skills ni en la memoria del proyecto, y la complejidad estimada es media o alta (ver tabla "Riesgo de regresión" abajo): proponer abrir un REQ de research antes de planear. El dev puede rechazar. Ver disparadores y modos en [`profiles/research/conventions.md`](../profiles/research/conventions.md).
+Si el REQ toca un tema especializado sin antecedente en skills, en la memoria del proyecto ni en la memoria del equipo (si el adoptante la declara), y la complejidad estimada es media o alta (ver tabla "Riesgo de regresión" abajo): proponer abrir un REQ de research antes de planear. El dev puede rechazar. Ver disparadores y modos en [`profiles/research/conventions.md`](../profiles/research/conventions.md).
 
 ## Sugerencia de plan mode
 

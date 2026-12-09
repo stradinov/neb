@@ -8,7 +8,8 @@ type: project
 
 > **Un archivo por REQ activo**: `active_<proyecto>_<slug>.md` en el mismo dir de memoria.
 > Soporta **varios REQ del mismo proyecto en paralelo** (cada uno su archivo). El contexto
-> duradero del proyecto (Profile, Convenciones, Bugs resueltos) vive en `project_<nombre>.md`.
+> duradero del proyecto (Profile, Convenciones, Bugs resueltos) vive en `project_<nombre>.md`
+> o, si el adoptante la declara, en la memoria del equipo (`workflow/memory.md` § "Memoria del equipo").
 > **Se elimina al cerrar el requerimiento, y su enlace sale del índice o del archivo que lo enlaza.** Lleva el estado vivo del REQ en esta máquina
 > (la bitácora `work` lo lee, y Claude lo relee tras compactar).
 > `Nombre` lleva el `<nombre>` del Change MD del REQ, sin la fecha: el mismo identificador

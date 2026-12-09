@@ -32,7 +32,7 @@ Cazar alucinaciones de dos fuentes distintas, con acciones distintas para cada u
 
 ### Dominio desconocido
 
-- **Inferencia sobre tecnología sin skill cargado**: el autor afirma sobre comportamiento de un framework/protocolo/algoritmo sin que exista skill aplicable, memoria del proyecto o research vigente. Riesgo: confundir analogías superficiales del entrenamiento con conocimiento real del dominio.
+- **Inferencia sobre tecnología sin skill cargado**: el autor afirma sobre comportamiento de un framework/protocolo/algoritmo sin que exista skill aplicable, memoria del proyecto, memoria del equipo o research vigente. Riesgo: confundir analogías superficiales del entrenamiento con conocimiento real del dominio.
 - **Comparaciones cross-dominio sin research**: "esto es como X en otro framework", "el patrón equivalente es Y". ¿Hay research que respalde la equivalencia o se infiere?
 - **Citas a fuentes externas no verificadas en el turno**: documentación oficial, RFC, estándares. ¿Se abrió la URL o se cita de memoria?
 

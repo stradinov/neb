@@ -55,7 +55,7 @@ Qué subagente por profile (por defecto + paralelos por dimensión): ver la matr
 
 Al retomar un requerimiento interrumpido:
 
-1. Leer la memoria del proyecto (`project_<nombre>.md` para contexto duradero + el `active_<proyecto>_<slug>.md` del REQ).
+1. Leer la memoria del proyecto (`project_<nombre>.md` para contexto duradero + el `active_<proyecto>_<slug>.md` del REQ) y, si el adoptante declara memoria del equipo, los lugares que tocan al proyecto ([`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo").
 2. Leer el MD del requerimiento (`<proyecto>/changes/<fecha>-<nombre>.md`) para ver estado y, si los tiene, su `## Relevo` y su plan aprobado (`changes/plans/`).
 3. Si el `active_*.md` tiene "Pendiente de entrega" → atender primero.
 4. Si la última fase no está cerrada → continuar desde ahí.
@@ -94,7 +94,7 @@ Claude propone el cambio en una línea y procede con aprobación implícita o ex
 
 **No califica como incidencia** un cambio de **configuración global / alto radio de impacto**: uno cuyos dependientes no son los callers de un símbolo sino una **clase dispersa de consumidores** (p. ej. una directiva que altera cómo se resuelve un comportamiento transversal —rutas/referencias, codificación, enrutamiento—). Aunque el diff sea de una línea y lo dispare un incidente, **exige volver a Fase 3** (plan-review + enumeración de dependientes); tramitarlo como incidencia salta esos gates. Cada profile concreta qué patrones cuentan como config global (ver los disparadores de alcance en `profiles/<profile>/roles.md`).
 
-Al resolver, documentar de inmediato en la memoria del proyecto (lo duradero en `project_<nombre>.md`; lo propio del REQ en su `active_<proyecto>_<slug>.md`):
+Al resolver, documentar de inmediato en la memoria del proyecto (lo duradero en `project_<nombre>.md`; lo propio del REQ en su `active_<proyecto>_<slug>.md`). Si el adoptante declara memoria del equipo, lo duradero que le sirve a otro dev va allá ([`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo"):
 - Qué fue (una línea).
 - Cómo se resolvió (una línea).
 - Si requiere paso adicional en la entrega final → "Pendiente de entrega" del `active_*.md`.

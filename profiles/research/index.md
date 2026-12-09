@@ -39,7 +39,7 @@ Si el REQ también toca la metodología general (`general/`, `methodology/`, `pr
 | **Fase 5 — Validación** | La calidad de claims se validó en el gate de Fase 4 (`fact-check-reviewer`); no hay matriz formal adicional. La síntesis se presenta al dev. La utilidad del research en decisiones posteriores es retroalimentación de Fase 9, no un gate de cierre |
 | **Fase 6 — Control de cambios** | Estado `Listo para aprobación`: dev autoriza el commit/entrega del research (la utilidad no es gate — es señal de Fase 9) |
 | **Fase 7 — Entrega final** | Commit en ubicación según scope + cita desde el change originador. Gate: `fact-check-reviewer` pre-commit |
-| **Fase 8 — Documentación** | Change MD del REQ + actualizar memoria del proyecto (decisión derivada, no el research entero). Bump SemVer solo si el research modifica la metodología directamente |
+| **Fase 8 — Documentación** | Change MD del REQ + actualizar memoria del proyecto (decisión derivada, no el research entero); si el adoptante declara memoria del equipo, la decisión que le sirve a otro dev va allá ([`../../workflow/memory.md`](../../workflow/memory.md) § "Memoria del equipo"). Bump SemVer solo si el research modifica la metodología directamente |
 | **Fase 9 — Mejora** | Δ score de fuentes/motor por utilidad real; patrón de preguntas que no se beneficiaron de la voz externa (candidato a restringir Gemini para esos casos) |
 
 ## Archivos clave del profile
