@@ -4,6 +4,23 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.18.0] - 2026-12-10
+
+> **Minor**: Neb mantiene al día el clon del espacio de trabajo (`NEB_WORKSPACE`) al iniciar sesión, sin que el dev corra `git pull` (REQ `neb-workspace-al-dia-al-arrancar`). **Al actualizar**: viene encendido. Desde la primera sesión, una entrada de `SessionStart` lanza en segundo plano un `git fetch` de la rama actual y un `git merge --ff-only`; esa primera sesión lo presenta y dice cómo apagarlo. Lo que llega rige desde la sesión siguiente, que recibe el aviso. Los hooks de git del clon corren, como en un `git pull` manual: quien puede escribir en el remoto del espacio de trabajo puede cambiar las instrucciones y correr código en la máquina de cada dev, así que conviene proteger esa rama. Se apaga por dev con `py "$NEB_SRC/hooks/lib/neb_paths.py" set workspace.sync.enabled false`. Un clon con cambios locales que chocan, divergido o sin upstream no se toca y Claude avisa una vez; a media operación (un merge o un rebase sin terminar) se reintenta en la siguiente sesión, sin aviso.
+
+### Added
+- `bootstrap/neb-workspace-sync.py` y `hooks/lib/workspace_sync.py`: la entrada `al-iniciar` (matchers `startup` y `clear` de `hooks/hooks.json`, tope de 15 s) no toca la red; emite la presentación y los avisos pendientes y lanza un proceso desacoplado, el *worker*. El worker espera 5 s, toma un candado, clasifica el clon, hace `git fetch` de la rama actual contra su upstream configurado (sin tags ni submódulos, tope de 30 s) y, si el clon solo va atrás, `git merge --ff-only`. No cambia de rama, no hace rebase ni merge con commit y no descarta nada local. Sin preguntas de credenciales: una que pediría interacción hace fallar el `fetch`. El ejecutable de git se busca solo en las carpetas absolutas de `PATH`.
+- Avisos para el contexto de Claude, con conteos, hashes y banderas, nunca nombres de archivo, de rama ni mensajes de commit: la presentación; el avance (cuántos commits, y si cambió la huella del arranque, si llegaron un `CLAUDE.md` o `.md` bajo `skills/`, `agents/`, `commands/` o `.claude/`, o archivos que no son `.md`); y el bloqueo (`no-raiz`, `sin-upstream`, `choca`, `divergido`, o siete días seguidos de `fetch` fallido), una vez mientras el bloqueo sea el mismo (el estado y su commit remoto o su rama).
+- `tooling/workspace-sync.md`: qué hace, estados, avisos, cómo apagarlo, seguridad, lo que no hace y límites conocidos. Entrada 8 de `tooling/index.md`.
+- `hooks/lib/neb_paths.py` y `tooling/config.md`: sección `workspace` de `config.json`, con `workspace.sync.enabled` (por omisión `true`), y la carpeta de estado `state/workspace-sync/`.
+- `methodology/platform-assumptions.md`: supuesto R40. Un proceso desacoplado que lanza una entrada de `SessionStart` sobrevive a la entrada y al fin de la sesión. Verificado en 2.1.337 con `claude -p` en Windows; sin verificar en macOS, Linux y en una sesión interactiva de la app de escritorio.
+- `hooks/tests/test_workspace_sync.py`: pruebas del worker, la entrada, el candado, el estado, la línea de comandos y la configuración.
+
+### Changed
+- **Cambia fuerza normativa (relaja)**: `INSTALL.md` § "Reglas al seguir este archivo": la sincronización del espacio de trabajo que Neb hace sola al iniciar sesión no es una de las acciones que piden menú (instalar, actualizar, clonar, `git pull`…). El `git pull` que corre el agente a pedido conserva su menú.
+- `workflow/memory.md` § "Memoria del equipo", «Lectura»: los lugares que viven en el espacio de trabajo llegan al clon de cada dev sin `git pull` manual; un lugar en otro repo se actualiza como diga el addendum del overlay.
+- `hooks/README.md`, `docs/how-it-works.md` y `docs/user-guide.md`: describen la entrada nueva. `methodology/platform-assumptions.md`: R1, R31 y R37 la nombran entre sus consumidores.
+
 ## [8.17.0] - 2026-12-09
 
 > **Minor**: consultar producción o un sistema compartido deja de pedir autorización; el gate queda para lo que los modifica (REQ `neb-gate-consulta-sin-ok`). **Al actualizar**: Claude consulta un ambiente a su alcance sin preguntar y reporta qué consultó. Un adoptante que quiera seguir autorizando esas consultas lo declara en su overlay, en un profile o en su `personal/<usuario>.md`, que pueden estrechar la regla.

@@ -90,6 +90,13 @@ python <ruta>/hooks/lib/autoupdate.py disable    # la apaga
 - Las sesiones y terminales que ya estaban abiertas conservan en su entorno las variables quitadas hasta que las reinicies.
 - A mano: `neb-migrate.py status` lista lo pendiente, `apply --guiados` corre lo que corre solo (`apply` a secas, solo los pasos de base), `apply --include <id>` un paso que pide tu OK y `skip <id>` guarda tu «no».
 
+**Tu espacio de trabajo se actualiza solo** (desde 8.18.0). Al iniciar sesión, Neb pone al día en segundo plano el clon de tu espacio de trabajo (`NEB_WORKSPACE`): hace `git fetch` de la rama en la que está y avanza solo si puede hacerlo sin tocar nada tuyo (`git merge --ff-only`). Ya no hace falta un `git pull` para recibir lo que publicó tu equipo.
+
+- La sesión no espera: lo que llega rige desde la siguiente sesión, y Claude te avisa en una línea cuando llegaron cambios al arranque, a skills, agentes, comandos o instrucciones de Claude, o archivos que no son documentos.
+- Si tu clon tiene commits sin publicar o cambios locales que chocan con lo que llega, no lo toca y Claude te lo dice una vez.
+- Los hooks de git de tu clon corren como en un `git pull` manual. Quien puede escribir en el remoto de tu espacio de trabajo decide qué instrucciones y qué guiones llegan a tu máquina.
+- Para apagarlo, pídeselo a Claude («apaga la sincronización del espacio de trabajo») o deja `"workspace": { "sync": { "enabled": false } }` en tu `config.json`. Detalle en `tooling/workspace-sync.md`.
+
 ## Conectarse al espacio de trabajo del equipo
 
 Si tu equipo ya tiene un **repositorio del espacio de trabajo** (overlay + `changes/` + `personal/` centralizados), no creas nada: lo conectas. Tres pasos:

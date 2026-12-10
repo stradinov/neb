@@ -57,6 +57,11 @@
             "type": "command",
             "command": "python \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py\" al-iniciar || python3 \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py\" al-iniciar || py -3 \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py\" al-iniciar",
             "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py\" al-iniciar || python3 \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py\" al-iniciar || py -3 \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py\" al-iniciar",
+            "timeout": 15
           }
         ]
       },
@@ -115,6 +120,11 @@
             "type": "command",
             "command": "python \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py\" al-iniciar || python3 \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py\" al-iniciar || py -3 \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py\" al-iniciar",
             "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py\" al-iniciar || python3 \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py\" al-iniciar || py -3 \"${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py\" al-iniciar",
+            "timeout": 15
           }
         ]
       },

@@ -5,7 +5,7 @@
 suelto en `~/.claude/`; desde 8.0.0 vive en la carpeta de datos:
 
     <datos>/                 NEB_DATA (ruta absoluta) o, si no, ~/.neb
-      config.json            notify.stop · notify.permission · preprocess · language
+      config.json            notify.stop · notify.permission · preprocess · language · workspace.sync
       compas.md
       neb.db                 (+ -wal/-shm y el candado .neb-migrate.lock)
       approved-plans/
@@ -73,6 +73,7 @@ DEFAULTS = {
         "permitir_voseo": None,
         "extranjerismos": None,
     },
+    "workspace": {"sync": {"enabled": True}},
 }
 
 # Tipo de las llaves cuyo valor por omisión es None (sin entrada aquí: texto).

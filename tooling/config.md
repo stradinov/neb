@@ -31,7 +31,7 @@ La **carpeta de datos de Neb** (`<datos>` en la documentación) es:
 | `<datos>/approved-plans/` | Lugar de caída de los planes aprobados en plan mode | [`../workflow/approved-plans.md`](../workflow/approved-plans.md) |
 | `<datos>/research/` | Research cross-proyecto o sin dueño (no versionado) | [`../research/README.md`](../research/README.md) |
 | `<datos>/backups/` | Respaldos de la base, de la configuración y manifiestos de la migración guiada | [`migrations.md`](migrations.md) |
-| `<datos>/state/<nombre>/` | Estado efímero (p. ej. `state/preprocess/<session_id>.json`, el modo de `/preprocess`) | [`prompt-preprocessing.md`](prompt-preprocessing.md) |
+| `<datos>/state/<nombre>/` | Estado efímero (p. ej. `state/preprocess/<session_id>.json`, el modo de `/preprocess`; `state/workspace-sync/`, el estado y el candado de la sincronización del espacio de trabajo) | [`prompt-preprocessing.md`](prompt-preprocessing.md), [`workspace-sync.md`](workspace-sync.md) |
 | `<datos>/cache/<nombre>/` | Lo que se regenera solo (p. ej. `cache/sounds/chimes-loud.wav`) | [`notify-on-stop.md`](notify-on-stop.md) |
 
 ## config.json
@@ -53,7 +53,8 @@ Un solo archivo para toda la configuración de Neb. Solo hace falta escribir lo 
     "tratamiento": null,
     "permitir_voseo": null,
     "extranjerismos": null
-  }
+  },
+  "workspace": { "sync": { "enabled": true } }
 }
 ```
 
@@ -63,6 +64,7 @@ Un solo archivo para toda la configuración de Neb. Solo hace falta escribir lo 
 | `notify.permission` | Aviso sonoro al pedir permiso | [`notify-on-permission.md`](notify-on-permission.md) § "Configuración personal default" |
 | `preprocess` | Corrector de prompts | [`prompt-preprocessing.md`](prompt-preprocessing.md) § "Configuración personal default" |
 | `language` | Idioma y perillas de redacción del individuo | § "Sección language" |
+| `workspace.sync` | Sincronización del espacio de trabajo al iniciar sesión | `enabled` (`true`): [`workspace-sync.md`](workspace-sync.md) § "Apagarlo y ver el estado" |
 
 Reglas de lectura (todas las secciones):
 

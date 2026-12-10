@@ -16,7 +16,8 @@
   • el SessionStart: un grupo por matcher (`startup`, `clear`, `compact`), cada uno con una entrada
     `--part k` por parte del arranque (MAX_PARTS de bootstrap/neb-bootstrap-context.py), sin repetidos ni
     `timeout`; y, solo en `startup` y `clear`, al final, la entrada de migración (`neb-migrate.py al-iniciar`,
-    7.5.0) con `timeout` 60 y la misma cadena de intérpretes
+    7.5.0) con `timeout` 60 y, tras ella, la del espacio de trabajo (`neb-workspace-sync.py al-iniciar`, 8.18.0)
+    con `timeout` 15, ambas con la misma cadena de intérpretes
   • el gate en un shell real: unión de NEB_HOOKS y NEB_PROJECT_HOOKS, sin falsos positivos por
     prefijo, stdin íntegro hasta el script
 
@@ -63,6 +64,9 @@ BOOTSTRAP_PART = ('python "${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-bootstrap-context
 AL_INICIAR = ('python "${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py" al-iniciar || '
               'python3 "${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py" al-iniciar || '
               'py -3 "${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-migrate.py" al-iniciar')
+WORKSPACE_SYNC = ('python "${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py" al-iniciar || '
+                  'python3 "${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py" al-iniciar || '
+                  'py -3 "${CLAUDE_PLUGIN_ROOT}/bootstrap/neb-workspace-sync.py" al-iniciar')
 # La cadena, en orden. `py -3`: con versión explícita el lanzador no lee el shebang (`#!/usr/bin/env python3`), que en
 # los lanzadores 3.11.0–3.11.7 y 3.12.0–3.12.1 lanza el alias de la Microsoft Store, y en todo lanzador desde 3.11
 # repite el `python3.exe` del PATH que hizo caer el lado anterior.
@@ -153,6 +157,12 @@ class TestEstructura(unittest.TestCase):
             # sesión lo que ya intentó el startup), con timeout 60 (supuesto R31: al vencer, la plataforma mata
             # la entrada y su hijo sin entregar salida).
             if g["matcher"] in ("startup", "clear"):
+                # La entrada del espacio de trabajo (8.18.0): después de la de migración, en los mismos matchers.
+                # No toca la red (lanza un proceso desacoplado, supuesto R40) y su timeout es 15.
+                sync = hooks.pop()
+                self.assertEqual(sync["command"], WORKSPACE_SYNC, g["matcher"])
+                self.assertEqual(sync["type"], "command")
+                self.assertEqual(sync.get("timeout"), 15)
                 last = hooks.pop()
                 self.assertEqual(last["command"], AL_INICIAR, g["matcher"])
                 self.assertEqual(last["type"], "command")
@@ -250,7 +260,7 @@ class TestGateEnShell(unittest.TestCase):
         self.assertEqual(self._calls(), [])
 
 
-# Guion que reemplaza a neb-bootstrap-context.py, neb-migrate.py y neb-hook.py: anota qué lado de la cadena lo corrió
+# Guion que reemplaza a neb-bootstrap-context.py, neb-migrate.py, neb-workspace-sync.py y neb-hook.py: anota qué lado de la cadena lo corrió
 # (NEB_TEST_LADO, que fija el intérprete simulado), su nombre, sus argumentos y su stdin.
 MARCADOR = """import json, os, sys
 data = sys.stdin.buffer.read()
@@ -268,13 +278,15 @@ PAYLOAD = '{"hook_event_name": "SessionStart", "a": "ñ→"}'
 
 @unittest.skipUnless(BASH, "requiere bash (Git Bash en Windows)")
 class TestCadenaEnShell(unittest.TestCase):
-    """Tres comandos reales de hooks.json (una parte del arranque, `al-iniciar` y uno con gate) en un shell POSIX,
+    """Cuatro comandos reales de hooks.json (una parte del arranque, `al-iniciar` de la migración, `al-iniciar` del
+    espacio de trabajo y uno con gate) en un shell POSIX,
     con `python`, `python3` y `py` simulados primero en el PATH."""
 
     def setUp(self):
         self.root = tempfile.mkdtemp(prefix="neb-test-cadena-")
         self.addCleanup(shutil.rmtree, self.root, True)
-        for rel in ("bootstrap/neb-bootstrap-context.py", "bootstrap/neb-migrate.py", "hooks/neb-hook.py"):
+        for rel in ("bootstrap/neb-bootstrap-context.py", "bootstrap/neb-migrate.py",
+                    "bootstrap/neb-workspace-sync.py", "hooks/neb-hook.py"):
             path = os.path.join(self.root, *rel.split("/"))
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8") as f:
@@ -287,7 +299,8 @@ class TestCadenaEnShell(unittest.TestCase):
         # (comando, guion que debe correr, argumentos, entorno extra)
         self.casos = {
             "parte": (startup[0]["command"], "neb-bootstrap-context.py", ["--part", "1"], {}),
-            "al-iniciar": (startup[-1]["command"], "neb-migrate.py", ["al-iniciar"], {}),
+            "al-iniciar": (startup[-2]["command"], "neb-migrate.py", ["al-iniciar"], {}),
+            "workspace-sync": (startup[-1]["command"], "neb-workspace-sync.py", ["al-iniciar"], {}),
             "gate": (gate, "neb-hook.py", ["logbook-sync"], {"NEB_HOOKS": "logbook-sync"}),
         }
 
