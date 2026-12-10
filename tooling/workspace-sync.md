@@ -6,7 +6,7 @@ Viene encendido. Se apaga por dev (§ "Apagarlo y ver el estado").
 
 ## Qué hace
 
-Una entrada de `SessionStart` (`bootstrap/neb-workspace-sync.py al-iniciar`, matchers `startup` y `clear`) hace dos cosas y termina en milisegundos, sin tocar la red:
+Una entrada de `SessionStart` (`bootstrap/neb-workspace-sync.py al-iniciar`, matchers `startup` y `clear`) hace dos cosas, sin tocar la red, y termina en milisegundos (con un avance por avisar corre además dos comandos locales de git, con tope de 4 s cada uno):
 
 1. Emite los avisos pendientes para el contexto de Claude (§ "Avisos").
 2. Lanza un proceso desacoplado, el *worker*, que sobrevive a la entrada y al fin de la sesión (supuesto R40 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)).
@@ -46,7 +46,7 @@ Un espacio de trabajo que es un worktree enlazado se trata como cualquier repo: 
 El aviso es salida propia de la entrada: no es una parte del arranque ni lleva huella. Lleva conteos, hashes y banderas; nunca nombres de archivo, de rama ni mensajes de commit, que los controla quien escribe en el remoto.
 
 - **Presentación.** La primera sesión con la entrada (y la primera con otra ruta de `NEB_WORKSPACE`, que además olvida lo guardado del clon anterior) dice qué hace y cómo apagarla. Esa misma sesión ya sincroniza.
-- **Avance.** Cuántos commits llegaron, entre qué hashes, y tres banderas: cambió la huella del arranque o no se pudo comparar; llegaron cambios a un `CLAUDE.md` o a `.md` bajo un directorio `skills/`, `agents/`, `commands/` o `.claude/`; llegaron archivos que no son `.md` (un enlace simbólico o un submódulo cuentan aunque se llamen `.md`). Con cualquiera de las tres, Claude se lo dice al dev en una línea; sin ninguna, el aviso es contexto.
+- **Avance.** Cuántos commits llegaron, entre qué hashes, y tres banderas: cambió la huella del arranque o no se pudo comparar; llegaron cambios a un `CLAUDE.md` o a `.md` bajo un directorio `skills/`, `agents/`, `commands/` o `.claude/`; llegaron archivos que no son `.md` (un enlace simbólico o un submódulo cuentan aunque se llamen `.md`). Con cualquiera de las tres, o si la entrada no pudo leer del clon qué archivos cambiaron, Claude se lo dice al dev en una línea; sin ninguna, el aviso es contexto.
 - **Bloqueo.** Los estados que avisan en la tabla. Claude se lo dice al dev en una línea, una vez mientras el bloqueo sea el mismo (el estado y su commit remoto o su rama).
 
 Si otra corrida tiene el candado cuando la entrada corre, los avisos salen en la sesión siguiente.

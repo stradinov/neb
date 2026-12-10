@@ -272,6 +272,15 @@ class TestWorkerAvanza(Base):
         self.assertEqual(self.worker(env=dict(self.env, NEB_WORKSPACE=wt)), "avanzo")
         self.assertEqual(self.head(wt), nuevo)
         self.assertEqual(self.head(), antes)                       # la rama del árbol principal no se toca
+        with self.subTest("un merge a medias dentro del worktree"):
+            self.publicar({"f.md": "tres\n"})
+            marker = os.path.join(self.g(wt, "rev-parse", "--absolute-git-dir"), "MERGE_HEAD")
+            with open(marker, "w") as f:                           # los marcadores viven en la carpeta del worktree
+                f.write("")
+            calls = self.espia_git()
+            self.assertEqual(self.worker(env=dict(self.env, NEB_WORKSPACE=wt)), "operacion-en-curso")
+            self.assertNotIn("fetch", calls)
+            self.assertEqual(self.head(wt), nuevo)
 
     def test_variables_git_del_entorno_no_desvian_el_comando(self):
         otro = os.path.join(self.tmp, "otro")
