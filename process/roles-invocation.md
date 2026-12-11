@@ -12,8 +12,8 @@ Claude propone los roles en Fase 3 (Propuesta) antes de generar el plan inicial.
 
 | Profile | Rol principal | Revisores default | Detalle |
 |---|---|---|---|
-| `self-applied` | Process Architect | QA Process Engineer + Process Improvement Analyst | [profiles/self-applied/roles.md](../profiles/self-applied/roles.md) |
-| `profile-authoring` | Profile Author | QA Process Engineer (Fases 3, 4 y 7) + Process Improvement Analyst (Fase 9 e Incidentes) | [profiles/profile-authoring/roles.md](../profiles/profile-authoring/roles.md) |
+| `self-applied` | Process Architect | QA Process Engineer + Process Improvement Analyst (+ Code Reviewer si toca código) | [profiles/self-applied/roles.md](../profiles/self-applied/roles.md) |
+| `profile-authoring` | Profile Author | QA Process Engineer (Fases 3, 4 y 7) + Process Improvement Analyst (Fase 9 e Incidentes) + Code Reviewer (Fases 3 y 4, si toca código) | [profiles/profile-authoring/roles.md](../profiles/profile-authoring/roles.md) |
 | `skill-authoring` | Skill Author | Skill QA Engineer (Fase 5) + Skill Maintainer (periódico) | [profiles/skill-authoring/roles.md](../profiles/skill-authoring/roles.md) |
 | `research` | Process Architect | Fact-Check Reviewer (Fase 4 condicional + Fase 7 siempre) | [profiles/research/roles.md](../profiles/research/roles.md) |
 | Otros profiles de software (futuros) | Software Engineer | Code Reviewer | — |
@@ -27,7 +27,7 @@ Cuando el plan toca dimensiones específicas, se agregan revisores adicionales (
 
 Antes de generar el plan, Claude identifica las dimensiones tocadas por los archivos del plan según la tabla anterior, deduplica revisores, agrega el rol principal del profile y reporta la lista consolidada al dev (modo según tabla "Modo de anuncio").
 
-Profile `self-applied` usa roles fijos sin detección por dimensiones (entregable es markdown/documento, no código).
+Profile `self-applied` usa roles fijos sin detección por dimensiones (entregable es markdown/documento), salvo el Code Reviewer, que se despacha por el indicador «toca código» de [`../profiles/self-applied/roles.md`](../profiles/self-applied/roles.md) § "Code Reviewer".
 
 ## Modo de anuncio
 
@@ -73,8 +73,8 @@ Las fases 1, 2, 6, 8 se omiten (nunca tienen subagente). `—` = fase conducida 
 
 | Profile | Fase 3 · Plan-review | Fase 4 · Cierre (gate) | Fase 5 · Validación | Fase 7 · Pre-ejecución (gate) | Fase 9 · Diagnóstico | Incidentes P1/P2 |
 |---|---|---|---|---|---|---|
-| `self-applied` | `qa-process-engineer` + `process-improvement-analyst` | `qa-process-engineer` | — | `qa-process-engineer` | `process-improvement-analyst` | `process-improvement-analyst` |
-| `profile-authoring` | `qa-process-engineer` + `process-improvement-analyst` | `qa-process-engineer` | — | `qa-process-engineer` | `process-improvement-analyst` | `process-improvement-analyst` |
+| `self-applied` | `qa-process-engineer` + `process-improvement-analyst` (+ `code-reviewer` si toca código) | `qa-process-engineer` (+ `code-reviewer` si toca código) | — | `qa-process-engineer` | `process-improvement-analyst` | `process-improvement-analyst` |
+| `profile-authoring` | `qa-process-engineer` + `process-improvement-analyst` (+ `code-reviewer` si toca código) | `qa-process-engineer` (+ `code-reviewer` si toca código) | — | `qa-process-engineer` | `process-improvement-analyst` | `process-improvement-analyst` |
 | `skill-authoring` | `skill-qa-engineer` | `skill-qa-engineer` | `skill-qa-engineer` | `skill-qa-engineer` | `process-improvement-analyst` | `process-improvement-analyst` |
 | `research` | `qa-process-engineer` + `process-improvement-analyst` (si `propósito = decisión`) | `fact-check-reviewer` (si `propósito = decisión` o divergencia material no resuelta en `[crítico]`) | — | `fact-check-reviewer` (siempre) | `process-improvement-analyst` | `process-improvement-analyst` |
 | Profiles de software (futuros) | por dim.: Code Reviewer / Security Reviewer / Database Engineer | Code Reviewer (+ paralelos por dim.) | Security Reviewer (si auth/pagos críticos) | Code Reviewer default | `process-improvement-analyst` | `process-improvement-analyst` |

@@ -38,7 +38,7 @@ Regla: si el trabajo produce un tipo de entregable diferente al repo padre y ocu
 
 - `index.md` — entrypoint: cuándo aplica, glosario del profile (concretización del vocabulario abstracto de `methodology/vocabulary.md`), fases adaptadas, archivos clave.
 
-### Estándar (crear salvo profile minimalista de markdown puro, como `self-applied`)
+### Estándar (crear salvo profile minimalista cuyo entregable es sobre todo markdown, como `self-applied`)
 
 - `deployment.md` — cómo se deploya, ambiente, validación, distribución al equipo.
 - `conventions.md` — convenciones específicas (estructura de código/archivos, naming, patrones).
@@ -56,7 +56,7 @@ Regla: si el trabajo produce un tipo de entregable diferente al repo padre y ocu
 | Archivo | Se puede omitir si... |
 |---|---|
 | `deployment.md` | El overlay hereda deploy idéntico del profile base — documentarlo en `index.md`. |
-| `conventions.md` | El entregable es markdown puro sin naming ni patrones de código que documentar. |
+| `conventions.md` | El entregable es markdown puro sin naming ni patrones de código que documentar, o sus convenciones de código ya viven en otro archivo del repo (en `self-applied`, el `CLAUDE.md` del repo). |
 | `troubleshooting.md` | El profile es nuevo y sin uso real — crear en el primer REQ que detecte un problema recurrente. |
 
 ## Nombramiento

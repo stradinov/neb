@@ -1,6 +1,6 @@
 # Roles (profile: self-applied)
 
-Roles fijos — sin detección por dimensiones de código. El entregable es markdown puro.
+Roles fijos, sin detección por dimensiones salvo el indicador «toca código» (§ "Code Reviewer"): el entregable es markdown, salvo el código de la infraestructura propia de Neb, que agrega al Code Reviewer.
 
 > **Nota sobre nombres de rol**: los nombres "Process Architect", "QA Process Engineer" y "Process Improvement Analyst" (y sus agentes `qa-process-engineer`, `process-improvement-analyst`) conservan la palabra "Process". Aquí "Process" se refiere al concepto general de **proceso de metodología** (Process Architect = arquitecto del proceso metodológico), no al nombre actual del profile. La etiqueta sobrevive al renombre del profile por inercia conceptual; el renombre de roles se evalúa en REQ separado si aparece fricción real (ver `process/roles-invocation.md` § "Nota sobre nombres de rol").
 
@@ -38,17 +38,29 @@ Revisor transversal (no exclusivo de `self-applied` — aplica a todos los profi
 
 En `self-applied` se invoca cuando el plan introduce concepto/término nuevo, referencia archivo no leído en la sesión, o agrega regla con efecto cross-file. Criterios de invocación por fase y frontera con `qa-process-engineer`: [`../../process/plan-review.md`](../../process/plan-review.md) § "Cuándo aplica el `context-completeness-reviewer`".
 
+### Code Reviewer — `subagente` (`agents/code-reviewer.md`)
+
+Foco: [`roles-catalog.md`](../../methodology/roles-catalog.md) § "Code Reviewer". Se despacha cuando el plan, el diff de un PR entrante o el entregable **toca código**. Es un indicador propio del profile, que extiende [`roles-catalog.md`](../../methodology/roles-catalog.md) § "Dimensiones del plan" y que encuentra el paso 0 de [plan-review.md](../../process/plan-review.md) § "Flujo". «Código» en este profile:
+
+- todo archivo que no es `.md` bajo `hooks/`, `bootstrap/`, `migrations/` o `skills/<x>/`, pruebas incluidas (`hooks/tests/`: el falso verde es parte de su foco);
+- los prompts que mandan ejecutar: `migrations/<X.Y.Z>.md` y los `commands/*.md`;
+- `templates/*.json.template`, que configuran hooks.
+
+No cuentan como código `VERSION`, `.claude-plugin/`, `.github/` ni las plantillas `.md`.
+
+Convenciones de código que aplica: el [`CLAUDE.md` del repo](../../CLAUDE.md) § "Agregar un paso de base" y § "Agregar una migración guiada", y [`hooks/README.md`](../../hooks/README.md) § "Rutas del dev: identidad y escritura".
+
 ## Subagentes por fase
 
 | Fase | Subagente | Momento de activación |
 |---|---|---|
-| 3 Plan-review | `qa-process-engineer` + `process-improvement-analyst` (siempre, salvo cosméticos) + `context-completeness-reviewer` (cuando el plan introduce concepto/término nuevo, referencia archivo no leído, o agrega regla cross-file) | Tras generar el plan inicial, antes de pedir OK al dev |
-| 4 Cierre (gate) | `qa-process-engineer` (+ `context-completeness-reviewer` si el artefacto difiere del plan en ≥1 archivo no listado o sección no descrita, o se tomaron decisiones no planeadas; + Security Reviewer, [`roles-catalog.md`](../../methodology/roles-catalog.md) § "Security Reviewer", si la versión trae una migración guiada con un paso libre que corre solo: es código que se ejecuta en la máquina del dev sin preguntar, [`tooling/migrations.md`](../../tooling/migrations.md) § "Migración guiada") | Tras completar edición de MDs, antes de declarar Fase 4 lista; el briefing lleva el extracto del verificador de referencias ([deployment.md](deployment.md) § "Validación") |
+| 3 Plan-review | `qa-process-engineer` + `process-improvement-analyst` (siempre, salvo cosméticos) + `context-completeness-reviewer` (cuando el plan introduce concepto/término nuevo, referencia archivo no leído, o agrega regla cross-file) + `code-reviewer` (cuando el plan toca código, § "Code Reviewer") | Tras generar el plan inicial, antes de pedir OK al dev |
+| 4 Cierre (gate) | `qa-process-engineer` (+ `code-reviewer` si el entregable toca código, § "Code Reviewer"; + `context-completeness-reviewer` si el artefacto difiere del plan en ≥1 archivo no listado o sección no descrita, o se tomaron decisiones no planeadas; + Security Reviewer, [`roles-catalog.md`](../../methodology/roles-catalog.md) § "Security Reviewer", si la versión trae una migración guiada con un paso libre que corre solo: es código que se ejecuta en la máquina del dev sin preguntar, [`tooling/migrations.md`](../../tooling/migrations.md) § "Migración guiada") | Tras completar edición de MDs, antes de declarar Fase 4 lista; el briefing lleva el extracto del verificador de referencias ([deployment.md](deployment.md) § "Validación") |
 | 7 Pre-ejecución (gate) | `qa-process-engineer` + `context-completeness-reviewer` | Antes de `git push` — verifica CHANGELOG, versión bumped, enlaces, citas de sección e imports sin rotos (extracto del verificador, [deployment.md](deployment.md) § "Validación") y suposiciones residuales |
 | 9 Improvement | `process-improvement-analyst` | Al detectar defecto no cazado por ningún rol (patch retrospectivo, reporte en uso) |
 | Incidentes P1/P2 | `process-improvement-analyst` | En análisis raíz del proceso tras incidente en producción |
 
-**Aporte por pull request.** En un clon donde el dev no tiene permiso de escritura, las filas de Fase 3, 4 y 7 no aplican como están: antes de publicar, Claude comprueba que el aporte no toca los archivos reservados (en vez de verificar CHANGELOG y versión) y el `context-completeness-reviewer` revisa los textos que se publican ([`../../process/upstream-contribution.md`](../../process/upstream-contribution.md) § "Procedimiento"). El `qa-process-engineer` y el `process-improvement-analyst` revisan el aporte del lado del mantenedor ([deployment.md](deployment.md) § "Incorporar un PR").
+**Aporte por pull request.** En un clon donde el dev no tiene permiso de escritura, las filas de Fase 3, 4 y 7 no aplican como están: antes de publicar, Claude comprueba que el aporte no toca los archivos reservados (en vez de verificar CHANGELOG y versión) y el `context-completeness-reviewer` revisa los textos que se publican ([`../../process/upstream-contribution.md`](../../process/upstream-contribution.md) § "Procedimiento"). El `qa-process-engineer` y el `process-improvement-analyst`, más el `code-reviewer` si el diff toca código, revisan el aporte del lado del mantenedor ([deployment.md](deployment.md) § "Incorporar un PR").
 
 ## Agentes funcionales (no revisores de fase)
 

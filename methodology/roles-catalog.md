@@ -27,6 +27,11 @@ Rol principal en profiles de software. Diseña y ejecuta el código siguiendo pa
 
 Foco: calidad del código, idiomaticidad del profile, ausencia de regresiones, cumplimiento de convenciones específicas del profile (sanitización, naming, estructura).
 
+- **Rutas de falla.** En código que corre sin que el dev lo mire (entradas de hooks y los procesos que lanzan, migraciones, hooks de git), cada paso con efecto tiene dicho, en el plan o en el código, qué pasa si falla o si algo cambia a la mitad. Pasos con efecto: lanzar un proceso, escribir o leer estado persistido, llamar a un comando externo, depender de algo que otro proceso puede cambiar. Un paso sin esa respuesta es hallazgo.
+- **Falso verde.** Una prueba que pasa por el entorno del arnés (variables heredadas, carpeta actual, permisos de la máquina) o sin ejercitar lo que afirma es hallazgo.
+
+Se implementa como subagente (`agents/code-reviewer.md`), que se lanza como `neb:code-reviewer`; un agente de usuario con el mismo nombre es otro. Qué profiles lo despachan y cuándo: el `roles.md` de cada uno.
+
 ### Security Reviewer
 
 Foco: auth, sanitización de input, manejo de secrets, exposición de datos sensibles, autorización por capa, vulnerabilidades comunes del profile (SQLi, XSS, CSRF según aplique).
@@ -79,7 +84,7 @@ Inventario de los roles del catálogo: tipo, implementación y profile. La perti
 | QA Process Engineer | revisor | **subagente** (`qa-process-engineer`) | self-applied |
 | Process Improvement Analyst | revisor | **subagente** (`process-improvement-analyst`) | self-applied |
 | Software Engineer | principal | persona | software (futuro) |
-| Code Reviewer | revisor | persona | software (futuro) |
+| Code Reviewer | revisor | **subagente** (`code-reviewer`) | self-applied, profile-authoring (si toca código) · software (futuro) |
 | Security Reviewer | revisor | persona | software (futuro) |
 | Database Engineer | revisor | persona | software (futuro) |
 | Skill QA Engineer | revisor | **subagente** (`skill-qa-engineer`) | skill-authoring |

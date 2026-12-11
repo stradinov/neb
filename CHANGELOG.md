@@ -4,6 +4,26 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.19.0] - 2026-12-10
+
+> **Minor**: el núcleo tiene revisor de código propio. Code Reviewer pasa de `persona` a subagente (`neb:code-reviewer`). En `self-applied` y `profile-authoring` se despacha en plan-review (Fase 3) y en el gate de cierre (Fase 4) cuando el plan o el entregable toca código, y en `self-applied` también al revisar un PR entrante cuyo diff toca código. Origen: el rol ya se usaba como agente externo en 7 REQs de `self-applied`, y la retroalimentación del REQ de 8.18.0 encontró los defectos altos de código hasta el gate de cierre, con el código ya escrito.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports. Agrega un revisor obligatorio condicionado en `self-applied` y `profile-authoring` (Fases 3 y 4).
+
+### Added
+- `agents/code-reviewer.md`: subagente Code Reviewer, con prompt genérico. Aplica el foco de `methodology/roles-catalog.md` § "Code Reviewer" y las convenciones de código que nombra el `roles.md` del profile activo.
+
+### Changed
+- `methodology/roles-catalog.md` § "Code Reviewer": dos sub-focos. **Rutas de falla**: en código que corre sin que el dev lo mire, cada paso con efecto (lanzar un proceso, escribir o leer estado persistido, llamar a un comando externo, depender de algo que otro proceso puede cambiar) tiene dicho qué pasa si falla o cambia a la mitad. **Falso verde**: pruebas que pasan por el entorno del arnés o sin ejercitar lo que afirman. En la tabla "Resumen de roles", Code Reviewer pasa a **subagente**.
+- `profiles/self-applied/roles.md`: sección «Code Reviewer» con el indicador «toca código» y las convenciones de código que aplica. Cuenta como código:
+  - todo lo que no es `.md` bajo `hooks/`, `bootstrap/`, `migrations/` o `skills/<x>/`, pruebas incluidas;
+  - los prompts `migrations/<X.Y.Z>.md` y `commands/*.md`;
+  - `templates/*.json.template`.
+
+  También cambian la tabla "Subagentes por fase" (Fases 3 y 4) y el párrafo «Aporte por pull request».
+- `profiles/profile-authoring/roles.md` (sección «Code Reviewer» y tabla) y `process/roles-invocation.md` (tabla "Default por profile", detección en `self-applied` y matriz de cobertura): el Code Reviewer, con la misma condición.
+- `profiles/self-applied/index.md`, `profiles/self-applied/deployment.md` § "Validación" y `methodology/profiles.md`: ya no describen `self-applied` como markdown puro sin revisor de código.
+
 ## [8.18.0] - 2026-12-10
 
 > **Minor**: Neb mantiene al día el clon del espacio de trabajo (`NEB_WORKSPACE`) al iniciar sesión, sin que el dev corra `git pull` (REQ `neb-workspace-al-dia-al-arrancar`). **Al actualizar**: viene encendido. Desde la primera sesión, una entrada de `SessionStart` lanza en segundo plano un `git fetch` de la rama actual y un `git merge --ff-only`; esa primera sesión lo presenta y dice cómo apagarlo. Lo que llega rige desde la sesión siguiente, que recibe el aviso. Los hooks de git del clon corren, como en un `git pull` manual: quien puede escribir en el remoto del espacio de trabajo puede cambiar las instrucciones y correr código en la máquina de cada dev, así que conviene proteger esa rama. Se apaga por dev con `py "$NEB_SRC/hooks/lib/neb_paths.py" set workspace.sync.enabled false`. Un clon con cambios locales que chocan, divergido o sin upstream no se toca y Claude avisa una vez; a media operación (un merge o un rebase sin terminar) se reintenta en la siguiente sesión, sin aviso.

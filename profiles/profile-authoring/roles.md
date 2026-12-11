@@ -15,6 +15,10 @@ Rol activo al crear o modificar un profile. Mandato:
 
 Se invocan como subagentes en plan-review. Ver [`profiles/self-applied/roles.md`](../self-applied/roles.md) para el mandato completo de cada uno y sus archivos de definición en `agents/`.
 
+### Code Reviewer — `subagente` (`agents/code-reviewer.md`)
+
+Con el indicador «toca código» y las convenciones de [`self-applied`](../self-applied/roles.md) § "Code Reviewer" (p. ej. un `bootstrap/init-<nombre>-subproject.sh`), en las Fases 3 y 4.
+
 ### QA Process Engineer — `subagente` (`agents/qa-process-engineer.md`)
 
 Foco al revisar un profile nuevo o modificado:
@@ -36,8 +40,8 @@ Foco al revisar un profile nuevo o modificado:
 
 | Fase | Subagente | Momento de activación |
 |---|---|---|
-| 3 Plan-review | `qa-process-engineer` + `process-improvement-analyst` (en paralelo) | Tras generar el plan inicial, antes de pedir OK al dev |
-| 4 Cierre (gate) | `qa-process-engineer` | Tras completar edición de archivos, antes de declarar Fase 4 lista |
+| 3 Plan-review | `qa-process-engineer` + `process-improvement-analyst` (en paralelo) + `code-reviewer` si el plan toca código (mismo indicador que [`self-applied`](../self-applied/roles.md) § "Code Reviewer"; p. ej. un `bootstrap/init-<nombre>-subproject.sh`) | Tras generar el plan inicial, antes de pedir OK al dev |
+| 4 Cierre (gate) | `qa-process-engineer` (+ `code-reviewer` si el entregable toca código) | Tras completar edición de archivos, antes de declarar Fase 4 lista |
 | 7 Pre-ejecución (gate) | `qa-process-engineer` | Antes de `git push` — verifica CHANGELOG, versión bumped, acoples completos |
 | 9 Improvement | `process-improvement-analyst` | Al detectar defecto no cazado por ningún rol |
 | Incidentes P1/P2 | `process-improvement-analyst` | En análisis raíz del proceso tras incidente en producción |
