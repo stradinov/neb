@@ -6,18 +6,21 @@
 
 **Diagnóstico:**
 
-1. Verificar que el skill está instalado en `~/.claude/skills/<nombre>/`:
-   ```powershell
-   # Windows
-   Get-Item "$env:USERPROFILE\.claude\skills\<nombre>"
-   ```
-   ```bash
-   # Linux/WSL
-   ls -la ~/.claude/skills/<nombre>
-   ```
-2. Si no existe → verificar que el plugin está instalado y refrescar con `/reload-plugins` (o `claude plugin update <plugin>`); los skills se auto-descubren del plugin.
+1. Verificar que el skill está donde debe vivir:
+   - **Personal**: en `~/.claude/skills/<nombre>/`.
+     ```powershell
+     # Windows
+     Get-Item "$env:USERPROFILE\.claude\skills\<nombre>"
+     ```
+     Si `USERPROFILE` se cambió en la terminal, la carpeta que lee Claude Code es la del perfil de Windows del usuario (supuesto R41 de `methodology/platform-assumptions.md`).
+     ```bash
+     # Linux/WSL
+     ls -la ~/.claude/skills/<nombre>
+     ```
+   - **De un plugin** (se lista como `<plugin>:<nombre>`): que el plugin esté cargado (la lista `plugins` del `init` de una sesión `claude -p --output-format stream-json --verbose`) y que exista `skills/<nombre>/SKILL.md` dentro del plugin. Un plugin de directorio de skills (`<plugin>@skills-dir`) es la carpeta `<config>/skills/<plugin>/` con `.claude-plugin/plugin.json`, a menudo un enlace o junction al clon (supuesto R41): si es un enlace, revisar que su destino exista.
+2. Refrescar con `/reload-plugins` (o `claude plugin update <plugin>`, si viene de un marketplace). Un skill de un plugin de directorio de skills editado rige desde la sesión siguiente o tras `/reload-plugins` (R41).
 3. Verificar que `SKILL.md` tiene frontmatter YAML válido (`name` + `description` sin syntax errors).
-5. Verificar que el frontmatter no tiene tabs en lugar de espacios (YAML es estricto).
+4. Verificar que el frontmatter no tiene tabs en lugar de espacios (YAML es estricto).
 
 ---
 
@@ -74,8 +77,9 @@
 **Solución:**
 1. Correr el script de regeneración:
    ```bash
-   python ~/.claude/skills/<nombre>/scripts/regen-maps.py --all
+   python <carpeta-del-skill>/scripts/regen-maps.py --all
    ```
+   La carpeta del skill es `~/.claude/skills/<nombre>/` si es personal, o `skills/<nombre>/` en el clon o fuente versionada del plugin si es de plugin (no la copia instalada de un marketplace, que se pisa al actualizar).
 2. Revisar el diff: solo deben cambiar las secciones entre marcadores `<!-- autogen-start/end -->`.
 3. Hacer commit de los baselines actualizados (solo el Skill Maintainer).
 

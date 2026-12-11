@@ -4,7 +4,7 @@ Lineamiento meta-organizacional: cuándo crear un skill, qué nivel de detalle p
 
 ## ¿Qué es un skill?
 
-Un skill es un archivo Markdown con frontmatter YAML ubicado en `~/.claude/skills/<nombre>/SKILL.md`. Claude lo carga selectivamente cuando el `description` del frontmatter encaja con el contexto del prompt. Los archivos hermanos (en el mismo directorio) se referencian explícitamente desde el cuerpo y se leen bajo demanda — el `SKILL.md` raíz actúa como orquestador de bajo token cost.
+Un skill es un archivo Markdown con frontmatter YAML en una de dos ubicaciones: personal, en `~/.claude/skills/<nombre>/SKILL.md`, o de un plugin, en `skills/<nombre>/SKILL.md` del plugin, expuesto como `<plugin>:<nombre>`. El plugin puede ser el del núcleo (`neb:`) o el de un adoptante cargado en sitio, como plugin de directorio de skills o con `--plugin-dir` (supuestos R15 y R41 de [platform-assumptions.md](platform-assumptions.md)). Claude lo carga selectivamente cuando el `description` del frontmatter encaja con el contexto del prompt. Los archivos hermanos (en el mismo directorio) se referencian explícitamente desde el cuerpo y se leen bajo demanda — el `SKILL.md` raíz actúa como orquestador de bajo token cost.
 
 ## Skill vs alternativas
 

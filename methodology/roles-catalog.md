@@ -30,7 +30,7 @@ Foco: calidad del código, idiomaticidad del profile, ausencia de regresiones, c
 - **Rutas de falla.** En código que corre sin que el dev lo mire (entradas de hooks y los procesos que lanzan, migraciones, hooks de git), cada paso con efecto tiene dicho, en el plan o en el código, qué pasa si falla o si algo cambia a la mitad. Pasos con efecto: lanzar un proceso, escribir o leer estado persistido, llamar a un comando externo, depender de algo que otro proceso puede cambiar. Un paso sin esa respuesta es hallazgo.
 - **Falso verde.** Una prueba que pasa por el entorno del arnés (variables heredadas, carpeta actual, permisos de la máquina) o sin ejercitar lo que afirma es hallazgo.
 
-Se implementa como subagente (`agents/code-reviewer.md`), que se lanza como `neb:code-reviewer`; un agente de usuario con el mismo nombre es otro. Qué profiles lo despachan y cuándo: el `roles.md` de cada uno.
+Se implementa como subagente (`agents/code-reviewer.md`), que se lanza como `neb:code-reviewer`; un agente personal o de otro plugin con el mismo nombre (p. ej., `<plugin>:code-reviewer`) es otro. Qué profiles lo despachan y cuándo: el `roles.md` de cada uno.
 
 ### Security Reviewer
 

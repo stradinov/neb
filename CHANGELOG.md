@@ -4,6 +4,18 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.19.1] - 2026-12-10
+
+> **Patch**: aclara un hecho de la plataforma, sin regla nueva. Un skill o un agente puede vivir en la carpeta personal o en un plugin, y el de un plugin se nombra `<plugin>:<nombre>`. Ese plugin puede ser el del núcleo o el de un adoptante cargado en sitio, como plugin de directorio de skills o con `--plugin-dir`. Origen: un adoptante pasó sus skills y agentes de copias en `~/.claude/` a un plugin de directorio de skills, y el diagnóstico del núcleo solo buscaba en la carpeta personal.
+
+### Changed
+- `methodology/skills.md` § "¿Qué es un skill?" y el glosario de `profiles/skill-authoring/index.md`: un skill puede ser personal (`~/.claude/skills/<nombre>/`) o de un plugin (`<plugin>:<nombre>`).
+- `profiles/skill-authoring/troubleshooting.md` § "Skill no aparece en `/skills`": el diagnóstico revisa los dos lugares. Para un skill de plugin, revisa que el plugin esté cargado y, si es de directorio de skills, que el enlace no esté roto. Un skill de un plugin de directorio de skills editado rige desde la sesión siguiente. En § "Drift: contenido autogenerado desactualizado", el guion de regeneración se corre desde la carpeta del skill: la personal o la fuente versionada del plugin. También se corrige la numeración del diagnóstico.
+- `methodology/roles-catalog.md` § "Code Reviewer": un agente personal o de otro plugin con el mismo nombre (p. ej., `<plugin>:code-reviewer`) es otro.
+
+### Added
+- `methodology/platform-assumptions.md`: supuesto **R41**. Un plugin de directorio de skills (`<config>/skills/<plugin>/`, también por enlace o junction) carga en sitio como `<plugin>@skills-dir`, con prefijo, hook `SessionStart` y `${CLAUDE_SKILL_DIR}` en la ruta del enlace. El cuerpo de un `SKILL.md` de ese plugin no se relee al invocarlo. En Windows, los skills y agentes personales salen de la carpeta `.claude` del perfil de Windows del usuario aunque `HOME`, `USERPROFILE` y `CLAUDE_CONFIG_DIR` apunten a otra. Verificado en 2.1.337 con `claude -p` en Windows; Linux y macOS, sin verificar.
+
 ## [8.19.0] - 2026-12-10
 
 > **Minor**: el núcleo tiene revisor de código propio. Code Reviewer pasa de `persona` a subagente (`neb:code-reviewer`). En `self-applied` y `profile-authoring` se despacha en plan-review (Fase 3) y en el gate de cierre (Fase 4) cuando el plan o el entregable toca código, y en `self-applied` también al revisar un PR entrante cuyo diff toca código. Origen: el rol ya se usaba como agente externo en 7 REQs de `self-applied`, y la retroalimentación del REQ de 8.18.0 encontró los defectos altos de código hasta el gate de cierre, con el código ya escrito.

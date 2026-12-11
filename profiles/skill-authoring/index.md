@@ -15,7 +15,7 @@ Si el REQ también toca la metodología general (lineamientos, profiles, etc.), 
 
 | Término | Significado |
 |---|---|
-| **Skill** | Archivo `SKILL.md` + archivos hermanos, instalado en `~/.claude/skills/<nombre>/`. Claude lo carga selectivamente según contexto |
+| **Skill** | Archivo `SKILL.md` + archivos hermanos: personal, en `~/.claude/skills/<nombre>/`, o de un plugin, como `<plugin>:<nombre>`. Claude lo carga selectivamente según contexto |
 | **Skill Author** | Dev que diseña y escribe el skill en esta iteración |
 | **Skill Maintainer** | Dev responsable del mantenimiento periódico (regen autogen, baselines, distribución) |
 | **autogen** | Contenido entre marcadores `<!-- autogen-start --> ... <!-- autogen-end -->` generado por scripts, no editado a mano |
