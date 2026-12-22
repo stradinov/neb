@@ -8,6 +8,6 @@
     "CLAUDE_TELEMETRY_DISABLED": "1",
     "DISABLE_ERROR_REPORTING": "1",
     "DISABLE_BUG_COMMAND": "1",
-    "NEB_HOOKS": "logbook-sync,notify-on-stop,notify-on-permission"
+    "NEB_HOOKS": "logbook-sync,notify-on-stop,notify-on-permission,guard-git-add"
   }
 }

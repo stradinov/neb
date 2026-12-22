@@ -15,6 +15,9 @@ la versión instalada del plugin, o el clon con `--plugin-dir`. No usa NEB_HOME.
 Defensivo: una vez cargado, ante cualquier falla sale con 0 — un hook no bloquea la sesión. Si falla al cargar (un
 import, o un intérprete que no lo compila), sale con 1 y corre el lado siguiente de la cadena; si ningún lado lo
 corre, la entrada sale con 1, un error que tampoco bloquea (hooks/README.md § "Filosofía").
+
+La excepción es `guard-git-add`: niega una llamada de Bash o de PowerShell, y lo hace por su salida (el JSON de
+`deny` en stdout), no por su código, que sigue siendo 0. Ante una falla propia tampoco bloquea: la llamada pasa.
 """
 import json
 import os
@@ -41,6 +44,7 @@ HOOKS = {
     "notify-on-stop":       ("Stop",),
     "notify-on-permission": ("Notification",),
     "preprocess-prompt":    ("UserPromptSubmit",),
+    "guard-git-add":        ("PreToolUse",),
 }
 # Hooks retirados → versión y qué los reemplaza (el arranque avisa si siguen en las variables).
 RETIRED = {
@@ -112,7 +116,7 @@ def dispatch(hook, payload, event, home):
             if not values.get("wav"):
                 return
             extra = notify_sound.hook_env(values)
-        except Exception as e:  # noqa: BLE001 — un hook no bloquea la sesión
+        except Exception as e:  # noqa: BLE001 — una falla del hook no bloquea la sesión
             _log("%s: resolver: %r" % (hook, e))
         if IS_WINDOWS:
             argv = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
@@ -125,6 +129,14 @@ def dispatch(hook, payload, event, home):
     elif hook == "preprocess-prompt":
         # El stdout del hijo es el del hook: su JSON es el contexto que inyecta UserPromptSubmit.
         _run(hook, [py, os.path.join(HERE, "preprocess-prompt.py")], payload, stdout=None, timeout=33)
+    elif hook == "guard-git-add":
+        # En este mismo proceso: el stdout del dispatcher es el del hook, y el JSON de `deny` es su decisión.
+        # Sin salida, la llamada pasa. json.dumps escribe ASCII: no depende de la codificación de la consola.
+        import git_add_guard
+        out = git_add_guard.decision(event)
+        if out:
+            sys.stdout.write(json.dumps(out))
+            sys.stdout.flush()
 
 
 def main(argv):
