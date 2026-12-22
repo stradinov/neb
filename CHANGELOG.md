@@ -18,7 +18,7 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ### Changed
 - `process/version-control.md` § "Commit local en Fase 4 — concretización git" y § "Flujo al cerrar REQ", `process/change-control-gate.md` y `profiles/skill-authoring/deployment.md` § "Commit y push": las listas de artefactos de gobernanza y de cierre nombran el manifiesto que repite la versión (en el repo de Neb, `version` de `.claude-plugin/plugin.json`). El guion `bootstrap/bump-version.sh` y el gate 5 del pre-push ya lo trataban así.
-- `templates/active-req.md.template` y `templates/project-memory.md.template`: el frontmatter lleva `metadata:` con `type: project` anidado, como lo pide la guía de memoria de Claude Code (vista en 2.1.337, app de escritorio). Las plantillas no dependen de que la plataforma lea `type`. Los archivos de memoria que ya existen no cambian.
+- `templates/active-req.md.template` y `templates/project-memory.md.template`: el frontmatter lleva `metadata:` con `type: project` anidado, como lo pide la guía de memoria de Claude Code (vista en 2.1.352, app de escritorio). Las plantillas no dependen de que la plataforma lea `type`. Los archivos de memoria que ya existen no cambian.
 
 ### Notas
 - Fuerza normativa: los gates de Fase 4 y Fase 7 cierran solo si su última pasada fue sobre el diff entero del entregable (en Fase 7, sobre el artefacto final entero y su ambiente destino) (endurece; alcanza a la condición 2 de la confirmación autónoma, que cita la condición de paso); el rol principal no lanza otra pasada por su cuenta tras una pasada sobre el diff entero sin hallazgos de fondo sobre el entregable (relaja).
