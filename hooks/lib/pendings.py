@@ -9,7 +9,7 @@ Pendings persistidos en la misma DB SQLite del logbook (reusa la infra de _db_sh
 
 Enums en INGLES (la capa de presentacion, Sub-entrega C, traduce al mostrar):
   pending.status         : 'open' | 'obsolete'
-  pending.obsolete_cause : 'no-longer-applies' | 'resolved-otherwise'  (NULL si status='open')
+  pending.obsolete_cause : 'no-longer-applies' | 'resolved-otherwise' | 'resolved-by-req'  (NULL si status='open')
   pending.slug           : cita canonica persistida (NULL = resuelve por el tag [slug] de context_origin)
   pending_topic.curated  : 0 = sugerencia del matching | 1 = curado (seed / curate). El matching nunca pisa 1.
   topic.parent_id        : ejes curados = raices AXIS_ROOTS ('proyecto', 'topico') y sus hijos.
@@ -40,7 +40,7 @@ from neb_root import resolve_neb_root
 import neb_paths
 
 
-_OBSOLETE_CAUSES = ("no-longer-applies", "resolved-otherwise")
+_OBSOLETE_CAUSES = ("no-longer-applies", "resolved-otherwise", "resolved-by-req")
 
 # Raíces de los ejes curados (topic.parent_id). Son contenedores, NO temas: nunca se sugieren por
 # matching (su `name` tokenizable matchearía "proyecto"/"tópico" en medio corpus) ni se curan.
@@ -163,7 +163,7 @@ def add_note(con, pending_id, note):
 
 def archive(con, pending_id, cause, note=None):
     """open -> obsolete con causa auditable. Reversible (revive). No borra.
-    cause ∈ {'no-longer-applies','resolved-otherwise'}."""
+    cause ∈ _OBSOLETE_CAUSES ('no-longer-applies','resolved-otherwise','resolved-by-req')."""
     if cause not in _OBSOLETE_CAUSES:
         raise ValueError(f"obsolete_cause invalida: {cause!r}")
     ts = now_iso()
@@ -200,21 +200,28 @@ def revive(con, pending_id, note=None):
 
 def on_work_archived(con, work_id):
     """Disparador 'al cerrar el work ligado': auto-archiva (sin confirmacion) los pendings
-    open vinculados a este work con causa 'resolved-otherwise'. SEGURO porque es reversible
+    open vinculados a este work. Causa 'resolved-by-req' si el work es de modo 'req' con req_slug
+    (archivarlo es el cierre del REQ, workflow/logbook.md; la nota cita el req_slug); si no
+    ('exploratory', sin REQ, o 'req' sin req_slug), 'resolved-otherwise'. SEGURO porque es reversible
     (revive) y auditable (pending_note). Usa la conexion del caller (cli_archive) y un
     SAVEPOINT propio — NO commitea (el caller controla la transaccion). Como archive(), borra
     las sugerencias del matching de cada pendiente que vuelve obsoleto (_drop_suggestions)."""
     con.execute("SAVEPOINT pend_on_archive")
     try:
+        w = con.execute("SELECT mode, req_slug FROM work WHERE id=?", (work_id,)).fetchone()
+        if w is not None and w[0] == "req" and w[1]:
+            cause, origin = "resolved-by-req", f"work {work_id} (REQ {w[1]})"
+        else:
+            cause, origin = "resolved-otherwise", f"work {work_id}"
         rows = con.execute(
             "SELECT id FROM pending WHERE work_ref=? AND status='open'", (work_id,)).fetchall()
         for (pid,) in rows:
             con.execute(
-                "UPDATE pending SET status='obsolete', obsolete_cause='resolved-otherwise', "
-                "archived_at=? WHERE id=? AND status='open'", (now_iso(), pid))
+                "UPDATE pending SET status='obsolete', obsolete_cause=?, "
+                "archived_at=? WHERE id=? AND status='open'", (cause, now_iso(), pid))
             _drop_suggestions(con, pid)
             con.execute("INSERT INTO pending_note (pending_id, note, ts) VALUES (?,?,?)",
-                        (pid, f"[auto] work {work_id} archivado -> obsoleto (resolved-otherwise)",
+                        (pid, f"[auto] {origin} archivado -> obsoleto ({cause})",
                          now_iso()))
         con.execute("RELEASE SAVEPOINT pend_on_archive")
     except Exception:
@@ -1349,15 +1356,23 @@ def cli_note(args):
 
 def cli_archive(args):
     if len(args) < 2:
-        print("uso: archive <id> <no-longer-applies|resolved-otherwise> [nota...]"); return
-    pid = int(args[0])
+        print(f"uso: archive <id> <{'|'.join(_OBSOLETE_CAUSES)}> [nota...]"); return
+    try:
+        pid = int(args[0])
+    except ValueError:
+        print(json.dumps({"ok": False, "error": f"id invalido: {args[0]!r}"}, ensure_ascii=False)); return
     cause = args[1]
     note = " ".join(args[2:]) or None
+    if cause not in _OBSOLETE_CAUSES:   # antes de abrir la base: el error llega a stdout, no como excepción
+        print(json.dumps({"ok": False, "error": f"obsolete_cause invalida: {cause!r}",
+                          "validas": list(_OBSOLETE_CAUSES)}, ensure_ascii=False)); return
     con = _db_for_cli()
     if con is None:
         return
-    n = _with_write_tx(con, lambda c: archive(c, pid, cause, note))
-    con.close()
+    try:
+        n = _with_write_tx(con, lambda c: archive(c, pid, cause, note))
+    finally:
+        con.close()
     print(f"archive {'OK' if n else 'no-op'} (pending {pid}).")
 
 

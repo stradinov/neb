@@ -179,9 +179,9 @@ class TestArchive(_Cli):
         self.assertIsNotNone(c.execute("SELECT archived_at FROM work WHERE id=?", (wid,)).fetchone()[0])
         self.assertIsNone(c.execute("SELECT archived_at FROM work WHERE id=?", (otro,)).fetchone()[0])
         self.assertEqual(c.execute("SELECT status, obsolete_cause FROM pending WHERE id=?", (pid,)).fetchone(),
-                         ("obsolete", "resolved-otherwise"))
+                         ("obsolete", "resolved-by-req"))
         self.assertEqual(c.execute("SELECT note FROM pending_note WHERE pending_id=?", (pid,)).fetchall(),
-                         [(f"[auto] work {wid} archivado -> obsoleto (resolved-otherwise)",)])
+                         [(f"[auto] work {wid} (REQ cerrar) archivado -> obsoleto (resolved-by-req)",)])
         self.assertEqual(c.execute("SELECT status FROM pending WHERE id=?", (libre,)).fetchone()[0], "open")
 
     def test_uso(self):

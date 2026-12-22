@@ -63,7 +63,7 @@ El momento del cierre depende de la entrega final del profile (`profiles/<profil
 
 El gate de § "Pre-ejecución de Fase 7 (gate de subagente)" queda cerrado antes de la pregunta del paso 4.
 
-1. Verificar pendientes — sección "Pendiente de entrega" del `active_*.md` del REQ + tareas abiertas.
+1. Verificar pendientes — sección "Pendiente de entrega" del `active_*.md` del REQ + tareas abiertas. Antes de marcar `Cerrado`, Claude propone archivar los pendientes de `neb.db` que el REQ resolvió, según [`../workflow/logbook.md`](../workflow/logbook.md) § "Ciclo de vida", fila «Cierre del REQ».
 2. Si hay pendientes → notificar y preguntar si resolverlos antes de cerrar.
 3. Presentar el **Reporte de cierre** — llenar el bloque de "Uso de API" con `/neb-usage --write <change MD>` ([`../workflow/metrics.md`](../workflow/metrics.md) § "Tokens, costo y breakdown por modelo"), leer la sección `## Reporte de cierre` del draft del Change MD y mostrarla al dev inline. Si el bloque no se pudo llenar, indicarlo. Si el cierre llega después (evidencia diferida, paso 4), Claude vuelve a correr `/neb-usage --write` al cerrar.
 4. Si no hay pendientes (o el dev decide no continuar) → preguntar:

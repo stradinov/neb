@@ -115,11 +115,13 @@ La DB guarda **siempre** el enum en inglés; la presentación (skill/recomendado
 | DB (inglés) | Presentación (español) |
 |---|---|
 | `pending.status` `open` / `obsolete` | abierto / obsoleto |
-| `obsolete_cause` `no-longer-applies` / `resolved-otherwise` | ya no aplica / resuelto de otra forma |
+| `obsolete_cause` `no-longer-applies` / `resolved-otherwise` / `resolved-by-req` | ya no aplica / resuelto de otra forma / resuelto por su REQ |
 | `topic.status` `active` / `archived` | activo / archivado |
 | `relation` `related` / `depends` / `blocks` | relacionado / depende / bloquea |
 | `priority_band` `high` / `medium` / `low` | alta / media / baja |
 | `recommend_priority.source` `prompt` / `curated` / `compas` / `intrinsic` / `unclassified` | prompt / curada / compas / intrínseca / sin clasificar |
+
+Cuándo va cada causa de `obsolete_cause`: `resolved-by-req` si lo resolvió un REQ que lo tenía en su alcance (`### Entra` de su Change MD), con ese REQ citado en la nota; `resolved-otherwise` si se resolvió por otra vía; `no-longer-applies` si dejó de aplicar sin resolverse. El cierre del work ligado (`on_work_archived`) pone `resolved-by-req` cuando el work es de modo `req` y tiene `req_slug`, que va en la nota, y `resolved-otherwise` en otro caso (`exploratory`, sin REQ, o `req` sin `req_slug`). La lista de causas válidas vive en `_OBSOLETE_CAUSES` (`hooks/lib/pendings.py`).
 
 `pending_topic.curated` no es un enum sino un flag `0/1` (sugerencia / curado). `band_to_db('alta')='high'` (y `media→medium`, `baja→low`): el caller que persista `pending_topic.priority_band` traduce de vuelta a inglés — la única vía es `PD curate --band`; `priority_score` se persiste tal cual.
 

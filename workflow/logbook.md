@@ -53,7 +53,7 @@ El esquema es el esquema inicial de [`../hooks/logbook-schema.sql`](../hooks/log
 |---|---|
 | Sesión en curso | El hook registra o actualiza la entrada en cada `Stop`, `SessionEnd` y `PreCompact` (ver [`../tooling/logbook.md`](../tooling/logbook.md)) |
 | Relevo | Claude escribe `## Relevo` en el Change MD y entrega de inmediato el registro y su plan aprobado; en la otra máquina, o quien continúa, corre `/logbook retomar <ruta-del-Change-MD>` en una sesión nueva (protocolo en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)") |
-| Cierre del REQ | El `work` se marca `archived` (`/logbook archivar <id>`), y sus pendientes abiertos pasan a obsoletos con una nota. **Se preserva, no se borra**: ningún verbo lo borra. Archivarlo no altera el estado canónico del REQ ([`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Estados del requerimiento") |
+| Cierre del REQ | El `work` se marca `archived` (`/logbook archivar <id>`), y sus pendientes abiertos pasan a obsoletos con una nota. **Se preserva, no se borra**: ningún verbo lo borra. Archivarlo no altera el estado canónico del REQ ([`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Estados del requerimiento"). Al cerrar el REQ, Claude le propone al dev los pendientes que el REQ resolvió —de los que su Change MD cita en `### Entra`— y que no están ligados al work, y con su OK los archiva con `PD archive <id> resolved-by-req "<REQ>"` |
 
 ## Relación con otros artefactos (frontera, no duplicar)
 

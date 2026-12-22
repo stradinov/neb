@@ -4,6 +4,29 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.21.0] - 2026-12-22
+
+> **Minor**: los pendientes tienen una tercera causa de archivado, `resolved-by-req` («resuelto por su REQ»), y al cerrar el REQ Claude propone archivar con ella, con OK del dev, los pendientes que el REQ resolvió. Antes, un pendiente cerrado por el trabajo que pedía quedaba como `resolved-otherwise` («resuelto de otra forma»), que dice lo contrario, y las dos clases se mezclaban en cualquier medición.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+
+### Added
+- `hooks/lib/pendings.py`: la causa `resolved-by-req` en `_OBSOLETE_CAUSES`; `PD archive <id> resolved-by-req "<REQ>"`.
+- `workflow/logbook.md` § "Ciclo de vida", fila «Cierre del REQ»: al cerrar el REQ, Claude le propone al dev los pendientes que el REQ resolvió —de los que su Change MD cita en `### Entra`— y que no están ligados al work, y con su OK los archiva con `resolved-by-req`, citando el REQ.
+- `tooling/pendings.md` § "Traducción de enums (DB inglés → presentación español)": la traducción de la causa nueva y cuándo va cada causa.
+
+### Changed
+- `process/delivery.md` § "Cierre del requerimiento", paso 1: remite a la regla nueva de la fila «Cierre del REQ».
+- `hooks/lib/pendings.py`, `on_work_archived`: el cierre de un work de modo `req` con `req_slug` deja sus pendientes con `resolved-by-req` y la nota `[auto] work N (REQ <req_slug>) archivado -> obsoleto (resolved-by-req)`; uno de modo `exploratory` (sin REQ), o de modo `req` sin `req_slug`, sigue con `resolved-otherwise`. Hoy ningún código escribe `work_ref`, así que este cambio queda latente.
+- `hooks/lib/pendings.py`, `PD archive`: una causa inválida responde JSON `{"ok": false, "error", "validas"}` y un id inválido `{"ok": false, "error"}`, en stdout y sin abrir la base; antes la excepción salía por stderr con stdout vacío y código 0. El texto de uso se arma con las causas válidas.
+- `skills/pendings-review/SKILL.md` y `agents/pendings-recommender.md`: traducen y proponen la causa nueva cuando lo resolvió un REQ que lo tenía en su alcance (`### Entra` de su Change MD); el skill da el archivado por hecho solo si la salida dice `archive OK`.
+
+### Notas
+- Fuerza normativa: la regla de la fila «Cierre del REQ» de `workflow/logbook.md` es nueva (agrega una obligación al cierre).
+- El histórico no se reclasifica: los `resolved-otherwise` que ya existen vienen de archivados manuales sin marca que distinga las dos clases.
+- Sin paso de base: la columna no tiene `CHECK`. El comentario de `hooks/logbook-schema.sql` sigue nombrando dos causas porque el esquema inicial no se edita; la fuente de las causas válidas es `_OBSOLETE_CAUSES` en `hooks/lib/pendings.py`.
+- Al reanudar una sesión pausada, el pendiente se sigue archivando como `resolved-otherwise` (`workflow/pendings.md`): reanudar no es que un REQ lo resolviera.
+
 ## [8.20.0] - 2026-12-21
 
 > **Minor**: los gates de subagente de Fase 4 y Fase 7 tienen un corte por convergencia. Cuando una pasada sobre el diff entero del entregable no trae hallazgos de fondo sobre el entregable, el rol principal no lanza otra por su cuenta: si nada queda abierto, el gate cierra; si queda algo, le presenta al dev la convergencia por pasada y le ofrece cerrar con los residuos anotados o seguir. Origen: un gate de cierre que corrió 19 pasadas, las últimas sin hallazgos de fondo sobre el entregable, porque la condición de paso re-revisaba cada corrección hasta llegar a cero. También entran dos precisiones: el manifiesto del plugin en las listas de gobernanza y el frontmatter de las plantillas de memoria.

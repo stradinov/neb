@@ -4,7 +4,7 @@ test_pendings.py — Sub-entrega A (REQ neb-pendings-sqlite).
 
 Cubre el CRUD + ciclo de vida de pendings.py contra DBs TEMPORALES (tempfile):
   create / add_note / archive / revive (máquina de estados reversible e idempotente)
-  enums en INGLES ('open'/'obsolete', 'no-longer-applies'/'resolved-otherwise')
+  enums en INGLES ('open'/'obsolete', 'no-longer-applies'/'resolved-otherwise'/'resolved-by-req')
   validación de entradas inválidas (type, obsolete_cause)
   resolve_session_context para pending type='session'
   on_work_archived (auto-obsolescencia reversible vía SAVEPOINT)
@@ -98,6 +98,39 @@ class TestPendingsCrud(unittest.TestCase):
             pendings.archive(con, pid, "resuelto-de-otra-forma")  # español/invalido
         con.close()
 
+    def test_archive_resolved_by_req_y_revive(self):
+        con = _fresh_con()
+        pid = pendings.create(con, "task", "lo resolvio su REQ")
+        self.assertEqual(pendings.archive(con, pid, "resolved-by-req"), 1)
+        self.assertEqual(con.execute("SELECT status, obsolete_cause FROM pending WHERE id=?", (pid,)).fetchone(),
+                         ("obsolete", "resolved-by-req"))
+        self.assertEqual(pendings.revive(con, pid), 1)          # guarda: revive limpia la causa nueva
+        self.assertEqual(con.execute("SELECT status, obsolete_cause FROM pending WHERE id=?", (pid,)).fetchone(),
+                         ("open", None))
+        for causa in ("no-longer-applies", "resolved-otherwise"):   # guarda: las causas previas siguen
+            otro = pendings.create(con, "task", causa)
+            self.assertEqual(pendings.archive(con, otro, causa), 1)
+        con.close()
+
+    def test_on_work_archived_sin_req_sigue_resolved_otherwise(self):
+        # work exploratory (sin REQ) o req sin req_slug: la causa no afirma que un REQ lo resolvió. Un work_ref sin fila de work no
+        # puede existir (FK con ON DELETE SET NULL).
+        con = _fresh_con()
+        wid = con.execute("INSERT INTO work (mode, created_at, updated_at) VALUES ('exploratory',?,?)",
+                          (_db_shared.now_iso(), _db_shared.now_iso())).lastrowid
+        sin_slug = con.execute("INSERT INTO work (mode, created_at, updated_at) VALUES ('req',?,?)",
+                               (_db_shared.now_iso(), _db_shared.now_iso())).lastrowid
+        for w in (wid, sin_slug):   # exploratory, y req sin req_slug (la nota no podría citar el REQ)
+            pid = pendings.create(con, "task", "ligado", work_ref=w)
+            con.commit()
+            pendings.on_work_archived(con, w)
+            con.commit()
+            self.assertEqual(con.execute("SELECT status, obsolete_cause FROM pending WHERE id=?", (pid,)).fetchone(),
+                             ("obsolete", "resolved-otherwise"))
+            self.assertEqual(con.execute("SELECT note FROM pending_note WHERE pending_id=?", (pid,)).fetchall(),
+                             [(f"[auto] work {w} archivado -> obsoleto (resolved-otherwise)",)])
+        con.close()
+
     def test_archive_nonexistent_is_noop(self):
         con = _fresh_con()
         self.assertEqual(pendings.archive(con, 999, "resolved-otherwise"), 0)
@@ -105,7 +138,7 @@ class TestPendingsCrud(unittest.TestCase):
 
     def test_on_work_archived_only_affects_open_linked(self):
         con = _fresh_con()
-        wid = con.execute("INSERT INTO work (mode, created_at, updated_at) VALUES ('req',?,?)",
+        wid = con.execute("INSERT INTO work (mode, req_slug, created_at, updated_at) VALUES ('req','cerrar-algo',?,?)",
                           (_db_shared.now_iso(), _db_shared.now_iso())).lastrowid
         linked_open = pendings.create(con, "task", "ligado abierto", work_ref=wid)
         linked_obs  = pendings.create(con, "task", "ligado ya obsoleto", work_ref=wid)
@@ -115,7 +148,9 @@ class TestPendingsCrud(unittest.TestCase):
         pendings.on_work_archived(con, wid)
         con.commit()
         self.assertEqual(con.execute("SELECT status, obsolete_cause FROM pending WHERE id=?", (linked_open,)).fetchone(),
-                         ("obsolete", "resolved-otherwise"))
+                         ("obsolete", "resolved-by-req"))
+        self.assertEqual(con.execute("SELECT note FROM pending_note WHERE pending_id=?", (linked_open,)).fetchall(),
+                         [(f"[auto] work {wid} (REQ cerrar-algo) archivado -> obsoleto (resolved-by-req)",)])
         # el que ya estaba obsoleto conserva su causa original (no-op del SAVEPOINT)
         self.assertEqual(con.execute("SELECT obsolete_cause FROM pending WHERE id=?", (linked_obs,)).fetchone()[0],
                          "no-longer-applies")
@@ -218,6 +253,52 @@ class TestPendingsCrud(unittest.TestCase):
         self.assertEqual(c2.execute("SELECT context_origin FROM pending WHERE id=?", (pid,)).fetchone()[0],
                          "via wrapper")
         c2.close()
+
+
+class TestCliArchive(unittest.TestCase):
+    """`PD archive` por el CLI, con HOME temporal y la base en <home>/.neb."""
+
+    def setUp(self):
+        self.home = _entorno.home_temporal(self, neb=True)
+        with _entorno.home_en_proceso(self.home):
+            con = pendings._db_for_cli()
+            self.pid = pendings.create(con, "task", "para archivar")
+            con.commit(); con.close()
+
+    def _cli(self, *argv):
+        out = io.StringIO()
+        with _entorno.home_en_proceso(self.home), mock.patch.object(sys, "stdout", out):
+            pendings.cli_main(list(argv))
+        return out.getvalue()
+
+    def _estado(self):
+        with _entorno.home_en_proceso(self.home):
+            con = pendings._db_for_cli()
+            try:
+                return con.execute("SELECT status, obsolete_cause FROM pending WHERE id=?", (self.pid,)).fetchone()
+            finally:
+                con.close()
+
+    def test_archive_resolved_by_req(self):
+        self.assertEqual(self._cli("archive", str(self.pid), "resolved-by-req", "REQ x").strip(),
+                         f"archive OK (pending {self.pid}).")
+        self.assertEqual(self._estado(), ("obsolete", "resolved-by-req"))
+
+    def test_causa_invalida_responde_json_y_no_archiva(self):
+        r = json.loads(self._cli("archive", str(self.pid), "resuelto"))
+        self.assertIs(r["ok"], False)
+        self.assertIn("resuelto", r["error"])
+        self.assertEqual(self._estado(), ("open", None))
+
+    def test_id_invalido_responde_json(self):
+        r = json.loads(self._cli("archive", "PD-1", "resolved-by-req"))
+        self.assertIs(r["ok"], False)
+        self.assertIn("PD-1", r["error"])
+        self.assertEqual(self._estado(), ("open", None))
+
+    def test_uso_lista_las_tres_causas(self):
+        self.assertEqual(self._cli("archive").strip(),
+                         "uso: archive <id> <no-longer-applies|resolved-otherwise|resolved-by-req> [nota...]")
 
 
 class TestResolvePendingRef(unittest.TestCase):
