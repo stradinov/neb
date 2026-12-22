@@ -13,7 +13,7 @@ Cubre, con el árbol real y homes temporales:
   • aplicar quita solo esa llave: el resto queda igual, byte a byte, en un archivo con la forma de json.dumps
     (con BOM, CRLF y tabulador); no deja respaldo ni temporal; el `detalle` no trae valores del settings;
   • si la llave ya no está con ese valor entre la detección y la escritura, el archivo no se reescribe;
-  • falla sembrada al reemplazar, y settings.json de solo lectura (Windows): el archivo queda intacto, sin
+  • error inyectado al reemplazar, y settings.json de solo lectura (Windows): el archivo queda intacto, sin
     temporal, y el paso sigue pendiente;
   • rutas del dev (hooks/README.md § "Rutas del dev: identidad y escritura"): cada variante de alias_variants
     sobre el dir de configuración, y un settings.json que es un enlace a otro archivo (se escribe en el destino
@@ -258,7 +258,7 @@ class TestAplicar(Base):
         self.assertEqual(self.raw(), b"{no es json")
         self.assertEqual(self.sobrantes(), [])
 
-    def test_falla_sembrada_al_reemplazar_deja_el_original(self):
+    def test_error_inyectado_al_reemplazar_deja_el_original(self):
         self.put(_canon(BASE))
         with mock.patch("os.replace", side_effect=PermissionError(13, "denegado")):
             r = self.run_step()

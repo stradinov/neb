@@ -382,19 +382,19 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
     stderr y, en la parte 1 (o sin `--part`) fuera de una subsesión interna, el aviso en stdout; `--check-size`
     (gate 6 del pre-push) conserva su salida de error."""
 
-    AVISO = "**Aviso de Neb (entorno):** el arranque de Neb falló en esta sesión (RuntimeError: falla sembrada)"
+    AVISO = "**Aviso de Neb (entorno):** el arranque de Neb falló en esta sesión (RuntimeError: error inyectado)"
 
     def _entrada(self):
         return getattr(nb, "run", nb.main)      # antes de 8.11.0 el __main__ llamaba a main
 
     def test_critico_excepcion_en_modo_hook_sale_con_0(self):
-        # La falla sembrada dentro de main (split_parts): con salida 0, el aviso le llega a Claude y el stderr no
+        # El error inyectado dentro de main (split_parts): con salida 0, el aviso le llega a Claude y el stderr no
         # (supuesto R37).
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.object(nb, "is_internal_subsession", return_value=False), \
                 mock.patch.object(nb, "_project_opts_out", return_value=False), \
                 mock.patch.object(nb, "_blocks", return_value=[(None, None, "arranque\n")]), \
-                mock.patch.object(nb, "split_parts", side_effect=RuntimeError("falla sembrada")), \
+                mock.patch.object(nb, "split_parts", side_effect=RuntimeError("error inyectado")), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
                 rc = self._entrada()(["--part", "1"])
@@ -406,7 +406,7 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
         lineas = err.getvalue().splitlines()
         self.assertEqual(len(lineas), 1, err.getvalue())
         self.assertIn("RuntimeError", lineas[0])
-        self.assertIn("falla sembrada", lineas[0])
+        self.assertIn("error inyectado", lineas[0])
 
     def test_critico_el_aviso_va_solo_en_la_parte_1_y_fuera_de_la_subsesion(self):
         # Las 12 entradas de SessionStart corren el guion: el aviso va una sola vez (parte 1, o sin --part), y nunca en
@@ -416,7 +416,7 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
         for argv, subsesion, con_aviso in casos:
             with self.subTest(argv=argv, subsesion=subsesion):
                 out, err = io.StringIO(), io.StringIO()
-                with mock.patch.object(nb, "main", side_effect=RuntimeError("falla sembrada")), \
+                with mock.patch.object(nb, "main", side_effect=RuntimeError("error inyectado")), \
                         mock.patch.object(nb, "is_internal_subsession", return_value=subsesion), \
                         contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                     try:
@@ -451,13 +451,13 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
         # El ensamblador de la copia lanza al ensamblar.
         def lanza(ruta):
             with open(ruta, "a", encoding="utf-8") as f:
-                f.write("\n\ndef assemble(*a, **k):\n    raise RuntimeError('falla sembrada')\n")
+                f.write("\n\ndef assemble(*a, **k):\n    raise RuntimeError('error inyectado')\n")
         rc, out, err = self._corre_copia(lanza)
         self.assertEqual(rc, 0, err)
         self.assertIn(self.AVISO, out)
         self.assertNotIn("\r", out)
         self.assertEqual(len(err.splitlines()), 1, err)
-        self.assertIn("RuntimeError: falla sembrada", err)
+        self.assertIn("RuntimeError: error inyectado", err)
 
     def test_critico_sin_ensamblador_el_guion_avisa(self):
         # La copia no trae assemble-startup.py: `_load_assembler` falla en main y la falla sube a `run`, que sale con
@@ -501,7 +501,7 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
 
     def test_check_size_conserva_la_salida_de_error(self):
         # Guarda de regresión: hoy pasa; cae si `run` también se tragara la falla del gate 6.
-        with mock.patch.object(nb, "_check_size", side_effect=RuntimeError("falla sembrada")), \
+        with mock.patch.object(nb, "_check_size", side_effect=RuntimeError("error inyectado")), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             try:
                 rc = self._entrada()(["--check-size", "--root", "x"])

@@ -201,14 +201,14 @@ class TestPendingsCrud(unittest.TestCase):
         con.commit()
         self.assertEqual([self._suggestions(con, p) for p in pids[:2]], [0, 0])
         self.assertGreater(self._suggestions(con, pids[2]), 0)              # no ligado: intacto
-        # falla sembrada: un error dentro del SAVEPOINT revierte también el borrado de sugerencias
+        # error inyectado: un error dentro del SAVEPOINT revierte también el borrado de sugerencias
         pendings.revive(con, pids[1]); pendings.classify(con, pids[1], manage_tx=False); con.commit()
         before = self._suggestions(con, pids[1])
         real_drop = pendings._drop_suggestions
 
         def drop_then_fail(c, pid):
             real_drop(c, pid)
-            raise sqlite3.OperationalError("falla sembrada")
+            raise sqlite3.OperationalError("error inyectado")
         with mock.patch.object(pendings, "_drop_suggestions", drop_then_fail):
             with self.assertRaises(sqlite3.OperationalError):
                 pendings.on_work_archived(con, wid)

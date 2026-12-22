@@ -481,7 +481,7 @@ class TestEntrada(Base):
 
     def test_critico_si_el_worker_no_se_puede_lanzar_el_aviso_sale_igual(self):
         def revienta(_home, _env):
-            raise OSError("sembrada")
+            raise OSError("error inyectado")
         texto = ws_mod.al_iniciar(self.home, self.env, spawn=revienta)
         self.assertIn("Desde Neb 8.18.0", texto)
         self.assertEqual(ws_mod.al_iniciar(self.home, self.env, spawn=revienta), "")
@@ -685,7 +685,7 @@ class TestCandadoYEstado(Base):
         self.publicar({"f.md": "dos\n"})
         antes = self.head()
         calls = self.espia_git()
-        with mock.patch.object(ws_mod, "save_state", side_effect=OSError("sembrada")):
+        with mock.patch.object(ws_mod, "save_state", side_effect=OSError("error inyectado")):
             self.assertIsNone(self.worker())
         self.assertEqual(calls, [])                                # ni clasifica: no llegó a tocar el clon
         self.assertEqual(self.head(), antes)
@@ -697,7 +697,7 @@ class TestCandadoYEstado(Base):
         def retenido(*args, **kwargs):
             llamadas.append(1)
             if len(llamadas) in (2, 3):                            # las dos primeras escrituras tras mover el clon
-                raise PermissionError(13, "sembrada")
+                raise PermissionError(13, "error inyectado")
             return real(*args, **kwargs)
         with mock.patch.object(ws_mod, "save_state", retenido):
             self.assertEqual(self.worker(), "avanzo")
@@ -708,7 +708,7 @@ class TestCandadoYEstado(Base):
             llamadas.clear()
             with mock.patch.object(ws_mod, "save_state",
                                    lambda *a, **k: real(*a, **k) if not llamadas.append(1) and len(llamadas) == 1
-                                   else (_ for _ in ()).throw(PermissionError(13, "sembrada"))):
+                                   else (_ for _ in ()).throw(PermissionError(13, "error inyectado"))):
                 self.assertIsNone(self.worker())
             self.assertEqual(len(llamadas), 1 + ws_mod.SAVE_TRIES)
             fd = ws_mod.take_lock(self.home, self.env)
@@ -717,7 +717,7 @@ class TestCandadoYEstado(Base):
 
     def test_critico_una_excepcion_del_worker_no_deja_el_candado_tomado(self):
         def revienta(_ws, _env):
-            raise RuntimeError("sembrada")
+            raise RuntimeError("error inyectado")
         with self.assertRaises(RuntimeError):
             ws_mod.run_worker(self.home, self.env, grace=0, do_sync=revienta)
         fd = ws_mod.take_lock(self.home, self.env)
@@ -736,12 +736,12 @@ class TestCli(Base):
     def test_critico_la_entrada_sale_con_0_y_sin_traceback_ante_una_excepcion(self):
         cli = self._cli()
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch.object(ws_mod, "al_iniciar", side_effect=RuntimeError("sembrada")), \
+        with mock.patch.object(ws_mod, "al_iniciar", side_effect=RuntimeError("error inyectado")), \
                 mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
             self.assertEqual(cli.main(["al-iniciar"]), 0)
         self.assertEqual(out.getvalue(), "")
         self.assertNotIn("Traceback", err.getvalue())
-        with mock.patch.object(ws_mod, "run_worker", side_effect=RuntimeError("sembrada")):
+        with mock.patch.object(ws_mod, "run_worker", side_effect=RuntimeError("error inyectado")):
             self.assertEqual(cli.main(["worker", "--grace", "0"]), 0)
 
     def test_critico_la_entrada_real_emite_utf8_y_lanza_el_worker_desacoplado(self):

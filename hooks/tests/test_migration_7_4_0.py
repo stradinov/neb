@@ -10,7 +10,7 @@ Cubre, con el árbol real y homes temporales:
     el paso guiado cambia la cita en compas.md (respaldo con los bytes originales); el peso del objetivo vuelve a
     caer sobre el tema movido (parse_compas); la segunda corrida no lo marca; nada de esto pide al dev;
   • no se marca sin tema movido, sin compas.md o sin la cita; las demás líneas y los fines de línea se conservan;
-  • compas.md de solo lectura: se reescribe y conserva la protección; falla sembrada al reemplazar: el original
+  • compas.md de solo lectura: se reescribe y conserva la protección; error inyectado al reemplazar: el original
     queda intacto, con su protección y sin respaldo ni temporal.
 
 Disposición de 8.0.0: la base, compas.md y los respaldos en la carpeta de datos del home temporal (<home>/.neb,
@@ -230,7 +230,7 @@ class TestCompasTemaProyecto(Base):
         self.assertFalse(os.access(self.compas, os.W_OK))
         self.assertEqual([f for f in os.listdir(self.data) if ".tmp-" in f], [])
 
-    def test_falla_sembrada_al_reemplazar_deja_el_original(self):
+    def test_error_inyectado_al_reemplazar_deja_el_original(self):
         self.v2_db_con_choque()
         self.migrar_base()
         self.write_compas(COMPAS)

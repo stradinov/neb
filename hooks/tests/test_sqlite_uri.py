@@ -8,7 +8,7 @@
   • open_readonly en la variante `unc` de alias_variants: abre, lee y rechaza escrituras
   • open_readonly con prefijo `\\\\?\\` y `\\\\?\\UNC\\`; un nombre con espacio, `#`, `%` y `ñ` (y `?` donde cabe)
   • el respaldo declarado de una migración guiada (_guided._check_declared_backup) en una ruta UNC
-  • ningún `.py` de hooks/ (fuera de tests/), de bootstrap/ ni de migrations/ arma una URI de SQLite con `as_uri()`,
+  • ningún `.py` de hooks/ (fuera de tests/), de bootstrap/ ni de migrations/ llama a `as_uri()` (detector con `ast`),
     salvo las dos migraciones guiadas publicadas que 8.11.0 no cambia (7.3.0 y 7.4.0)
 
 La variante `_relax_axis_step` en UNC (mode=rw) vive en test_migrations_db.py (TestReparacionMinimaDelPaso3).
@@ -16,6 +16,7 @@ La variante `_relax_axis_step` en UNC (mode=rw) vive en test_migrations_db.py (T
 Framework: unittest (stdlib).
   py -m unittest discover -s hooks/tests -p test_sqlite_uri.py
 """
+import ast
 import glob
 import os
 import posixpath
@@ -181,31 +182,44 @@ class TestRespaldoDeclaradoEnRutaUnc(unittest.TestCase):
         self.assertIsNone(motivo)
 
 
-def _uris_con_as_uri(texto):
-    """Números de línea (desde 1) donde `as_uri()` arma una URI de SQLite: con `mode=` o `uri=True` en la misma línea o
-    en las dos siguientes."""
-    lineas = texto.splitlines()
-    return [i + 1 for i, linea in enumerate(lineas)
-            if "as_uri()" in linea and any(m in "\n".join(lineas[i:i + 3]) for m in ("mode=", "uri=True"))]
+def _uris_con_as_uri(texto, nombre="<texto>"):
+    """Números de línea (desde 1) de cada llamada `as_uri` (`Path(p).as_uri()`, `p.as_uri()`, `Path.as_uri(p)`), leídas
+    con `ast`: los docstrings y los comentarios no cuentan, y la conexión puede estar lejos o en otro archivo. Un texto
+    que no parsea levanta SyntaxError con `nombre`. Fuera de alcance: `getattr(p, "as_uri")()` y los alias."""
+    arbol = ast.parse(texto, filename=nombre)
+    return sorted(n.lineno for n in ast.walk(arbol)
+                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "as_uri")
 
 
 MUESTRA = '''con = sqlite3.connect(Path(p).as_uri() + "?mode=ro", uri=True)
 uri = Path(p).as_uri()
-con = sqlite3.connect(uri + "?mode=rw",
-                      uri=True)
-enlace = Path(p).as_uri()   # no es de SQLite
-
-
+x = 1
+y = 2
+z = 3
+con = sqlite3.connect(uri + "?mode=rw", uri=True)
+otra = Path.as_uri(p)
+u = p.as_uri()
+def f():
+    """Arma la URI con Path(p).as_uri() y uri=True."""
+    return 0  # Path(p).as_uri() en un comentario
 '''
 
 
 class TestSinAsUri(unittest.TestCase):
 
     def test_detector(self):
-        self.assertEqual(_uris_con_as_uri(MUESTRA), [1, 2])
+        # la conexión cuatro líneas abajo (2), Path.as_uri(p) (7) y p.as_uri() (8) también cuentan; el docstring y el
+        # comentario, no
+        self.assertEqual(_uris_con_as_uri(MUESTRA), [1, 2, 7, 8])
+
+    def test_detector_texto_que_no_parsea_nombra_el_archivo(self):
+        with self.assertRaises(SyntaxError) as cm:
+            _uris_con_as_uri("def (:", nombre="migrations/x.py")
+        self.assertEqual(cm.exception.filename, "migrations/x.py")
 
     # Las dos migraciones guiadas publicadas que abren la base con as_uri(): 8.11.0 no las cambia (su efecto en una ruta
-    # UNC lo declara el CHANGELOG). Una migración nueva con as_uri() cae aquí, y también si una de estas desaparece.
+    # UNC lo declara el CHANGELOG). Cualquier otra llamada as_uri() cae aquí, sea o no de SQLite (una ajena se agrega a
+    # esta lista), y también si una de estas desaparece.
     PERMITIDOS = {"migrations/7.3.0.py:257", "migrations/7.4.0.py:75"}
 
     def test_ningun_sitio_arma_la_uri_con_as_uri(self):
@@ -217,9 +231,9 @@ class TestSinAsUri(unittest.TestCase):
         archivos += migraciones
         hallazgos = []
         for path in archivos:
-            with open(path, encoding="utf-8") as f:
+            with open(path, encoding="utf-8-sig") as f:
                 rel = os.path.relpath(path, NEB_ROOT).replace(os.sep, "/")
-                hallazgos += ["%s:%d" % (rel, n) for n in _uris_con_as_uri(f.read())]
+                hallazgos += ["%s:%d" % (rel, n) for n in _uris_con_as_uri(f.read(), nombre=rel)]
         self.assertEqual(sorted(hallazgos), sorted(self.PERMITIDOS))
 
 

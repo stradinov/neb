@@ -9,7 +9,7 @@ Cubre, con el árbol real y homes temporales:
     originales; la segunda corrida no lo marca; sin compas, sin-cambio; un compas solo con `version: 2` se
     marca; los fines de línea CRLF y el BOM se conservan;
   • compas.md de solo lectura (desde 7.4.0 se migra y conserva la protección) y de más de 1 MB (se migra);
-    falla sembrada: error al reemplazarlo (también siendo de solo lectura) -> fallo con el original intacto, con
+    error inyectado: error al reemplazarlo (también siendo de solo lectura) -> fallo con el original intacto, con
     su protección y sin respaldo ni temporal sobrante;
   • vacuum-neb-db sobre una base con muchas páginas libres: freelist 0, integridad, la base vuelve a WAL, el
     respaldo es una copia válida (journal_mode=DELETE, íntegra, con los datos) y después ya no se marca; una base
@@ -19,7 +19,7 @@ Cubre, con el árbol real y homes temporales:
     compactación borra la copia anterior y deja solo la suya, sin tocar otros respaldos;
   • espacio en disco: sin espacio (shutil.disk_usage parcheado) queda pendiente con lo que hace falta, sin copia
     ni cambios; copia y VACUUM en el mismo volumen se suman; el temporal de SQLite en otro volumen se revisa;
-  • falla sembrada en el VACUUM (SQLITE_FULL) y en integrity_check: ninguna copia queda sin reportar, y el
+  • error inyectado en el VACUUM (SQLITE_FULL) y en integrity_check: ninguna copia queda sin reportar, y el
     detalle no pide un restore que no existe para ese respaldo;
   • los bonos del compas migrado, leídos con pendings.parse_compas de 7.3.0, son los de 7.2.x; con BOM y el
     frontmatter en la primera línea, detectar y aplicar ven lo mismo;
@@ -346,7 +346,7 @@ class TestCompasProyectos(Base):
         self.assertEqual([f for f in os.listdir(self.data) if ".tmp-" in f], [])
         self.assertFalse(_step("compas-proyectos").detectar(self.ctx()))
 
-    def test_falla_sembrada_solo_lectura_y_error_al_reemplazar_deja_el_original_protegido(self):
+    def test_error_inyectado_solo_lectura_y_error_al_reemplazar_deja_el_original_protegido(self):
         self.write_compas(COMPAS_V2)
         original = self.read_bytes(self.compas)
         os.chmod(self.compas, stat.S_IREAD)
@@ -371,7 +371,7 @@ class TestCompasProyectos(Base):
         self.assertTrue(new.endswith(relleno))
         self.assertFalse(_step("compas-proyectos").detectar(self.ctx()))
 
-    def test_falla_sembrada_error_al_reemplazar_deja_el_original(self):
+    def test_error_inyectado_error_al_reemplazar_deja_el_original(self):
         self.write_compas(COMPAS_V2)
         original = self.read_bytes(self.compas)
         with mock.patch("os.replace", side_effect=PermissionError(13, "valor-que-no-sale")):
@@ -668,7 +668,7 @@ class TestVacuum(Base):
 
         def condicion(ctx):
             calls["n"] += 1
-            return None if calls["n"] == 1 else "sembrada: el candado se perdió"
+            return None if calls["n"] == 1 else "error inyectado: el candado se perdió"
 
         s = _guided.GuidedStep(step.id, step.titulo, detectar=step.detectar, aplicar=step.aplicar,
                                respaldo=True, exclusivo=True, condicion=condicion)
@@ -713,7 +713,7 @@ class TestVacuum(Base):
         finally:
             con.close()
 
-    def test_falla_sembrada_respaldo_no_compacta(self):
+    def test_error_inyectado_respaldo_no_compacta(self):
         self.make_db()
         before = self.stats()
         real_connect = sqlite3.connect
@@ -731,7 +731,7 @@ class TestVacuum(Base):
         self.assertEqual(after["freelist_count"], before["freelist_count"])
         self.assertEqual(after["journal_mode"], "wal")
 
-    # -- falla sembrada en el VACUUM y en la integridad: la conexión de aplicar pasa por un proxy
+    # -- error inyectado en el VACUUM y en la integridad: la conexión de aplicar pasa por un proxy
 
     def run_with_proxy(self, fail_vacuum=False, corrupt=False):
         """Corre vacuum-neb-db con la conexión de aplicar (la de isolation_level=None del módulo) envuelta:
@@ -774,7 +774,7 @@ class TestVacuum(Base):
         self.assertTrue(state["vacuum"], "aplicar llegó al VACUUM")
         return r
 
-    def test_falla_sembrada_vacuum_no_deja_copia_huerfana(self):
+    def test_error_inyectado_vacuum_no_deja_copia_huerfana(self):
         """VACUUM lanza SQLITE_FULL con la base íntegra: fallo, la base quedó como estaba y la copia se borró."""
         self.make_db()
         before = self.stats()
@@ -790,7 +790,7 @@ class TestVacuum(Base):
         self.assertEqual(after["journal_mode"], "wal")
         self.assertTrue(_step("vacuum-neb-db").detectar(self.ctx()), "sigue pendiente")
 
-    def test_falla_sembrada_vacuum_con_base_no_integra_reporta_la_copia(self):
+    def test_error_inyectado_vacuum_con_base_no_integra_reporta_la_copia(self):
         self.make_db()
         r = self.run_with_proxy(fail_vacuum=True, corrupt=True)
         self.assertEqual(r["estado"], "fallo", r)
@@ -801,7 +801,7 @@ class TestVacuum(Base):
         self.assertIn("restore no lo acepta", r["detalle"])
         self.assertEqual(self.stats(backups[0])["integrity_check"], "ok")
 
-    def test_falla_sembrada_integridad_tras_el_vacuum(self):
+    def test_error_inyectado_integridad_tras_el_vacuum(self):
         """La base no pasa integrity_check tras el VACUUM: fallo con la copia reportada y sin pedir un restore
         que no existe para este respaldo."""
         self.make_db()
