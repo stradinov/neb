@@ -6,11 +6,11 @@ Hereda de [`profiles/self-applied/deployment.md`](../self-applied/deployment.md)
 
 ```bash
 git add profiles/<nombre>/
-git commit -m "profiles(<nombre>): <descripción>"
+git commit -m "profiles(<nombre>): <descripción>" --trailer "Req: <nombre>"
 git push
 ```
 
-Como commit de un REQ, lleva además el trailer `Req: <nombre>` con su comprobación ([`../../process/version-control.md`](../../process/version-control.md) § "Trailer `Req:` — del commit al REQ").
+Es un commit de un REQ: el trailer `Req: <nombre>` va con su comprobación, y sin él el pre-push del repo `neb` bloquea ([`../../process/version-control.md`](../../process/version-control.md) § "Trailer `Req:` — del commit al REQ").
 
 En los repos cliente que importan el profile via `@~/.claude/neb/profiles/<nombre>/index.md`: `git pull` en `neb` — el nuevo profile queda disponible en la próxima sesión de Claude.
 

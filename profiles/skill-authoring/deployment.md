@@ -51,11 +51,11 @@ Tras verificar smoke load + validation-prompts:
 
 ```bash
 git add skills/<nombre>/ profiles/ general/ methodology/ process/ tooling/ changelog.d/<version>.md CHANGELOG.md VERSION .claude-plugin/plugin.json
-git commit -m "skill-authoring: <descripción del cambio>"
+git commit -m "skill-authoring: <descripción del cambio>" --trailer "Req: <nombre>"
 git push
 ```
 
-Como commit de un REQ, lleva además el trailer `Req: <nombre>` con su comprobación ([`../../process/version-control.md`](../../process/version-control.md) § "Trailer `Req:` — del commit al REQ").
+Es un commit de un REQ: el trailer `Req: <nombre>` va con su comprobación, y sin él el pre-push del repo `neb` bloquea ([`../../process/version-control.md`](../../process/version-control.md) § "Trailer `Req:` — del commit al REQ").
 
 El Skill Maintainer (asignado en `personal/<usuario>.md`) es quien hace commit de las **baselines de contenido autogenerado** (`<!-- autogen-start/end -->`). De los demás cambios pueden hacer commit los Skill Authors autorizados.
 

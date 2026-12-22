@@ -14,7 +14,7 @@ Tipos: `feat` · `fix` · `refactor` · `chore` · `docs`
 
 - Un commit por conjunto lógico, no por archivo.
 - Si varios requerimientos deben subirse juntos, agrupar; el commit lleva un trailer `Req:` por cada uno.
-- Stagear archivos por nombre, no `git add -A` (evita filtrar `.env`, credenciales, binarios).
+- Stagear archivos por nombre, no `git add -A` (evita filtrar `.env`, credenciales, binarios). El hook opcional `guard-git-add` niega la llamada que agrega todo ([`../hooks/README.md`](../hooks/README.md) § "guard-git-add").
 
 ## Prohibiciones (no relajables)
 

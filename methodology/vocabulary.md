@@ -74,7 +74,7 @@ Identidad del trabajo en la bitácora: `project + req_slug` (ver [`../workflow/l
 |---|---|---|
 | `<nombre>` del Change MD | `<proyecto>/changes/<YYYY-MM-DD>-<nombre>.md` | siempre presente; forma `[a-z0-9-]+`, único en el `changes/` del proyecto |
 | Archivo del plan aprobado | `<proyecto>/changes/plans/<YYYY-MM-DD>-<nombre>.md` | existe en media/alta |
-| Trailer del commit | `Req: <nombre>` o `Confirmacion-autonoma: <nombre>` | liga cada commit con su REQ |
+| Trailer del commit | `Req: <nombre>` o `Confirmacion-autonoma: <nombre>` | liga cada commit con su REQ; el commit que no es de un REQ lleva `Memoria-equipo: <usuario>` o, donde el pre-push exige un trailer, `Sin-req: <motivo>` |
 | `req_slug` de la bitácora | campo `Nombre` del `active_*.md`, de donde lo toma la bitácora | junto con `project`, identifica el trabajo del REQ en la bitácora; lleva el mismo `<nombre>` |
 
 El `[slug]` de un pendiente es otra cosa: identifica al pendiente, no al REQ ([`../tooling/pendings.md`](../tooling/pendings.md) § "Cómo citar un pendiente").

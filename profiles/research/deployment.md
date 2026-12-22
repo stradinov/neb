@@ -22,7 +22,7 @@ Antes de commitear el documento de research, invocar `fact-check-reviewer`:
 
 ## Deploy
 
-Hereda de `profiles/self-applied/deployment.md`: deploy = `git commit` + `git push` al repo de `neb` (si scope = metodología) o al repo del proyecto (si scope = proyecto).
+Hereda de `profiles/self-applied/deployment.md`: deploy = `git commit` + `git push` al repo de `neb` (si scope = metodología) o al repo del proyecto (si scope = proyecto). En el repo `neb`, el commit de un research con REQ originador lleva `Req: <nombre>` y el de uno abierto manualmente, `Sin-req: <motivo>` ([`../../process/version-control.md`](../../process/version-control.md) § "Trailer `Req:` — del commit al REQ").
 
 El Change MD del REQ originador (si aplica) cita el research con el formato canónico de [conventions.md](conventions.md) § "Trazabilidad". Ambos van en el mismo commit cuando es posible.
 
