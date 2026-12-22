@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # managed-by: neb/hooks/pre-push-changelog
-# Hook pre-push del maintainer — único punto de enforcement BLOQUEANTE de neb.
+# Hook pre-push del maintainer — el punto de enforcement BLOQUEANTE de neb al publicar (en la sesión, el
+# único hook del plugin que niega una llamada es el opcional guard-git-add; hooks/README.md).
 # Valida lo que se publica, no la copia: por cada ref de la entrada estándar
 # (<local ref> <local sha> <remote ref> <remote sha>) extrae el árbol del commit que se
 # empuja a un directorio temporal y corre ahí los gates, con los scripts de ese árbol.
 # Lo que está sin commitear en la copia no cuenta. Vale igual desde un HEAD separado.
 # El hook mismo sí sale de la copia: la envoltura instalada ejecuta este archivo del clon principal.
-# Encadena 7 gates antes de publicar:
+# Encadena 9 gates antes de publicar:
 #   1. Integridad del kernel: assemble-startup.py --check (ningún import del arranque roto).
 #   2. Términos vetados (PII/marcas): extension point del overlay — corre
 #      $NEB_WORKSPACE/*/scripts/scan-forbidden-terms.sh si existe (el script privado
@@ -23,14 +24,23 @@
 #      de NUCLEUS_MAX_CHARS caracteres (no crece sin una decisión explícita).
 #   7. Forma única: check-style.py no encuentra formas vetadas de un término ni de una cita
 #      de sección en los .md. Si el árbol no trae el script (anterior a 6.35.0), no hay gate.
-# Los gates 1, 2, 5, 6 y 7 dependen solo del árbol: corren una vez por commit. El 3 y el 4
-# dependen de los archivos que cambia cada ref: corren por ref.
+#   8. Versión publicada, solo al publicar en refs/heads/main: VERSION es el fragmento más alto de
+#      changelog.d/; no es menor que la VERSION del remote sha; y cada fragmento que el push agrega
+#      supera a esa VERSION (process/version-control.md § "Resolución de colisión de versión").
+#      Con el remote sha desconocido corre solo la primera comprobación, y lo avisa.
+#   9. Trailer del commit: cada commit que el push publica y ningún remoto tiene (sin merges) trae,
+#      leído por git como trailer, Req, Confirmacion-autonoma, Memoria-equipo o Sin-req con valor
+#      (process/version-control.md § "Trailer `Req:` — del commit al REQ"). Un commit que ya está en
+#      otra rama del remoto no se vuelve a juzgar.
+# Los gates 1, 2, 5, 6 y 7 dependen solo del árbol: corren una vez por commit. El 3, el 4 y el 8
+# dependen de los archivos que cambia cada ref, y el 9 de sus commits: corren por ref. El 9 corre
+# también cuando la ref no cambia archivos.
 #
 # Rango de archivos de cada ref:
 #   - remote sha conocido localmente → git diff <remote sha> <commit> (lo que cambia en el remoto);
 #   - ref nueva o remote sha desconocido → archivos de los commits que ninguna ref remota tiene
 #     (--remotes=<remoto> si $1 es un remoto configurado; --remotes si $1 es una URL).
-# Borrados y refs que no cambian archivos no corren gates.
+# Un borrado no corre gates; una ref que no cambia archivos corre solo el gate 9.
 #
 # Instalación (maintainer, una sola vez): cp hooks/pre-push-wrapper .git/hooks/pre-push
 #   (la envoltura ejecuta este archivo del clon principal: no hay copia que actualizar).
@@ -101,7 +111,126 @@ pushed_files() {
   if ! is_zero "$rsha" && git cat-file -e "${rsha}^{commit}" 2>/dev/null; then
     git diff --name-only --no-renames "$rsha" "$commit"
   else
-    git log --format= --name-only --no-renames "$commit" --not "${EXCL[@]}" | sed '/^$/d' | sort -u
+    git -c log.showSignature=false log --format= --name-only --no-renames "$commit" --not "${EXCL[@]}" | sed '/^$/d' | sort -u
+  fi
+}
+
+# Commits que publica una ref y ningún remoto tiene (el de destino u otro), sin merges
+pushed_commits() {
+  local commit="$1" rsha="$2"
+  if ! is_zero "$rsha" && git cat-file -e "${rsha}^{commit}" 2>/dev/null; then
+    git rev-list --no-merges "$commit" --not "$rsha" --remotes
+  else
+    git rev-list --no-merges "$commit" --not --remotes
+  fi
+}
+
+# ── Gate 9: cada commit publicado trae un trailer que git lee ─────────────────
+# `git log` de un commit, sin la verificación de firma que log.showSignature antepone al formato pedido
+# (esa línea contaría como valor de un trailer).
+commit_log() { git -c log.showSignature=false log -1 "$@"; }
+TRAILER_FMT='%(trailers:key=Req,key=Confirmacion-autonoma,key=Memoria-equipo,key=Sin-req,valueonly)'
+TRAILER_KEYS_FMT='%(trailers:key=Req,key=Confirmacion-autonoma,key=Memoria-equipo,key=Sin-req,keyonly)'
+TRAILER_LINE='^(Req|Confirmacion-autonoma|Memoria-equipo|Sin-req):'
+trailer_gate() {
+  local commit="$1" rsha="$2" list sha val body n=0 lines=()
+  list="$(pushed_commits "$commit" "$rsha")" || fail "No se pudo calcular qué commits publica la ref (git rev-list falló)."
+  [ -z "$list" ] && return 0
+  while read -r sha; do
+    val="$(commit_log --format="$TRAILER_FMT" "$sha" | tr -d '[:space:]')" || fail "No se pudo leer el commit $sha."
+    case "$val" in
+      '%(trailers'*) fail "Este git no entiende el formato %(trailers:key=…,valueonly): el gate 9 no puede leer los trailers." \
+                          "Actualiza git a 2.32 o posterior (git --version)." ;;
+    esac
+    [ -n "$val" ] && continue
+    n=$((n + 1))
+    [ "$n" -gt 5 ] && continue
+    body="$(commit_log --format=%B "$sha")"
+    if [ -n "$(commit_log --format="$TRAILER_KEYS_FMT" "$sha" | tr -d '[:space:]')" ]; then
+      lines+=("$(commit_log --format='%h %s' "$sha")  — el trailer está, sin valor")
+    elif grep -qE "$TRAILER_LINE" <<<"$body"; then
+      lines+=("$(commit_log --format='%h %s' "$sha")  — la línea existe, pero git no la lee como trailer: va fuera del último párrafo o mezclada con prosa")
+    else
+      lines+=("$(commit_log --format='%h %s' "$sha")")
+    fi
+  done <<<"$list"
+  [ "$n" -eq 0 ] && return 0
+  [ "$n" -gt 5 ] && lines+=("… y $((n - 5)) más")
+  fail "$n commit(s) sin trailer legible (Req, Confirmacion-autonoma, Memoria-equipo o Sin-req)." \
+       "${lines[@]}" \
+       "" \
+       "El último commit:  git commit --amend --no-edit --trailer \"Req: <nombre>\"" \
+       "Uno anterior: git rebase con --exec, que reescribe el rango y solo sirve si los commits sin trailer" \
+       "  son del mismo REQ. La receta, que no toca los que ya traen trailer, está en" \
+       "  process/version-control.md § \"Gate pre-push\"." \
+       "<nombre> es el del registro del REQ: changes/<fecha>-<nombre>.md, sin la fecha ni la extensión." \
+       "Un commit que no es de un REQ lo declara: --trailer \"Sin-req: <motivo>\"" \
+       "Qué trailer lleva cada commit: process/version-control.md § \"Trailer \`Req:\` — del commit al REQ\""
+}
+
+# ── Gate 8: versión publicada (solo refs/heads/main) ──────────────────────────
+# Solo los fragmentos del primer nivel de changelog.d/ (una subcarpeta no cuenta)
+SEMVER_SED='s|^\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\.md$|\1|p'
+version_gate() {
+  local commit="$1" rsha="$2" local_ver remote_ver="" frags added="" out
+  if [ ! -f "$NEB_ROOT/VERSION" ]; then
+    echo >&2 "[pre-push] aviso: $CUR: sin VERSION en el árbol que se publica — gate 8 omitido."
+    return 0
+  fi
+  local_ver="$(tr -d '[:space:]' < "$NEB_ROOT/VERSION")"
+  frags="$(ls "$NEB_ROOT/changelog.d" 2>/dev/null | sed -n "$SEMVER_SED" | tr '\n' ' ' || true)"
+  if [ -z "${frags// /}" ]; then
+    echo >&2 "[pre-push] aviso: $CUR: changelog.d/ no trae fragmentos X.Y.Z — el gate 8 no compara VERSION con changelog.d/."
+  fi
+  if ! is_zero "$rsha" && git cat-file -e "${rsha}^{commit}" 2>/dev/null; then
+    remote_ver="$(git show "${rsha}:${PREFIX}VERSION" 2>/dev/null | tr -d '[:space:]' || true)"
+    if [ -z "$remote_ver" ]; then
+      echo >&2 "[pre-push] aviso: $CUR: sin VERSION en lo publicado — el gate 8 solo compara VERSION con changelog.d/."
+    elif ! [[ "$remote_ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      echo >&2 "[pre-push] aviso: $CUR: la VERSION publicada ($remote_ver) no es X.Y.Z — el gate 8 solo compara VERSION con changelog.d/."
+    fi
+    added="$(git diff --name-only --no-renames --diff-filter=A "$rsha" "$commit" -- "${PREFIX}changelog.d/" \
+             | sed "s|^${PREFIX}changelog.d/||" | sed -n "$SEMVER_SED" | tr '\n' ' ')" || fail "No se pudo calcular qué fragmentos agrega el push (git diff falló)."
+  else
+    echo >&2 "[pre-push] aviso: $CUR: remote sha desconocido — el gate 8 solo compara VERSION con changelog.d/."
+  fi
+  if [ ! -f "$WORK/version_gate.py" ]; then
+    cat >"$WORK/version_gate.py" <<'PYEOF'
+import re, sys
+
+def ver(s):
+    m = re.match(r"^(\d+)\.(\d+)\.(\d+)$", s)
+    return tuple(int(x) for x in m.groups()) if m else None
+
+local, remote, frags, added = sys.argv[1:5]
+L = ver(local)
+if L is None:
+    print("VERSION no es X.Y.Z: '%s'" % local)
+    sys.exit(1)
+errs = []
+fs = [ver(f) for f in frags.split()]
+if fs and max(fs) != L:
+    errs.append("VERSION (%s) no es el fragmento más alto de changelog.d/ (%s)." % (local, ".".join(str(x) for x in max(fs))))
+R = ver(remote) if remote else None
+if R is not None:
+    if L < R:
+        errs.append("VERSION (%s) es menor que la publicada (%s)." % (local, remote))
+    for a in added.split():
+        if ver(a) <= R:
+            errs.append("El fragmento nuevo changelog.d/%s.md no supera la versión publicada (%s)." % (a, remote))
+print("\n".join(errs))
+sys.exit(1 if errs else 0)
+PYEOF
+  fi
+  if ! out="$(PYTHONIOENCODING=utf-8 "$PY" "$WORK/version_gate.py" "$local_ver" "$remote_ver" "$frags" "$added" 2>&1)"; then
+    fail "La versión que se publica choca con la publicada o con changelog.d/." \
+         "$out" \
+         "Si la rama quedó atrás de lo publicado y no trae fragmento propio: actualiza la rama con la principal." \
+         "Si el fragmento propio es el más alto y solo VERSION quedó atrás: sube VERSION y plugin.json a ese número." \
+         "Si VERSION no tiene su fragmento en changelog.d/: créalo y regenera el CHANGELOG." \
+         "Si el número choca con lo publicado, lo publicado lo conserva: renumera al siguiente valor disponible" \
+         "(fragmento, VERSION, plugin.json y lo que nombre el número) y regenera el CHANGELOG." \
+         "Regla: process/version-control.md § \"Resolución de colisión de versión\""
   fi
 }
 
@@ -190,6 +319,8 @@ for REF in "${REFS[@]}"; do
   fi
   CUR="$RREF @ $(git rev-parse --short "$COMMIT")"
 
+  trailer_gate "$COMMIT" "$RSHA"
+
   PUSHED="$(pushed_files "$COMMIT" "$RSHA")" || fail "No se pudo calcular qué archivos publica la ref (git diff/log falló)."
   [ -z "$PUSHED" ] && continue
 
@@ -221,8 +352,13 @@ for REF in "${REFS[@]}"; do
       fail "CHANGELOG.md desactualizado respecto a changelog.d/ en el commit publicado." \
            "Lo regenerado sin commitear no cuenta. Regenera y commitea antes del push:" \
            "  py bootstrap/assemble-changelog.py && git add CHANGELOG.md && git commit -m 'docs: regenerar CHANGELOG' --trailer 'Req: <nombre>'" \
-           "  (sin trailer si el push no es de un REQ; receta en process/version-control.md)"
+           "  (si el push no es de un REQ: --trailer 'Sin-req: <motivo>'; receta en process/version-control.md)"
     fi
+  fi
+
+  # ── Gate 8: versión publicada ──────────────────────────────────────────────
+  if [ "$RREF" = "refs/heads/main" ]; then
+    version_gate "$COMMIT" "$RSHA"
   fi
 done
 
