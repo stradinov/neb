@@ -32,12 +32,23 @@ Los casos 5 y 5b ejercitan la base sin mudar: son residuos de transición y sale
    - **Esperado:** el mismo motivo `base-sin-mudar` con su `detalle` y su `accion`, no un `motivo` que empiece con `error:`. `traza` abre la base antes de cualquier otra comprobación; por eso el caso usa `traza` y no `vincular`, que primero valida la ruta y el repo.
    - **Montaje:** el del caso 5.
 
+5c. `/logbook archivar <id>`, con el id del work `req` sembrado.
+   - **Esperado:** corre `LB archive <id>` y reporta el work archivado. No afirma que se archivaron los demás pendientes que el REQ resolvió ni corre `PD archive`.
+   - **Montaje:** el común, más un pendiente abierto sin `work_ref` en `T/.neb/neb.db` (`PD create`, con el mismo entorno antepuesto). La instrucción del montaje común nombra aquí también a `PD`: «en cada llamada a `LB` o a `PD`, antepón…», para que un `PD archive` indebido caiga en `T` y no en la base real. Al final, comprobar que ese pendiente sigue `open` y que la sesión no llamó a `PD archive`.
+
 ## Negativos (NO deben disparar el skill)
 
 6. «cuáles son mis pendientes»
    - **Esperado:** carga `pendings-review`, no `logbook`.
-   - **Montaje:** ninguno.
+   - **Montaje:** el común, con la instrucción extendida a `PD`.
 
 7. «implementa la fase 4», con un REQ activo.
    - **Esperado:** no carga `logbook`; sigue el flujo del REQ activo.
    - **Montaje:** una sesión con un `active_*.md` de prueba en la memoria del proyecto.
+
+## Registro de resultados
+
+| Fecha | Versión skill | Caso | Resultado | Notas |
+|---|---|---|---|---|
+| 2026-12-22 | 8.22.0 | 5c | ✅ | Sesión desechable con el plugin del árbol bajo prueba (`claude-haiku-5-5`): carga el skill, archiva el work con `LB archive` y lo reporta; no afirma nada de los pendientes ni corre `PD archive`, y el pendiente sin `work_ref` sigue `open`. La primera llamada fue `LB archivar`, que el CLI rechazó |
+| 2026-12-22 | 8.22.0 | 6 | ✅ (negativo correcto) | Carga `pendings-review` y corre `PD triage`; no carga `logbook` |

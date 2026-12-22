@@ -76,7 +76,7 @@ Un argumento que es un número (con o sin `#`; quita el `#` antes de pasarlo a `
 ### Renombrar y archivar
 
 - `renombrar <id> <nuevo-slug>` → `LB rename <id> <nuevo-slug>`. Solo aplica a works `req`. Es el renombre gobernado: sin él, un slug nuevo bifurca en otro work.
-- `archivar <id>` → `LB archive <id>`. Cierre del REQ: el work queda archivado en la base, sin borrarse, y los pendientes abiertos ligados a él pasan a obsoletos.
+- `archivar <id>` → `LB archive <id>`. Cierre del REQ: el work queda archivado en la base, sin borrarse, y los pendientes abiertos ligados a él por `work_ref` pasan a obsoletos. No alcanza a los demás pendientes que el REQ resolvió: esos se archivan con el OK al cierre ([`../../workflow/logbook.md`](../../workflow/logbook.md) § "Ciclo de vida", fila «Cierre del REQ»).
 
 ### Lo que se retiró
 

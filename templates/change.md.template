@@ -29,7 +29,7 @@
 <!-- Complejidad baja: checklist aquí (flujos a validar, datos de entrada, criterios de éxito, orden); no hay plan aprobado.
      Complejidad media/alta: la definición de cada flujo vive en `## Plan de pruebas` del plan aprobado
      (ver `**Plan aprobado:**` en Trazabilidad); aquí queda solo `### Resultado`, sin el checklist.
-     En profile `self-applied` (cambios a la metodología): walkthroughs mentales en el plan de pruebas (aquí en baja; en el plan aprobado en media/alta) + revisión de roles + coherencia; cierre inmediato (la fricción en uso es señal de Fase 9). -->
+     En profile `self-applied` (cambios a la metodología): walkthroughs mentales en el plan de pruebas (aquí en baja; en el plan aprobado en media/alta) + revisión de roles + coherencia; cierre sin validación diferida (la fricción en uso es señal de Fase 9). -->
 
 - [ ] ...
 - [ ] ...

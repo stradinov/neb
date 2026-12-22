@@ -7,8 +7,8 @@ fuente única de los skills de Claude Code disponibles. Cualquier REQ que cree, 
 | Skill | Versión | Profile(s) aplicable(s) | Último review | Última validación en uso | Estado |
 |---|---|---|---|---|---|
 | [wakeup](wakeup/SKILL.md) | 1.2.0 (2026-12-07) | `self-applied` | 2026-12-07 | — | Experimental |
-| [pendings-review](pendings-review/SKILL.md) | 7.3.0 (2026-11-24) | `self-applied` | 2026-11-24 | — | Experimental |
-| [logbook](logbook/SKILL.md) | 7.0.0 (2026-11-19) | `self-applied` | 2026-11-19 | — | Experimental |
+| [pendings-review](pendings-review/SKILL.md) | 8.22.0 (2026-12-22) | `self-applied` | 2026-12-22 | — | Experimental |
+| [logbook](logbook/SKILL.md) | 8.22.0 (2026-12-22) | `self-applied` | 2026-12-22 | — | Experimental |
 
 ## Candidatos (stubs en profiles, sin skill activo)
 

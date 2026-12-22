@@ -63,10 +63,10 @@ El momento del cierre depende de la entrega final del profile (`profiles/<profil
 
 El gate de § "Pre-ejecución de Fase 7 (gate de subagente)" queda cerrado antes de la pregunta del paso 4.
 
-1. Verificar pendientes — sección "Pendiente de entrega" del `active_*.md` del REQ + tareas abiertas. Antes de marcar `Cerrado`, Claude propone archivar los pendientes de `neb.db` que el REQ resolvió, según [`../workflow/logbook.md`](../workflow/logbook.md) § "Ciclo de vida", fila «Cierre del REQ».
-2. Si hay pendientes → notificar y preguntar si resolverlos antes de cerrar.
+1. Verificar pendientes — sección "Pendiente de entrega" del `active_*.md` del REQ + tareas abiertas. Claude reúne los pendientes de `neb.db` que el REQ resolvió, de los que su registro cita en `### Entra`, y los nombra en la pregunta del paso 4.
+2. Si queda algo por entregar o una tarea abierta → notificar y preguntar si resolverlo antes de cerrar.
 3. Presentar el **Reporte de cierre** — llenar el bloque de "Uso de API" con `/neb-usage --write <change MD>` ([`../workflow/metrics.md`](../workflow/metrics.md) § "Tokens, costo y breakdown por modelo"), leer la sección `## Reporte de cierre` del draft del Change MD y mostrarla al dev inline. Si el bloque no se pudo llenar, indicarlo. Si el cierre llega después (evidencia diferida, paso 4), Claude vuelve a correr `/neb-usage --write` al cerrar.
-4. Si no hay pendientes (o el dev decide no continuar) → preguntar:
+4. Si no queda nada por entregar ni tarea abierta (o el dev decide no continuar) → preguntar:
    > "¿El requerimiento se da por terminado? Evidencia: <flujo del plan de pruebas → dato medido>. Al confirmarlo, Claude pasa a Documentación (Fase 8)."
    - La línea «Evidencia» lleva lo que Claude midió de los flujos del plan de pruebas; en profiles de proceso, el resultado del mecanismo verificable de su profile; en ciclo de revisión con el cliente, la aprobación del receptor; en validación implícita, el cambio que el dev revisa en contexto ([`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Tipos de validación").
    - Si falta medir un flujo, Claude no pregunta por el cierre: dice cuál falta y lo mide, o pide al dev que lo pruebe.
@@ -77,6 +77,10 @@ El gate de § "Pre-ejecución de Fase 7 (gate de subagente)" queda cerrado antes
      - Si la evidencia muestra una falla, rige [`../general/incidents.md`](../general/incidents.md): el REQ vuelve a `En progreso` (§ "Transiciones especiales de estado") y el OK caduca. Una corrección que no es menor (§ "Pre-ejecución de Fase 7 (gate de subagente)", «Corrección menor») entre el OK y la entrega también lo anula.
      - Si el dev decide cerrar sin evidencia de la entrega, Claude cierra con su OK y da de alta el seguimiento diferido ([`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Confirmación post-entrega", punto 2).
      - En complejidad alta, el OK previo cubre la entrega, no el cierre: con la evidencia de la entrega, Claude hace la pregunta de cierre (punto 3 de esa sección); con push único, el cierre va en un commit posterior.
+   - **Pendientes que el REQ resolvió.** La pregunta de cierre nombra, con su cita canónica, los pendientes del `### Entra` que el REQ resolvió. El OK al cierre los cubre, salvo los que el dev excluya.
+     - Al marcar `Cerrado`, no antes (con push único, cuando `git ls-remote` ya muestra el SHA entregado), Claude corre `PD archive <id> resolved-by-req "<REQ>"` ([`../tooling/pendings.md`](../tooling/pendings.md); `<id>` es el número, sin `PD-`) por cada uno, sin preguntarlo aparte, y lo da por hecho solo si la salida dice `archive OK`; si no lo dice, lo reporta con su cita y el REQ sigue `Cerrado`.
+     - Si el cierre queda diferido, Claude anota la lista en el registro junto a la parte de cierre del OK.
+     - Si el profile trae su propia pregunta de entrega y cierre, Claude le agrega esta lista; un pendiente que la pregunta no nombró no queda cubierto por el OK.
 5. Al confirmar → marcar `Cerrado` en el MD (ver [`workflow/index.md`](../workflow/index.md) § "Estados del requerimiento"). Marcar `Cerrado` y **confirmar+entregar el Change MD son un solo acto**:
    - El commit final y el push del Change MD se ejecutan en el mismo acto de marcar `Cerrado`, sin esperar una indicación separada del dev: son `.md`-only, autónomos por ownership `.md` (ver [change-control.md](change-control-gate.md) y [`process/version-control.md`](version-control.md) § "Push"), salvo donde el push del registro es por sí mismo una entrega del profile: ahí sigue el gate de esa entrega. Cubre el push del **Change MD**, no del entregable.
    - `Cerrado` se marca solo cuando el REQ alcanza el cierre por el criterio de su profile (en `self-applied`, tras la revisión de roles + coherencia; ver `profiles/<profile>/deployment.md`) y, con entrega aparte, con la evidencia de la entrega.
