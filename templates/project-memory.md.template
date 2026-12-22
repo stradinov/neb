@@ -1,7 +1,8 @@
 ---
 name: Proyecto <NOMBRE>
 description: <una línea — qué tipo de proyecto, qué profile, qué cliente>
-type: project
+metadata:
+  type: project
 ---
 
 # Proyecto <NOMBRE>

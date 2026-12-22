@@ -24,4 +24,4 @@ Confirmar un cambio = hacerlo permanente y recuperable en el mecanismo del profi
   - **No cubre**: reescribir confirmaciones, combinarlas, revertirlas o copiarlas a otra rama; confirmaciones en un repo que el plan no nombra; confirmaciones en un clon que vive en un servidor o en un ambiente que otros usan (la excepción aplica solo al clon de trabajo local); ni contenido traído de otro ambiente (cambios hechos en un servidor, sincronización entre ambientes). Si el arnés (permisos o clasificador) pide confirmación, prevalece el arnés.
 - **Integración de un cambio ya validado**: no es una confirmación del entregable; su autorización vive en [`version-control.md`](version-control.md) § "Integración a la rama principal".
 
-Las exclusiones propias del mecanismo git (artefactos de gobernanza del REQ: VERSION, CHANGELOG, fragments) viven en [`version-control.md`](version-control.md).
+Las exclusiones propias del mecanismo git (artefactos de gobernanza del REQ: VERSION y el manifiesto que la repite, CHANGELOG, fragments) viven en [`version-control.md`](version-control.md).

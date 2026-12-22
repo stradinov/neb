@@ -50,7 +50,7 @@ Formato de entrada en la tabla:
 Tras verificar smoke load + validation-prompts:
 
 ```bash
-git add skills/<nombre>/ profiles/ general/ methodology/ process/ tooling/ changelog.d/<version>.md CHANGELOG.md VERSION
+git add skills/<nombre>/ profiles/ general/ methodology/ process/ tooling/ changelog.d/<version>.md CHANGELOG.md VERSION .claude-plugin/plugin.json
 git commit -m "skill-authoring: <descripción del cambio>"
 git push
 ```

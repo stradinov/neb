@@ -1,7 +1,8 @@
 ---
 name: REQ activo — <PROYECTO>/<SLUG>
 description: <una línea — de qué trata el requerimiento en curso, sin estado vivo del REQ; este archivo se elimina al cerrar>
-type: project
+metadata:
+  type: project
 ---
 
 # Requerimiento activo — <SLUG>

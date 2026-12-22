@@ -10,7 +10,7 @@ El formato del mensaje, los tipos y las prohibiciones (`--no-verify`, `--force`/
 
 El principio del gate (OK explícito antes de confirmar un cambio del entregable en Fase 4; granularidad por confirmación; excepciones `self-applied`, autonomía declarada por proyecto, solo-`.md` y confirmación autónoma declarada por el adoptante) vive en [`../process/change-control-gate.md`](../process/change-control-gate.md) § "Autorización de la confirmación del cambio". En git, "confirmar" = `git commit` local; el OK aplica por cada `git commit` separado, salvo los que califican para una excepción.
 
-Exclusión propia del mecanismo git — el gate **no aplica** a los artefactos de gobernanza del REQ: el propio Change MD, su plan aprobado (`changes/plans/`), bump de `VERSION`, regeneración de `CHANGELOG.md`, fragmentos en `changelog.d/`. Estos se agrupan en el commit de cierre del REQ, salvo el plan aprobado, que se confirma en cuanto se aprueba ([`../workflow/approved-plans.md`](../workflow/approved-plans.md) § "Ciclo de vida").
+Exclusión propia del mecanismo git — el gate **no aplica** a los artefactos de gobernanza del REQ: el propio Change MD, su plan aprobado (`changes/plans/`), bump de `VERSION` y del campo de versión del manifiesto que la repite (en el repo de Neb, `version` de `.claude-plugin/plugin.json`), regeneración de `CHANGELOG.md`, fragmentos en `changelog.d/`. Estos se agrupan en el commit de cierre del REQ, salvo el plan aprobado, que se confirma en cuanto se aprueba ([`../workflow/approved-plans.md`](../workflow/approved-plans.md) § "Ciclo de vida").
 
 ### Trailer `Req:` — del commit al REQ
 
@@ -119,9 +119,9 @@ Claude ejecuta estos pasos como parte de Fase 6/7, antes del push del REQ:
 
 1. En el repo `neb`, si el REQ cambia el esquema de `neb.db`, Claude verifica que su paso de base (escrito y probado en Fase 4) esté en `hooks/lib/_migrations.py` y declara en el fragmento qué hace y si sube la mínima compatible. El esquema inicial (`hooks/logbook-schema.sql`) no se edita. Mecánica: [`../tooling/migrations.md`](../tooling/migrations.md) § "Escribir un paso". Si el REQ pide configurar la máquina del dev o un paso que necesita al dev, Claude verifica que traiga `migrations/<X.Y.Z>.md` y `migrations/<X.Y.Z>.py` (escritos y probados en Fase 4), con su fila en `migrations/README.md`, y lo declara en el fragmento; si alguno de sus pasos libres corre solo, verifica que el gate de Fase 4 haya tenido al rol Security Reviewer ([`../profiles/self-applied/roles.md`](../profiles/self-applied/roles.md) § "Subagentes por fase"). Mecánica: [`../tooling/migrations.md`](../tooling/migrations.md) § "Migración guiada".
 2. Crear `changelog.d/<X.Y.Z>.md` con el entry del REQ. Naming: el stem del archivo es la versión SemVer en `<major>.<minor>.<patch>` (sin prefijo `v`).
-3. Bumpear `VERSION` al mismo número.
+3. Bumpear `VERSION` al mismo número y, en el repo de Neb, `version` de `.claude-plugin/plugin.json`.
 4. Correr `py bootstrap/assemble-changelog.py` — regenera `CHANGELOG.md`.
-5. `git add changelog.d/<X.Y.Z>.md CHANGELOG.md VERSION` (más archivos del REQ) y commit con el trailer `Req: <nombre>` (§ "Trailer `Req:` — del commit al REQ").
+5. `git add changelog.d/<X.Y.Z>.md CHANGELOG.md VERSION` (en el repo de Neb, también `.claude-plugin/plugin.json`; más archivos del REQ) y commit con el trailer `Req: <nombre>` (§ "Trailer `Req:` — del commit al REQ").
 
 ### Gate pre-push
 

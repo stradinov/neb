@@ -4,6 +4,27 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.20.0] - 2026-12-21
+
+> **Minor**: los gates de subagente de Fase 4 y Fase 7 tienen un corte por convergencia. Cuando una pasada sobre el diff entero del entregable no trae hallazgos de fondo sobre el entregable, el rol principal no lanza otra por su cuenta: si nada queda abierto, el gate cierra; si queda algo, le presenta al dev la convergencia por pasada y le ofrece cerrar con los residuos anotados o seguir. Origen: un gate de cierre que corrió 19 pasadas, las últimas sin hallazgos de fondo sobre el entregable, porque la condición de paso re-revisaba cada corrección hasta llegar a cero. También entran dos precisiones: el manifiesto del plugin en las listas de gobernanza y el frontmatter de las plantillas de memoria.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+
+### Added
+- `process/execution.md` § "Cierre de Fase 4 (gate de subagente)": **«Corte por convergencia»**. El gate sigue sin tope de pasadas. Es de fondo el hallazgo cuya corrección cambia lo que un artefacto hace, obliga o afirma; el resto es de redacción. La marca la pone el revisor, y si el rol principal la cambia lo dice en la convergencia, con su motivo. El corte lo dispara solo el entregable: los hallazgos de fondo sobre el registro, el changelog o la evidencia van como residuos, junto con lo demás que esa pasada dejó abierto. Si la pasada no deja nada abierto, o todo se cierra como corrección menor, el gate cierra sin menú. Una fila sin resolver del `context-completeness-reviewer` no va entre los residuos: mantiene su bloqueo. Los residuos con los que el dev cierra quedan en el registro como «descartado con OK del dev», y el que amerita seguimiento queda además como pendiente.
+- `process/execution.md`, misma sección: **«Diff entero antes de cerrar»**. Una re-revisión puede acotarse a las correcciones de la pasada anterior, pero el gate cierra solo si su última pasada fue sobre el diff entero del entregable. «Condición de paso» lo nombra.
+- `process/delivery.md` § "Pre-ejecución de Fase 7 (gate de subagente)": las dos reglas rigen igual sobre el artefacto final y su ambiente destino.
+- `process/plan-review.md` § "Nota de alcance": en los gates de Fase 4 y Fase 7, el briefing le pide al revisor marcar cada hallazgo como de fondo o de redacción.
+
+### Changed
+- `process/version-control.md` § "Commit local en Fase 4 — concretización git" y § "Flujo al cerrar REQ", `process/change-control-gate.md` y `profiles/skill-authoring/deployment.md` § "Commit y push": las listas de artefactos de gobernanza y de cierre nombran el manifiesto que repite la versión (en el repo de Neb, `version` de `.claude-plugin/plugin.json`). El guion `bootstrap/bump-version.sh` y el gate 5 del pre-push ya lo trataban así.
+- `templates/active-req.md.template` y `templates/project-memory.md.template`: el frontmatter lleva `metadata:` con `type: project` anidado, como lo pide la guía de memoria de Claude Code (vista en 2.1.337, app de escritorio). Las plantillas no dependen de que la plataforma lea `type`. Los archivos de memoria que ya existen no cambian.
+
+### Notas
+- Fuerza normativa: los gates de Fase 4 y Fase 7 cierran solo si su última pasada fue sobre el diff entero del entregable (en Fase 7, sobre el artefacto final entero y su ambiente destino) (endurece; alcanza a la condición 2 de la confirmación autónoma, que cita la condición de paso); el rol principal no lanza otra pasada por su cuenta tras una pasada sobre el diff entero sin hallazgos de fondo sobre el entregable (relaja).
+- Fuerza normativa: `process/version-control.md` § "Commit local en Fase 4 — concretización git" saca del gate de confirmación el campo `version` de `.claude-plugin/plugin.json`; cualquier otra edición de ese archivo sigue bajo el gate.
+- No hay corte equivalente para las re-revisiones del plan en Fase 3.
+
 ## [8.19.1] - 2026-12-10
 
 > **Patch**: aclara un hecho de la plataforma, sin regla nueva. Un skill o un agente puede vivir en la carpeta personal o en un plugin, y el de un plugin se nombra `<plugin>:<nombre>`. Ese plugin puede ser el del núcleo o el de un adoptante cargado en sitio, como plugin de directorio de skills o con `--plugin-dir`. Origen: un adoptante pasó sus skills y agentes de copias en `~/.claude/` a un plugin de directorio de skills, y el diagnóstico del núcleo solo buscaba en la carpeta personal.

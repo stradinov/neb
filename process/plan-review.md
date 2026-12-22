@@ -76,3 +76,4 @@ Este documento cubre el gate de **Fase 3** (plan-review sobre el plan propuesto)
 
 - La detección de dimensiones del paso 0 se corre sobre los archivos del entregable, haya habido plan-review o no (sin plan-review, opcional en complejidad baja, no hay paso 0 previo).
 - Si la detección no activa ningún subagente, el piso de ≥1 subagente de [`roles-invocation.md`](roles-invocation.md) § "Cobertura mínima por fase" se cubre con el revisor default del profile (si el profile no define uno para esa fase, con override explícito del dev).
+- El briefing le pide al revisor marcar cada hallazgo como de fondo o de redacción ([`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)", «Corte por convergencia»).
