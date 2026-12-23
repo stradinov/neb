@@ -71,7 +71,11 @@ Resumir el estado en una línea al inicio:
 
 ### Pausar y reanudar la misma sesión Claude
 
-Cuando el dev anuncia que pausará para continuar después en otra sesión, la sesión actual debe quedar recuperable por nombre — `claude --continue` solo recupera la última, y si el dev abre una sesión intermedia se pierde el hilo. La **acción de Claude** al detectar el anuncio de pausa (nombrar la sesión, registrarla como pendiente tipo `session` según [`../workflow/pendings.md`](../workflow/pendings.md) § "Sesiones pausadas", confirmar) vive en [`../general/communication.md`](../general/communication.md) § "Handoff de sesión".
+Cuando el dev anuncia que pausará para continuar después en otra sesión, la sesión actual debe quedar recuperable por nombre — `claude --continue` solo recupera la última, y si el dev abre una sesión intermedia se pierde el hilo. Al detectar el anuncio, y antes de cerrar el turno, Claude:
+
+1. **Nombra la sesión.** Elige un nombre en kebab-case. En la CLI, `/rename` lo teclea el dev: Claude le da `/rename <nombre>` (supuesto R10 de [`platform-assumptions.md`](../methodology/platform-assumptions.md)) y no renombra la sesión desde su shell con `claude --resume`: probado en la CLI no interactiva, deja en el transcript de la sesión en curso una llamada interrumpida. Si la interfaz le da a Claude una herramienta que titula la sesión en curso, Claude la usa.
+2. **La registra en los pendientes** con el comando de [`../workflow/pendings.md`](../workflow/pendings.md) § "Sesiones pausadas": un pendiente tipo `session`, o una nota en el que el trabajo ya tenga abierto. Si Claude tituló la sesión con su herramienta, el texto lleva el título en lugar del comando `claude --resume`. Si el nombre depende de un `/rename` que el dev no ha confirmado, el texto agrega: «si no aparece con ese nombre, `claude --resume` lista las sesiones».
+3. **Confirma al dev en una línea** el nombre, cómo reanudar (en la CLI, `claude --resume <nombre>`; si Claude la tituló con su herramienta, buscándola por ese título en la lista de sesiones de esa interfaz) y la cita del pendiente ([`../general/communication.md`](../general/communication.md) § "Handoff de sesión"). Claude dice que la sesión ya tiene ese nombre solo si la tituló con su herramienta o el dev confirmó el `/rename`; si no, agrega que, sin el `/rename`, `claude --resume` sin nombre lista las sesiones.
 
 **Comandos disponibles para el dev**:
 

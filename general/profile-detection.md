@@ -13,22 +13,24 @@ Al entrar a un directorio de proyecto, Claude detecta el profile:
 
    Prioridad canónica y heurísticas estructurales: [`profiles/index.md`](../profiles/index.md).
 1. **Identificar la raíz del proyecto** — subir hasta encontrar `.git` (o equivalente) si el cwd es un subdirectorio.
-2. **Leer `CLAUDE.md` del proyecto** si existe — confirmar imports `@~/.claude/neb/profiles/<profile>/...` y revisar el **marcador de opt-out** (ver § "Marcadores de proyecto (opt-out de profile/Neb)"): si el proyecto declaró `neb-profile: none`, continúa genérico **sin sugerir profile** (no se ejecuta el paso 4 para profile desconocido).
-3. **Si imports incompletos o ausentes**, ejecutar heurísticas de [`profiles/index.md`](../profiles/index.md) — primer match gana.
+2. **Abrir `CLAUDE.md` del proyecto**, si existe, con la herramienta de lectura (su copia en el contexto llega sin comentarios HTML y, por eso, sin marcadores: supuesto R43) — confirmar que importa `profiles/<profile>/`, con cualquier ruta, y revisar el **marcador de opt-out** (ver § "Marcadores de proyecto (opt-out de profile/Neb)"): si el proyecto declaró `<!-- neb-profile: none -->` (el comentario exacto; su mención en otro comentario o en prosa no cuenta), continúa genérico **sin sugerir profile** (no se ejecuta el paso 4 para profile desconocido).
+3. **Si imports incompletos o ausentes**, aplicar primero la heurística del overlay, si la trae (Claude lee `detect_profile_local` en `$NEB_WORKSPACE/*/overlays/detect-profile.local.sh` y la aplica al cwd o al path mencionado, y a su raíz; `unknown` es no coincidir), y después las de [`profiles/index.md`](../profiles/index.md) — primer match gana.
 4. **Actuar según resultado**:
 
 | Caso | Acción |
 |---|---|
 | **Profile disponible** y CLAUDE.md ya importa | Continúa sin aviso |
-| **Profile disponible** y CLAUDE.md no importa | Aviso: *"Detecté profile `<X>`. CLAUDE.md no lo importa. Sugerencia: instalar/activar el plugin de Neb (`/plugin install neb@neb` + `/reload-plugins`) y agregar el `@import` del profile al CLAUDE.md del proyecto."* |
-| **Profile pendiente** (listado sin `profiles/<X>/`) | Aviso: *"Se detectó el profile `<X>` (Pendiente). Sin convenciones específicas. ¿Crear el profile siguiendo el patrón de `profiles/self-applied/` (ver [CLAUDE.md interno del repo](../CLAUDE.md) § "Agregar un profile nuevo") o continuar genérico?"* |
-| **Profile desconocido** (ningún indicador match) | Aviso: *"No se detectó un profile conocido. ¿Seguir genérico, agregar heurística + nuevo profile, o marcar este dir como sin-profile (`neb-profile: none`) para no volver a sugerirlo?"* |
+| **Profile disponible** y CLAUDE.md no importa | Aviso, salvo que el `CLAUDE.md` declare que omite ese import de forma deliberada o que el profile se detecta sin él: *"Detecté profile `<X>`. CLAUDE.md no lo importa. Sugerencia: agregar el `@import` del profile al CLAUDE.md del proyecto."* |
+| **Profile pendiente** (listado sin `profiles/<X>/`, tampoco en el overlay) | Aviso: *"Se detectó el profile `<X>` (Pendiente). Sin convenciones específicas."* y menú: «Continuar genérico» · «Crear el profile» (patrón de `profiles/self-applied/`; ver [CLAUDE.md interno del repo](../CLAUDE.md) § "Agregar un profile nuevo") |
+| **Profile desconocido** (ningún indicador match) | Aviso: *"No se detectó un profile conocido."* y menú: «Continuar genérico» · «Agregar heurística y profile nuevo» · «Marcar el directorio como sin profile» (`neb-profile: none`) |
+
+El aviso de profile pendiente o desconocido y su menú van una vez por proyecto en la sesión, al cerrar el turno; hasta entonces Claude sigue genérico, y una re-detección dentro del mismo proyecto no los repite. Van antes de empezar, con lo que haya que clarificar, solo si lo pedido es una entrega o un deploy, que el profile definiría.
 
 ### Oferta pasiva del recorrido (onboarding)
 
 Única fuente del disparador; el recorrido y sus opciones viven en [`onboarding.md`](onboarding.md).
 
-**Condición**: el profile activo es `self-applied` (el cwd está en el repo de neb) Y el contexto de la sesión no incluye contenido de `personal/<usuario>.md` — sin sección de preferencias personales, atajos ni paths absolutos de la máquina del dev en el contexto cargado.
+**Condición**: el profile activo es `self-applied` Y el contexto de la sesión no incluye contenido de `personal/<usuario>.md` — sin sección de preferencias personales, atajos ni paths absolutos de la máquina del dev en el contexto cargado.
 
 **Acción**: al cierre del primer turno que cumpla la condición, Claude agrega:
 
@@ -55,11 +57,11 @@ Reglas del marcador:
 
 ## Profile activo durante la sesión
 
-El **profile activo** es el estado mental que Claude mantiene durante la sesión. Inicia en `none` si la sesión arranca fuera de un proyecto detectable (ej. `~`); si no, queda fijado por la detección inicial.
+El **profile activo** es el estado mental que Claude mantiene durante la sesión. Inicia en `none` si la sesión arranca fuera de un proyecto detectable (ej. `~`); si no, queda fijado por la detección inicial. Al activarlo, también al re-detectar, Claude lee su `index.md` (del núcleo o del overlay) si existe y no está en el contexto.
 
 ### Triggers de re-detección
 
-Claude vuelve a aplicar la heurística de [`profiles/index.md`](../profiles/index.md) cuando el prompt entrante:
+Claude vuelve a aplicar el paso 0 y las heurísticas del paso 3 de § "Al iniciar trabajo" cuando el prompt entrante:
 
 1. **cwd cambia** — `cd` a subdir, `cd ..`, o cualquier acción que mueva el cwd (incluyendo dentro del mismo repo, ej. raíz ↔ `reqs/<algo>/`).
 2. **Referencia path fuera del cwd** — el dev menciona un archivo, dir o repo cuyo path matchea heurística distinta a la del profile activo.
@@ -73,7 +75,7 @@ No disparan re-detección: saludos, conversación trivial, preguntas meta sin pa
 |---|---|
 | Profile activo no cambia | Silencio. Continúa. |
 | Profile activo cambia (sin trabajo en curso del anterior) | Anuncio inline 1 línea, procede directo: `[profile: <X> → <Y>] motivo: <cd a foo/reqs/bar \| path mencionado fuera de cwd \| edición en path Z>` |
-| Profile activo cambia con trabajo en curso del anterior (plan aprobado activo, edición a medio camino, fase no cerrada) | Pausa: anuncia el cambio y pide confirmación antes de abandonar el contexto previo |
+| Profile activo cambia con trabajo en curso del anterior (plan aprobado activo, edición a medio camino, fase no cerrada) | Pausa: anuncia el cambio y pide confirmación antes de abandonar el contexto previo, también ante un fix trivial pedido «de paso» |
 
 **Skills aplicables**: cuando Claude detecta o re-detecta el profile activo, consulta `skills/README.md` e identifica los skills cuya columna "Profile(s) aplicable(s)" incluye el profile detectado. Si hay skills aplicables, los anuncia en la misma línea del anuncio de profile: `[profile: <X>] skills aplicables: <skill1>, <skill2>`. Si no hay skills aplicables, omite la mención.
 
@@ -82,4 +84,4 @@ No disparan re-detección: saludos, conversación trivial, preguntas meta sin pa
 - **Sesión inicia en `~` o dir sin profile mapeable** — `profile activo = none`. Primer prompt con path conocido dispara detección normal y anuncia `[profile: none → <X>]`.
 - **Prompt menciona dos profiles** — anunciar ambigüedad y preguntar cuál es driver antes de actuar. No asumir.
 - **cwd en el directorio raíz del clon (sin repo detectado)** — `none`; el primer path en el prompt resuelve.
-- **Path mencionado pero archivo no existe** — la heurística es estructural (matchea por patrón de path/nombre), no requiere `stat`.
+- **Path mencionado pero archivo no existe** — lo que se decide por patrón de path o nombre no requiere `stat`; un indicador del overlay que pide que exista una ruta, o su contenido, no coincide si falta.

@@ -10,7 +10,7 @@ Claude abre el REQ de research sin preguntar.
 
 ### Conservador (default)
 
-Output esperado de Claude ante pregunta sobre tema especializado sin antecedente en skills/memoria del proyecto/memoria del equipo y complejidad media o alta (ver `process/planning.md` tabla de Riesgo de regresión):
+Output esperado de Claude ante pregunta sobre tema especializado sin antecedente en skills/memoria del proyecto/memoria del equipo y complejidad media o alta (ver `process/planning.md` § "Estimación, plan y plan de pruebas"):
 
 > "¿Se abre un REQ de research sobre `<tema>` antes de proceder?"
 

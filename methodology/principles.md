@@ -168,7 +168,7 @@ El criterio tiene además un **piso inferior**: la suficiencia (§ "Claridad") �
 - Re-explicaciones de reglas ya enunciadas en el mismo archivo.
 - Historia de la regla: qué decía antes, desde qué versión rige o qué requerimiento la introdujo (no la evidencia con que se verificó un supuesto de plataforma). Vive en el CHANGELOG o en el registro del requerimiento, y la saca quien edita el párrafo, la viñeta o la fila que la contiene. Se conserva lo que hoy obliga por compatibilidad —un término anterior que los registros viejos siguen usando, un formato que el código aún lee—, sin el relato.
 - Ejemplos que solo re-ilustran una regla ya clara. Antes de cortar un ejemplo aplica la tría: si carga un matiz de conducta aún no enunciado, conviértelo en norma (eleva el matiz a regla); si solo re-ilustra, córtalo; si es una cita literal que Claude debe emitir, consérvala (§ "Conservar").
-- Redundancias entre archivos — una sola fuente de verdad, enlazar desde el resto.
+- Redundancias entre archivos — una sola fuente de verdad, enlazar desde el resto. Excepción: el espejo que el arranque lleva de una regla cuya sede se lee a demanda. Quien lo escribe o lo edita conserva el gate o el acto, su condición, su momento y su sujeto: lo que falte de esos cuatro, la sesión no lo aplica. Si la sesión necesita la sede para actuar, el espejo la nombra y dice cuándo leerla. No copia el procedimiento.
 
 ### Conservar
 
@@ -194,7 +194,7 @@ El criterio tiene además un **piso inferior**: la suficiencia (§ "Claridad") �
 
 - Estructura de carpetas.
 - Nombres de archivos (renombrar rompe imports en proyectos cliente).
-- Idioma según convención: **español** en prosa (variedad de este repo: mexicano/tuteo — punto de customización, ver [`../general/communication.md`](../general/communication.md) § "Idioma"); inglés en identifiers/commits/comandos/paths y términos tecnológicos.
+- Idioma según convención: **español** en prosa (variedad de este repo: mexicano/tuteo — punto de customización, ver [`../general/communication.md`](../general/communication.md) § "Idioma"); inglés en identifiers/comandos/paths y términos tecnológicos; el mensaje de commit, según [git-conventions.md](git-conventions.md) § "Formato".
 - Enlaces que apunten a secciones eliminadas: redirigir al archivo o sección equivalente, no dejar enlace roto.
 
 ### Declarar (nunca Patch)

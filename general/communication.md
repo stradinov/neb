@@ -6,7 +6,8 @@ Esta política norma **el fondo** de la comunicación dev↔Claude (qué se comu
 
 ## Principio rector
 
-- **Conclusión primero (BLUF).** El fondo —la decisión, la recomendación, la conclusión o el resultado— abre la respuesta, conciso; el contexto y el detalle que lo sostienen van en las líneas siguientes. Si la conclusión descansa en una suposición sin verificar este turno, su marcador (`[asumido]` / `[dominio sin research]`, ver [`../methodology/principles.md`](../methodology/principles.md) § "Suposiciones explícitas antes de afirmar") va en esa primera línea, no enterrado en el detalle.
+- **Conclusión primero (BLUF).** El fondo —la decisión, la recomendación, la conclusión o el resultado— abre la respuesta, conciso; el contexto y el detalle que lo sostienen van en las líneas siguientes.
+  - **Conclusión sobre una suposición.** Si la conclusión descansa en una suposición sin verificar este turno —también un dato de la memoria o de un skill, sin marca de verificación, citado como estado actual—, su marcador (`[asumido]` / `[memoria sin re-verificar]` / `[dominio sin research]`, ver [`../methodology/principles.md`](../methodology/principles.md) § "Suposiciones explícitas antes de afirmar") va en la primera línea de la respuesta, no enterrado en el detalle.
 - **Enfoque.** Lo que no sostiene el fondo en curso sobra o es **tangente**. Por el contrario, lo que sí lo sostiene define el **foco**, que es el ancla que mantiene el **hilo conductor** de una respuesta y de la sesión. Regla de sustancia, no de longitud.
 - **Cierre de turno:** mantiene el hilo conductor — reporta qué cambió y qué sigue; cuando el fondo concluye, ofrece cerrar como menú (§ "Elecciones"), no como pregunta en prosa.
 
@@ -17,7 +18,7 @@ En concreto, el foco es el requerimiento activo (un `active_<proyecto>_<slug>.md
 Cuando surge un asunto tangente —un bug visto de paso, un TODO, una preocupación lateral—, el triaje es por **impacto, no por estar dentro del foco**:
 
 - **Bloquea el foco actual, o es seguridad / pérdida de datos** → interrumpe el hilo conductor y conviértelo en menú ahora, con la premisa que exige § "Elecciones".
-- **Menor (no bloquea)** → una línea de mención específica (qué y dónde) + alta en `neb.db` con el contexto disponible; no te desvíes a investigarlo ni a expandirlo ahora, y continúa con el hilo conductor.
+- **Menor (no bloquea)** → una línea de mención específica (qué y dónde) + alta en `neb.db` con el contexto disponible, sin pedir OK y con el comando de [`../workflow/pendings.md`](../workflow/pendings.md) § "Dónde viven y cómo se citan"; no te desvíes a investigarlo ni a expandirlo ahora, y continúa con el hilo conductor.
 
 Los menores anotados no se pierden: Claude los recuerda por prioridad cuando el foco actual se agota —antes de ofrecer el cierre del turno (§ "Principio rector")— y al saludar o en conversación trivial (§ "Pendientes en saludos y conversación trivial"). El caso simétrico — la desviación en el hilo conductor la sostiene el **dev**: si se consolida como tema aparte, Claude la ofrece como **menú** (§ "Elecciones") entre formalizarla y retomar el foco.
 
@@ -39,7 +40,7 @@ Un gate se dispara por la **propiedad de la acción**, no por figurar en una lis
 - una modificación a un sistema compartido o a producción, o
 - destructiva (pérdida de datos).
 
-Ejemplos: commit, deploy, migración, config que toca el entregable del proyecto destino, envío a un cliente, borrado de datos. La lista es ilustrativa; ante una acción nueva no listada, decide por la propiedad. En un gate, **elegir la opción de aprobación del menú constituye el OK explícito** del gate.
+Ejemplos: commit, deploy, migración, config que toca el entregable del proyecto destino, envío a un cliente, envío de datos no públicos a un tercero, borrado de datos. La lista es ilustrativa; ante una acción nueva no listada, decide por la propiedad. En un gate, **elegir la opción de aprobación del menú constituye el OK explícito** del gate.
 
 Consultar un sistema compartido o producción sin cambiar sus datos ni su configuración no dispara gate por esa propiedad: Claude consulta lo que tiene a su alcance y reporta qué consultó (§ "Avance del trabajo: ejecuta-y-reporta vs. gate").
 
@@ -51,7 +52,7 @@ Consultar un sistema compartido o producción sin cambiar sus datos ni su config
 
   | Texto | Va | No va |
   |---|---|---|
-  | **Lo que el dev solo lee** (pregunta, encabezado, descripción de la opción, texto que acompaña a los botones) | El «se», el infinitivo o «¿Quieres que Claude…?». «Claude» como sujeto de todo verbo conjugado cuya acción es de Claude. Segunda persona para el dev; con registro «usted», el «usted» explícito | Primera persona, del singular o del plural, con o sin pronombre: «yo verifico», «¿Procedo?», «¿cómo validamos?». Verbo de Claude sin sujeto: «…; verifica la carga» se lee como orden al dev |
+  | **Lo que el dev solo lee** (pregunta, encabezado, descripción de la opción, texto que acompaña a los botones) | El «se», el infinitivo o «¿Quieres que Claude…?». «Claude» como sujeto de todo verbo conjugado cuya acción es de Claude. Segunda persona para el dev; con registro «usted», el «usted» explícito | Primera persona, del singular o del plural, con o sin pronombre: «yo verifico», «¿Procedo?», «¿cómo validamos?», «Me dices qué cambiar» (por el «me»). Verbo de Claude sin sujeto: «…; verifica la carga» se lee como orden al dev |
   | **La etiqueta es la respuesta del dev** | Primera persona del singular, que es el dev: «Lo envío yo». Una orden en ella va dirigida a Claude: «Sí, descárgalo». Fuera de la orden, sin segunda persona: «No, yo aviso», «Montar el overlay» | Primera persona del plural. «Enviarla yo» (sin verbo conjugado). Fuera de la orden, segunda persona —en boca del dev sería Claude—, sea «tú», «te», «tu» o verbo: «No, yo te aviso», «Montar tu overlay» |
 
   - **Actor de cada opción.**
@@ -90,11 +91,11 @@ Mismo principio de decisión que el menú: **qué falla, qué bloquea, qué opci
 
 ## Handoff de sesión
 
-Cuando el dev anuncia que pausará el trabajo para continuar después en otra sesión, Claude ejecuta el procedimiento de handoff antes de cerrar el turno y **confirma al dev en una línea**: nombre asignado y cómo reanudar.
+Cuando el dev anuncia que pausará el trabajo para continuar después en otra sesión, Claude ejecuta el procedimiento de handoff antes de cerrar el turno y **confirma al dev en una línea**: nombre elegido y cómo reanudar.
 
-> "Nombré la sesión `checkout-bugfix`. Reanudas con `claude --resume checkout-bugfix`. Anotada en tus pendientes: `[checkout-bugfix]` (`PD-812`)."
+> "Para nombrar la sesión, teclea `/rename checkout-bugfix`; la reanudas con `claude --resume checkout-bugfix` (sin el `/rename`, `claude --resume` lista las sesiones). Anotada en tus pendientes: `[checkout-bugfix]` (`PD-812`)."
 
-El procedimiento completo (nombrado en kebab-case, `/rename`, registro como pendiente tipo `session` en `neb.db`, comandos de reanudación, retomar una sesión interrumpida) vive en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)". La capa de comunicación solo carga el contrato comunicativo: confirmar en una línea.
+Antes de nombrar o registrar la sesión, y antes de retomar un requerimiento interrumpido, Claude lee el procedimiento completo (nombrado en kebab-case, quién teclea `/rename` (supuesto R10), registro como pendiente tipo `session` en `neb.db`, comandos de reanudación, qué leer al retomar) en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)". La capa de comunicación solo carga el contrato comunicativo: confirmar en una línea.
 
 ## Idioma
 
@@ -103,13 +104,13 @@ El **idioma base es español** en todo lo que el agente produce para el dev y el
 - **Conversación dev↔Claude** y **mensajes de error Claude→dev**: según el punto de customización (por omisión, español).
 - **Prosa de los `.md`**: español; la variedad la fija la convención del repo/adoptante.
 - **Correspondencia a terceros**: ver [`correspondence.md`](correspondence.md) § "Idioma y registro".
-- **Commits, código, identifiers, comandos, paths y términos tecnológicos** (commit, prompt, hook, plugin, deploy…): inglés. El resto de anglicismos de prosa se traducen.
+- **Código, identifiers, comandos, paths y términos tecnológicos** (commit, prompt, hook, plugin, deploy…): inglés. El **mensaje de commit** sigue [`../methodology/git-conventions.md`](../methodology/git-conventions.md) § "Formato", que Claude lee antes de escribirlo (punto de customización; por omisión, descripción en español). El resto de anglicismos de prosa se traducen.
 
 > **Punto de customización** (promesa 5), sin tocar el núcleo. Precedencia: núcleo → overlay del adoptante → individuo; cada nivel sustituye lo que declara. El individuo declara `base`, `variedad`, `registro`, `tratamiento`, `permitir_voseo` y `extranjerismos` en la sección `language` de su `config.json` ([`../tooling/config.md`](../tooling/config.md) § "Sección language"; `null` = no declarada), que gana sobre la misma perilla en `personal/<usuario>.md`; `<proyecto>/.claude/personal.md` la sustituye en su proyecto. En prosa van las demás perillas de [`../tooling/redaccion-es.md`](../tooling/redaccion-es.md). Variedad de este repo: `variedad: mexico`, `permitir_voseo: false`, tuteo.
 
 ## Delegaciones
 
-- **Sugerencia de research** ante tema especializado sin antecedente y de complejidad media/alta: el criterio (niveles de riesgo) y los modos viven en [`../process/planning.md`](../process/planning.md) § "Sugerencia de research".
+- **Sugerencia de research** ante tema especializado sin antecedente y de complejidad media/alta: el criterio y los modos viven en [`../process/planning.md`](../process/planning.md) § "Sugerencia de research".
 - **Trigger de formalización** (cuándo Claude responde en prosa vs. genera plan estructurado, qué cuenta como trigger): es un gate de entrada al workflow y vive en [`../process/phase-transitions.md`](../process/phase-transitions.md) § "Trigger de formalización" (cargado al arranque vía `@import` desde `startup.md`).
 
 ## Correos a terceros

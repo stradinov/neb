@@ -11,7 +11,7 @@ Antes de clarificar y planear, cargar el contexto relevante:
 
 ## Trigger de formalización
 
-Gate de entrada al workflow. Contenido canónico en [`phase-transitions.md`](phase-transitions.md) § "Trigger de formalización" — cargado al arranque vía `@import` desde `../general/startup.md`. En resumen: sin trigger explícito (`/plan`, "abre requerimiento"/"formaliza esto", o instrucción concreta de implementación o entrega), Claude responde en prosa breve y ofrece formalizar; no genera plan estructurado (tabla de archivos, versionado, plan de pruebas, Change MD) hasta tener el trigger.
+Gate de entrada al workflow. Contenido canónico en [`phase-transitions.md`](phase-transitions.md) § "Trigger de formalización" — cargado al arranque vía `@import` desde `../general/startup.md`. En resumen: sin trigger explícito (`/plan`, "abre requerimiento"/"formaliza esto", o instrucción concreta de implementación o entrega), Claude responde en prosa breve y, si el dev planteó un cambio o una investigación o la respuesta propone uno, ofrece formalizarlo con un menú; no genera plan estructurado (tabla de archivos, versionado, plan de pruebas, Change MD) hasta tener el trigger.
 
 ## Clarificación
 
@@ -20,11 +20,11 @@ Gate de entrada al workflow. Contenido canónico en [`phase-transitions.md`](pha
 - Reformular el requerimiento con palabras propias: el efecto que el dev busca, aparte del medio que el pedido nombra para lograrlo ([`../general/communication.md`](../general/communication.md) § "Avance del trabajo: ejecuta-y-reporta vs. gate", «Intención sobre letra»).
 - Máximo 3 preguntas si algo es ambiguo. Si lo ambiguo es el porqué de un comportamiento existente que parece deliberado, las fuentes locales van antes que la pregunta ([`../general/communication.md`](../general/communication.md) § "Elecciones: menú de selección", bullet «Opciones ancladas al estado real»).
 - No proceder sin confirmación.
-- Excepción: cambios triviales (una línea, un texto) → ir directo a propuesta.
+- Excepción: cambios triviales (una línea, un texto) → sin clarificación; qué cuenta como trivial y cómo se aprueba: [`phase-transitions.md`](phase-transitions.md) § "Implementación: propuesta aprobada antes de editar".
 
 ## Sugerencia de research
 
-Si el REQ toca un tema especializado sin antecedente en skills, en la memoria del proyecto ni en la memoria del equipo (si el adoptante la declara), y la complejidad estimada es media o alta (ver tabla "Riesgo de regresión" abajo): proponer abrir un REQ de research antes de planear. El dev puede rechazar. Ver disparadores y modos en [`profiles/research/conventions.md`](../profiles/research/conventions.md).
+Si el REQ toca un tema especializado sin antecedente en skills, en la memoria del proyecto ni en la memoria del equipo (si el adoptante la declara), y la complejidad estimada es media o alta (ver la tabla de § "Estimación, plan y plan de pruebas" abajo): proponer abrir un REQ de research antes de planear. El dev puede rechazar. Ver disparadores y modos en [`profiles/research/conventions.md`](../profiles/research/conventions.md).
 
 ## Sugerencia de plan mode
 
@@ -73,6 +73,7 @@ Antes de cada bloque de código, describir: qué archivo(s), qué se agrega/modi
 **No se escribe código sin aprobación del usuario:**
 - **Explícita**: "sí", "ok", "adelante", "procede".
 - **Implícita**: pregunta sobre detalles de implementación, propuesta de variación, o respuesta que asume que el código se escribirá ("¿y el caso de X?", "mejor usa Y en lugar de Z").
+- **En el propio pedido**: en un fix trivial ([`phase-transitions.md`](phase-transitions.md) § "Implementación: propuesta aprobada antes de editar").
 - **No cuenta**: silencio, pregunta de aclaración sin presuponer implementación, contrapropuesta que requiere nueva confirmación.
 
 ## Cuándo aplica cada aprobación
@@ -81,7 +82,7 @@ Resumen de los criterios dispersos en este archivo y en `communication.md` / `tr
 
 | Situación | ¿Plan? | ¿Aprobación del plan? | ¿Se persiste? | Canónico |
 |---|---|---|---|---|
-| Trivial (1 línea, typo, renombre obvio) | No | N/A | No | § "Clarificación" (arriba) |
+| Trivial (1 línea, typo, renombre obvio) | No | N/A | No | [`phase-transitions.md`](phase-transitions.md) § "Implementación: propuesta aprobada antes de editar" |
 | No-formal (sin trigger de formalización) | No (prosa) | N/A | No | [`phase-transitions.md`](phase-transitions.md) § "Trigger de formalización" |
 | Baja (≤2 elementos) | Solo plan de pruebas (checklist en el Change MD) | Implícita o explícita | No | § "Estimación" + § "Propuesta de implementación" (arriba) |
 | Media/alta vía plan mode | Sí | Explícita (`ExitPlanMode`) | Sí, en `changes/plans/` del repo — llega del hook si está activado; si no, `Write` | [`workflow/approved-plans.md`](../workflow/approved-plans.md) |
