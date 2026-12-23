@@ -64,7 +64,7 @@ El Skill Maintainer (asignado en `personal/<usuario>.md`) es quien hace commit d
 El cambio viaja en el plugin. El skill versionado en `neb` llega al resto del equipo cuando:
 
 1. Skill Maintainer hace commit + pushea los cambios.
-2. Los adoptantes hacen `claude plugin update` (o reinstalan el plugin).
+2. Cada instalación recibe la versión por su vía: [`../self-applied/deployment.md`](../self-applied/deployment.md) § "Deploy" («Distribución»).
 3. `/reload-plugins` para tomar los cambios sin reiniciar la sesión.
 
 Para cambios que afectan la `description` del frontmatter (pueden cambiar el comportamiento de carga), avisar al equipo explícitamente.

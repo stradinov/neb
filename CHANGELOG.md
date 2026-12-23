@@ -4,6 +4,18 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.24.1] - 2026-12-23
+
+> **Patch**: corrige cómo `profiles/self-applied/deployment.md` describe la distribución de una versión. Ninguna regla cambia de fuerza ni de alcance.
+
+### Changed
+- `profiles/self-applied/deployment.md` § "Deploy": la distribución ya no se describe como `git pull` en cada proyecto cliente. El párrafo «Distribución» dice que el push a la rama principal publica la versión y, por vía (plugin con actualización automática, plugin sin ella, clon en uso), qué llega, cuándo y desde cuándo rige. § "Incorporar un PR" (paso 5) y § "Lo que NO hace Claude" siguen esa descripción.
+- `profiles/self-applied/index.md` (viñeta «Deploy» y fila «Entrega final» del glosario), `profiles/profile-authoring/deployment.md` (§ "Distribución al equipo"; de § "Deploy" sale el párrafo que la repetía) y `profiles/skill-authoring/` (`deployment.md`, `roles.md` y `skill-creator-integration.md`): apuntan a esa descripción en lugar de repetir otra.
+- `methodology/platform-assumptions.md`, filas R1, R28 y R29: suman `profiles/self-applied/deployment.md` como consumidor.
+
+### Notas
+- Origen: retroalimentación de Fase 9 del REQ `neb-redaccion-arranque-tanda-1`, donde Claude afirmó «el push no dispara nada más»; la descripción anterior no mencionaba el plugin.
+
 ## [8.24.0] - 2026-12-23
 
 > **Minor**: 45 ediciones de texto en 11 archivos `.md`, 33 de ellas en el arranque que lee cada sesión. Corrigen defectos de redacción: cuatro contradicciones del arranque, nueve gates o actos que el arranque no traía, o traía sin decir cuándo leer su archivo, y que ahora trae con ese momento (uno, la relectura de la fase tras compactar, es una obligación nueva), y tres afirmaciones falsas. **Veintiocho de las 45 cambian la fuerza o el alcance de una regla**: van numeradas en «Changed». Las otras diecisiete no cambian ninguna regla: quince correcciones de redacción («Fixed»), la re-verificación de la fila R10 y el alta de la fila R43. No toca código, comandos, skills, agentes ni plantillas. **Costo para toda sesión**: el arranque del núcleo crece de 34,375 a 39,643 caracteres (tope 40,000), en 6 partes; la mayor mide 8,692 de 9,000.

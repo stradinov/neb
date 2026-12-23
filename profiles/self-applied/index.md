@@ -13,7 +13,7 @@ La 4ª categoría de naming "Profiles auto-aplicados / reflexivos" está documen
 - **Entregable**: archivos markdown que describen políticas, fases, artefactos, plantillas.
 - **Predominantemente sin código ejecutable** que requiera build o servidor. Excepción: la infraestructura propia de Neb (hooks/módulos de `neb.db`, p.ej. `hooks/lib/`) sí es código y se valida con tests unitarios (`py -m unittest`); para esos cambios, además de la revisión de roles + coherencia, el plan-review y el gate de cierre suman al Code Reviewer ([roles.md](roles.md) § "Code Reviewer") y el gate de cierre exige la suite verde. El supuesto general (entregable = markdown, validación = roles + coherencia) sigue aplicando al resto del profile.
 - **Ambiente único: prueba = producción** — no existe QA separado; las sesiones donde se aplica el lineamiento son simultáneamente ambiente de pruebas y de producción (ver [deployment.md](deployment.md) § "Ambiente único").
-- **Deploy**: `git push` al remote → `git pull` en proyectos cliente que importen vía `@~/.claude/neb/...`.
+- **Deploy**: `git push` al remote; cómo llega la versión a cada instalación: [deployment.md](deployment.md) § "Deploy".
 - **Validación**: revisión de roles + coherencia estática + dogfooding en la misma sesión (ver [deployment.md](deployment.md)); cierre sin validación diferida, con el OK del dev a la pregunta de cierre. La fricción que aparece al aplicar el lineamiento en otra sesión es retroalimentación de Fase 9, no un gate de cierre.
 - **Reflexividad**: el repo importa su propio `CLAUDE.md`, lo que hace que Claude trabaje sobre la metodología que aplica.
 
@@ -33,7 +33,7 @@ Concretización del [vocabulario abstracto](../../methodology/vocabulary.md) de 
 |---|---|
 | Entregable / elaboración | Archivos markdown de políticas, fases, artefactos, plantillas |
 | Entrega para revisión | Walkthrough mental + revisión de roles antes de commit |
-| Entrega final / aprobación final | `git push` al remote; propagación vía `git pull` en proyectos cliente |
+| Entrega final / aprobación final | `git push` al remote; la distribución a cada instalación: [deployment.md](deployment.md) § "Deploy" |
 | Ambiente de revisión | Revisión de roles + coherencia en la sesión que edita (dogfooding) |
 | Estado aprobado | Lineamiento entregado tras revisión de roles + coherencia (cierre sin validación diferida) |
 | Dependientes | Otras secciones o lineamientos que referencian la regla o archivo afectado |

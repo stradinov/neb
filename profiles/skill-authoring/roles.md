@@ -46,7 +46,7 @@
 
 1. **Comando manual en Fase 8**: si el REQ tocó código cubierto por el skill, correr `scripts/regen-maps.py --all` (o el flag pertinente).
 2. **Revisión mensual**: revisar diff de autogen, hacer commit de baselines a main.
-3. **Distribución**: el cambio viaja en el plugin; los adoptantes hacen `claude plugin update` (o reinstalan); `/reload-plugins` para tomar cambios sin reiniciar.
+3. **Distribución**: el cambio viaja en el plugin; cada instalación lo recibe por su vía ([`../self-applied/deployment.md`](../self-applied/deployment.md) § "Deploy", «Distribución»); `/reload-plugins` para tomar cambios sin reiniciar.
 
 **Único autorizado** para hacer commit de cambios a las secciones autogeneradas (`<!-- autogen-start/end -->`).
 

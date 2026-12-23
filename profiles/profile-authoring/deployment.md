@@ -12,8 +12,6 @@ git push
 
 Es un commit de un REQ: el trailer `Req: <nombre>` va con su comprobación, y sin él el pre-push del repo `neb` bloquea ([`../../process/version-control.md`](../../process/version-control.md) § "Trailer `Req:` — del commit al REQ").
 
-En los repos cliente que importan el profile via `@~/.claude/neb/profiles/<nombre>/index.md`: `git pull` en `neb` — el nuevo profile queda disponible en la próxima sesión de Claude.
-
 ## Verificación post-creación
 
 Tras crear o modificar un profile:
@@ -24,8 +22,8 @@ Tras crear o modificar un profile:
 
 ## Distribución al equipo
 
-1. Maintainer hace `git push` al repo `neb`.
-2. Cada dev ejecuta `git pull` en su clon.
+1. El mantenedor hace `git push` al repo `neb`.
+2. Cada instalación recibe la versión por su vía: [`../self-applied/deployment.md`](../self-applied/deployment.md) § "Deploy" («Distribución»).
 3. Si el profile nuevo agrega heurística: basta con que esté en `profiles/index.md` + `general/profile-detection.md`. Bajo el plugin no hace falta re-enganchar proyectos cliente — Claude lee la heurística en tiempo de ejecución; el arranque se inyecta por el hook `SessionStart`.
 4. Si el profile nuevo trae subagentes propios: se auto-descubren del plugin; `/reload-plugins` (o sesión nueva) para refrescar.
 

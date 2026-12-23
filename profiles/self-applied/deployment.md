@@ -16,9 +16,15 @@ Cómo se "deploya" un cambio en un proyecto auto-aplicado, y cómo se valida.
    - Si el entregable es solo `.md` (más la gobernanza del REQ: versión y changelog), confirmar y publicar siguen siendo autónomos y la pregunta pide solo el cierre; cuando el registro vive en otro repo, va después de comprobar el push.
    - En complejidad alta, ese OK cubre confirmar y publicar, y la pregunta de cierre va aparte, con la evidencia de la entrega (mismo paso 4).
 
-2. `git pull` en cada proyecto cliente que importe la metodología vía `@~/.claude/neb/...`.
+No hay servidor QA ni producción tradicional.
 
-No hay servidor QA ni producción tradicional. La metodología aplica desde el momento en que un dev hace pull en un proyecto cliente.
+**Distribución.** El push a la rama principal publica la versión, sin otro paso: el marketplace de Neb (`.claude-plugin/marketplace.json`) da como fuente del plugin el repo, sin versión fija; el de un equipo, la que declare. Cada instalación la recibe por su vía:
+
+| Vía | Qué llega por ella | Cuándo llega | Desde cuándo rige |
+|---|---|---|---|
+| Plugin con actualización automática | Hooks, skills, agentes y comandos; sin `NEB_HOME`, también el arranque y los archivos que el arranque manda leer | Sola: una sesión interactiva la descarga tras su primer mensaje (supuesto R28 de [`../../methodology/platform-assumptions.md`](../../methodology/platform-assumptions.md)); en la app de escritorio, además con `FORCE_AUTOUPDATE_PLUGINS=1` (supuesto R29) | Desde la sesión siguiente, o antes con `/reload-plugins` (supuesto R28), que no vuelve a inyectar el arranque ([`../../INSTALL.md`](../../INSTALL.md) § "6. Activar y montar el espacio de trabajo") |
+| Plugin sin actualización automática | Lo mismo | Cuando el dev actualiza el plugin ([`../../docs/user-guide.md`](../../docs/user-guide.md) § "Mantener Neb al día") | Igual |
+| Clon en uso | Con `NEB_HOME`: el arranque, los archivos que el arranque manda leer y los guiones que comandos y skills resuelven por esa variable. Además, lo que `settings.json` o un `CLAUDE.md` tomen del clon por ruta y, en el clon del mantenedor, el hook `pre-push` | Cuando ese clon avanza (`git pull`) | Lo que una sesión, también una abierta, abra o ejecute después; el arranque, al iniciar o al compactar (supuesto R1) |
 
 **Clon sin permiso de escritura.** Esta sección aplica al mantenedor. En un clon del núcleo donde el dev no tiene permiso de escritura, el cambio es un aporte por pull request y rige [`../../process/upstream-contribution.md`](../../process/upstream-contribution.md): sin CHANGELOG, sin incremento de versión y sin push autónomo.
 
@@ -68,7 +74,7 @@ Un pull request abierto por quien no tiene permiso de escritura (su lado: [`../.
    - Toda ruta fuera de `docs/` y `research/` lleva **revisión reforzada**: el dev lee ese diff completo antes de que algo del PR se ejecute en su máquina o quede en un árbol que una sesión de Claude cargue. Lo que el arranque inyecta llega a las sesiones de todos los adoptantes, igual que el código.
 3. **Revisar.** La revisión del diff ocupa el lugar del plan-review: los revisores de la Fase 3 de [roles.md](roles.md) § "Subagentes por fase" reciben el diff como artefacto. No hay Clarificación ni Estimación.
 4. **Veredicto.** Menú: incorporar · pedir cambios · rechazar. Claude redacta el comentario al autor y lo publica con OK del dev.
-5. **Incorporar**, en un worktree desechable y nunca en el clon al que apunta `NEB_HOME` (de ese árbol salen el arranque y los hooks de las sesiones del mantenedor):
+5. **Incorporar**, en un worktree desechable y nunca en el clon al que apunta `NEB_HOME` (las sesiones del mantenedor leen de ese árbol lo que § "Deploy" («Distribución») atribuye a un clon en uso):
 
    ```
    git fetch origin main
@@ -130,4 +136,4 @@ El dev reporta inline en sesión ("este lineamiento estorba en X" / "no quedó c
 ## Lo que NO hace Claude
 
 - Cerrar el REQ sin la validación al entregar (roles + coherencia; ejecutable si toca código).
-- Asumir que un proyecto cliente "ya tiró pull" — el dev confirma el deploy real.
+- Asumir que un proyecto cliente ya recibió la versión publicada — el dev confirma el deploy real.

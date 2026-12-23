@@ -22,7 +22,7 @@ Aspectos donde la metodología difiere de `skill-creator`:
 
 | Diferencia | Convención del equipo |
 |---|---|
-| **Distribución** | Los skills se auto-descubren del plugin `neb`. No es instalación individual por dev — el Skill Maintainer hace commit y el equipo hace `claude plugin update` (`/reload-plugins` para tomar cambios sin reiniciar) |
+| **Distribución** | Los skills se auto-descubren del plugin `neb`. No es instalación individual por dev — el Skill Maintainer hace commit y cada instalación recibe la versión por su vía ([`../self-applied/deployment.md`](../self-applied/deployment.md) § "Deploy", «Distribución»); `/reload-plugins` para tomar cambios sin reiniciar |
 | **Asociación a profiles** | Cada skill se registra en `profiles/<profile>/skills.md` y en el inventario `skills/README.md` |
 | **Inventario maestro** | `skills/README.md` como fuente única del catálogo del equipo |
 | **Validación en uso** | El skill se valida al entregar (smoke load + `validation-prompts`); los gaps en uso posterior entran como REQ de patch (Fase 9), sin pendiente de tracking diferido |
