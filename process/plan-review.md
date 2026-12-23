@@ -57,7 +57,7 @@ Eres <nombre del rol> en la metodología. Revisa el siguiente plan propuesto por
 
 ## Lo que ya se sabe
 
-<Si hay contexto relevante que el rol debe conocer (decisión del dev, restricción preexistente, antecedente) — resumir en bullets. En una re-revisión, cada corrección con la fuente que la sostiene y con el texto que agrega o reescribe, literal o por su ubicación; si la fuente es la salida de un comando o un estado que el revisor no puede leer, con su extracto. Si no hay, omitir esta sección.>
+<Si hay contexto relevante que el rol debe conocer (decisión del dev, restricción preexistente, antecedente) — resumir en bullets. En una re-revisión, cada corrección con el hallazgo que la pidió, con la fuente que la sostiene y con el texto que agrega o reescribe, literal o por su ubicación; desde la segunda corrección de una misma pieza, con los casos probados y su resultado (`methodology/principles.md` § "Suposiciones explícitas antes de afirmar", «Contenido de una corrección»); si la fuente es la salida de un comando o un estado que el revisor no puede leer, con su extracto. Si no hay, omitir esta sección.>
 
 ## Tu tarea
 
