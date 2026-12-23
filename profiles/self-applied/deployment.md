@@ -30,6 +30,8 @@ No hay servidor QA ni producción tradicional.
 
 **Modelo de integración.** El mantenedor integra directo a la rama principal, sin pull request. El pull request es la vía de quien no tiene permiso de escritura, y su contenido se incorpora según § "Incorporar un PR".
 
+**Ignorados regenerables.** Para [`../../process/version-control.md`](../../process/version-control.md) § "Worktree de un REQ cerrado" (condición 2), en este profile son regenerables `__pycache__/` y `*.pyc`.
+
 ## Ambiente único: prueba = producción
 
 A diferencia de un proyecto de software, en un proyecto de proceso **no existe ambiente QA separado**. Las sesiones donde se aplica el lineamiento son simultáneamente:

@@ -107,7 +107,7 @@ Cualquier ❌ bloquea cierre — fix + revalidar (ver [delivery.md](../process/d
 ## Trazabilidad
 
 - **Plan aprobado:** `changes/plans/<YYYY-MM-DD>-<nombre>.md` (media/alta: ruta desde la raíz del repo, mismo nombre de archivo que este registro; `—` en trivial/baja/no-formal)
-- **Rama:** `<rama>` (la que el dev nombró en el plan aprobado; sin campo = la principal)
+- **Rama:** `<rama>` (la que el dev nombró en el plan aprobado; sin campo = la principal; si Claude creó un worktree para el REQ: `<rama>` (worktree `<carpeta>`, ruta relativa al clon principal))
 - **Commits:** `esta confirmación` (si cierras el registro en el mismo commit que el entregable) o `<hash>` / `<hash-inicial>..<hash-final>` (si ya se entregó antes). Con confirmación o integración autónoma: un SHA por línea, marcado (autónomo), (OK) o (registro); un rango no sirve
 - **Diff mostrado al dev:** `<sha>`, … (`<gate>`, `<fecha>`) — confirmaciones autónomas que el dev vio antes de que salieran del clon local (ver `process/change-control-gate.md`); una línea por gate
 - **Integración:** `<rama>` `<sha>` (`<fecha>`) — punta remota tras la integración (ver `process/version-control.md` § "Integración a la rama principal")

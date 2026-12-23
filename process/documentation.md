@@ -15,3 +15,7 @@ Qué documentar al cerrar un requerimiento. Paths concretos en [workflow/](../wo
 Los criterios de exclusión (cambios triviales, listas de archivos modificados, estado temporal, decisiones evidentes del código, logs de "qué hicimos hoy") viven en [`../methodology/principles.md`](../methodology/principles.md) § "Anti-patrones".
 
 (El cierre formal del requerimiento — pregunta al usuario y push final — vive en [delivery.md](delivery.md). Esta fase ejecuta solo la documentación pendiente.)
+
+## Al terminar la fase
+
+Si Claude creó un worktree para el REQ, lo quita con su rama local: [`version-control.md`](version-control.md) § "Worktree de un REQ cerrado".
