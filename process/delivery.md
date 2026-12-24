@@ -39,9 +39,14 @@ Los criterios de completitud (obligatorios que bloquean el cierre, checkpoint, c
 
 Antes de ejecutar la entrega final (deploy a prod, `git push` cuando es la entrega final del profile, `pscp`/`ssh`, notificación al cliente), el rol principal (persona) invoca al menos un subagente del profile como último gate adversarial. El briefing describe el **artefacto final + ambiente destino** usando la misma plantilla que Fase 3 (ver [`process/plan-review.md`](plan-review.md) § "Plantilla de briefing").
 
-**Condición de paso**: cero hallazgos abiertos sobre el artefacto final y su ambiente destino — cada hallazgo corregido y re-revisado por un subagente del profile, corregido como menor, o descartado con OK del dev — y la última pasada del gate sobre el artefacto final entero y su ambiente destino («Corte por convergencia y diff entero»).
+**Condición de paso**: cero hallazgos abiertos sobre el artefacto final y su ambiente destino — cada hallazgo corregido y re-revisado por un subagente del profile, corregido como menor, descartado con OK del dev o anotado como defecto anterior al REQ con su pendiente — y la última pasada del gate sobre el artefacto final entero y su ambiente destino («Corte por convergencia y diff entero»).
 
-**Corrección menor**: la corrección que cumple las tres condiciones de [`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)", «Corrección menor», no pide por sí sola otra pasada de este gate ni OK del dev: el rol principal la anota en el registro como aplicada sin re-revisión y la nombra en el reporte de la entrega.
+**Corrección menor**: no pide por sí sola otra pasada de este gate ni OK del dev la corrección que cumple las tres condiciones de [`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)", «Corrección menor», ni la de lo que acompaña a la entrega sin ser parte del entregable:
+
+- el borrador de un menú o de una pregunta al dev;
+- el procedimiento de entrega (los pasos y comandos con que Claude entregará), si la corrección no cambia un comando, el orden de los pasos ni una autorización que toque el destino. Si cambia alguno, el hallazgo cuenta como de fondo sobre el artefacto final y su ambiente destino. El mensaje de un commit no cuenta como parte del comando: su corrección sigue las tres condiciones.
+
+El rol principal la anota en el registro como aplicada sin re-revisión y la nombra en el reporte de la entrega. Si llega después del OK del dev y cambia un dato que la pregunta dice, como el asunto de un commit, pide otro OK; corregir el contenido de un archivo que la pregunta solo nombra, no. Una fila sin resolver del `context-completeness-reviewer` conserva su bloqueo también sobre el menú y el procedimiento («Adicional transversal», abajo).
 
 **Corte por convergencia y diff entero**: rigen como en [`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)", «Corte por convergencia» y «Diff entero antes de cerrar», sobre el artefacto final y su ambiente destino.
 
@@ -61,7 +66,7 @@ El momento del cierre depende de la entrega final del profile (`profiles/<profil
 - **Entrega aparte** — deploy, envío al cliente, aprobación del receptor o push de otro repo: el cierre va después, con la evidencia de la entrega; el paso 6 no aplica.
 - **Sin entrega** (p. ej. research local): el REQ cierra por el criterio de su profile.
 
-El gate de § "Pre-ejecución de Fase 7 (gate de subagente)" queda cerrado antes de la pregunta del paso 4.
+El gate de § "Pre-ejecución de Fase 7 (gate de subagente)" queda cerrado antes de la pregunta del paso 4, o su menú del corte va junto con ella cuando esa pregunta llega antes de la entrega ([`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)", «Corte por convergencia»).
 
 1. Verificar pendientes — sección "Pendiente de entrega" del `active_*.md` del REQ + tareas abiertas. Claude reúne los pendientes de `neb.db` que el REQ resolvió, de los que su registro cita en `### Entra`, y los nombra en la pregunta del paso 4.
 2. Si queda algo por entregar o una tarea abierta → notificar y preguntar si resolverlo antes de cerrar.
@@ -84,7 +89,7 @@ El gate de § "Pre-ejecución de Fase 7 (gate de subagente)" queda cerrado antes
 5. Al confirmar → marcar `Cerrado` en el MD (ver [`workflow/index.md`](../workflow/index.md) § "Estados del requerimiento"). Marcar `Cerrado` y **confirmar+entregar el Change MD son un solo acto**:
    - El commit final y el push del Change MD se ejecutan en el mismo acto de marcar `Cerrado`, sin esperar una indicación separada del dev: son `.md`-only, autónomos por ownership `.md` (ver [change-control.md](change-control-gate.md) y [`process/version-control.md`](version-control.md) § "Push"), salvo donde el push del registro es por sí mismo una entrega del profile: ahí sigue el gate de esa entrega. Cubre el push del **Change MD**, no del entregable.
    - `Cerrado` se marca solo cuando el REQ alcanza el cierre por el criterio de su profile (en `self-applied`, tras la revisión de roles + coherencia; ver `profiles/<profile>/deployment.md`) y, con entrega aparte, con la evidencia de la entrega.
-   - Con push único, `Cerrado` vale cuando `git ls-remote` muestra el SHA entregado. Si el push falla, Claude reintenta bajo el mismo OK solo tras una corrección menor o la regeneración de `CHANGELOG.md` ([`version-control.md`](version-control.md) § "Gate pre-push"), y entonces `**Commits:**` lista los hashes previos y «esta confirmación»; una corrección que no es menor anula el OK y el registro vuelve a su estado anterior.
+   - Con push único, `Cerrado` vale cuando `git ls-remote` muestra el SHA entregado. Si el push falla, Claude reintenta bajo el mismo OK solo tras una corrección menor que no pida otro OK (§ "Pre-ejecución de Fase 7 (gate de subagente)", «Corrección menor») o la regeneración de `CHANGELOG.md` ([`version-control.md`](version-control.md) § "Gate pre-push"), y entonces `**Commits:**` lista los hashes previos y «esta confirmación»; una corrección que no es menor, o una menor que pide otro OK, anula el OK y el registro vuelve a su estado anterior.
    - **Entrega temprana**: si el registro se entregó antes, por un relevo o porque el dev pidió push ([`../workflow/changes.md`](../workflow/changes.md) § "Ciclo de vida del draft"), al cierre solo se confirma/entrega el delta restante del Change MD.
 6. **Entrega final con push único** — entrega el entregable + documentación juntos según `profiles/<profile>/deployment.md`, con `Cerrado` en el mismo push (la integración previa a la rama principal sigue [`version-control.md`](version-control.md) § "Integración a la rama principal"). El entregable sigue su gate de validación/entrega por profile. Con entrega aparte, este paso no aplica: la entrega ya ocurrió.
 7. Proceder a Fase 8.
