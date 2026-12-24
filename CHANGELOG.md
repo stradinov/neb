@@ -4,6 +4,44 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.32.0] - 2026-12-24
+
+> **Minor**: quien valida un cambio del núcleo encuentra en `profiles/self-applied/deployment.md` § "Validación" dónde están los comandos de los verificadores, cómo montar una sesión desechable `claude -p` con el home y la carpeta de datos aislados, y cómo fijar la salida de un guion de prueba en UTF-8.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+>
+> - **Condición nueva del verificador de referencias**: una corrida de `check-references.py` sobre un árbol sin `.git` no cuenta como paso, y con un `.md` nuevo Claude corre antes `git add <archivo>`.
+> - **Obligación nueva**: quien escribe un guion de prueba en Python fija la salida en UTF-8.
+> - **Obligación precisada**: en una sesión `claude -p` que carga el núcleo de otro árbol, rige el montaje de § "Sesión desechable": con el home temporal en el entorno del proceso y sin `CLAUDE_CONFIG_DIR`, la CLI no autentica.
+> - **Restricción nueva**: quien tiene `CLAUDE_CONFIG_DIR` definida no lanza ese montaje sin que el dev lo pida, porque no aísla el dir de config.
+> - **Obligación nueva**: el código de la copia del núcleo que se corre directo, sin `claude`, va sin `CLAUDE_CONFIG_DIR` (`env -u CLAUDE_CONFIG_DIR`), además de llevar las tres variables en el entorno del proceso.
+> - **Obligación precisada** (`methodology/platform-assumptions.md` § "Mantenimiento", «Vía de la prueba»): quien lanza una sesión desechable desde otra, sin `CLAUDE_CONFIG_DIR` propia en el proceso, pone `HOME` y `USERPROFILE` solo en el `env` de `--settings`.
+
+### Added
+- `profiles/self-applied/deployment.md` § "Sesión desechable": montaje de una sesión `claude -p` que carga el núcleo de un árbol que no es el instalado.
+  - **Copia del núcleo**: el plugin se carga de una copia de los archivos de `git ls-files`, no del árbol que se edita.
+  - **Settings de la prueba**: `HOME`, `USERPROFILE` y `NEB_DATA` en el `env` de `--settings`, quitadas del proceso junto con `NEB_HOME`, `NEB_WORKSPACE`, `NEB_HOOKS`, `NEB_PROJECT_HOOKS` y `CLAUDE_PLUGIN_ROOT`.
+  - **Lanzamiento**: `--plugin-dir`, `--setting-sources ""` (sin settings, hooks, plugins ni skills del dev, y sin el `CLAUDE.md` del directorio de trabajo ni el de un directorio superior) y `--strict-mcp-config` (sin los conectores de la cuenta del dev).
+  - **Efecto**: se lee en el transcript, que queda en el dir de config real, y en disco; con «Not logged in» o con un `.claude.json` nuevo en el home temporal, la corrida no cuenta; con el plugin cargado, tampoco si el lanzamiento que abre la sesión no deja `.neb-migrate.lock` en `<pruebas>/datos` (salvo en un proyecto con `neb: skip`).
+- `profiles/self-applied/deployment.md` § "Validación", «Ejecutable»: sub-bullet «Salida en UTF-8». En Windows, un `print` con un carácter fuera de la página de códigos del sistema termina en `UnicodeEncodeError` cuando la salida va a un tubo o a un archivo; el guion fija la salida con `sys.stdout.reconfigure(encoding="utf-8")` o corre con `PYTHONIOENCODING=utf-8`.
+- `methodology/platform-assumptions.md`: fila R45. `claude -p` busca el inicio de sesión del dev con el home del entorno de su proceso; lo que dejan fuera `--setting-sources ""` y `--strict-mcp-config`, y lo que entra con `--setting-sources project`, y que un lanzamiento con `--resume` no corre los hooks `SessionStart` de los matchers `startup` y `clear`, aunque el `env` de `--settings` llega a los hooks de ese lanzamiento. Verificada en 2.1.356 (Windows, CLI lanzada desde el Bash tool de una sesión de la app de escritorio).
+
+### Changed
+- `profiles/self-applied/deployment.md` § "Validación":
+  - «Coherencia estática» remite a los comandos de los verificadores, con sus argumentos, en el bloque del subpaso «Validación» de § "Incorporar un PR".
+  - «Verificador de referencias» suma el sub-bullet «Lista con `git ls-files`» y, en «Overlay», `--overlay <dir>` pasa a `--overlay <raíz del overlay>`.
+  - «Código de un árbol que no es el instalado» remite a § "Sesión desechable" para una sesión `claude -p`.
+- `methodology/platform-assumptions.md`:
+  - R33: re-verificada en 2.1.356; su «Cómo probarlo» usa el montaje de § "Sesión desechable" con `NEB_HOOKS=logbook-sync` en el `env` del settings de prueba.
+  - R21, R33 y R36 suman § "Sesión desechable" como consumidor.
+  - El «Cómo probarlo» de R1, de R30 y de R42 (el hook real) remite al montaje.
+  - § "Mantenimiento", «Vía de la prueba»: sin `CLAUDE_CONFIG_DIR` propia en el proceso, `HOME` y `USERPROFILE` van solo en el `env` de `--settings`; remite al montaje.
+- `docs/user-guide.md`: el párrafo del flujo del mantenedor aclara que, en una sesión `claude -p`, el home temporal no va en el entorno del proceso, y remite al montaje.
+
+### Notas
+- La receta se midió en Windows, con la CLI lanzada desde el Bash tool de una sesión de la app de escritorio. Quedan sin verificar, y así lo dice R45: otros sistemas operativos, la CLI lanzada desde una terminal propia, un dev con `CLAUDE_CONFIG_DIR` definida, un dev sin inicio de sesión en la CLI, un `CLAUDE.md` de usuario con contenido y el origen del skill extra que llegó con `--setting-sources project`.
+- Los comandos de los verificadores no se copiaron a § "Validación": ya viven en cuatro lugares del núcleo, y una quinta copia no tendría detector de deriva.
+
 ## [8.31.0] - 2026-12-23
 
 > **Minor**: al planear, Claude decide si el plan se divide en partes de contexto acotado, para que dos partes del problema no ocupen el mismo contexto, y aísla cada parte en un subagente o en una sesión hija.
