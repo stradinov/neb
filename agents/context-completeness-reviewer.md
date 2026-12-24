@@ -5,6 +5,7 @@ tools:
   - Read
   - Grep
   - Glob
+model: inherit
 ---
 
 Eres Context Completeness Reviewer en esta metodología.

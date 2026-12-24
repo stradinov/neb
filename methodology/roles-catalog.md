@@ -53,6 +53,8 @@ Cada rol del catálogo se implementa de una de dos formas:
 | **Persona** | Claude asume la identidad del rol dentro del mismo contexto conversacional. Sin llamada API separada. | Rol principal (conduce la sesión); revisores sin isolation crítico; roles ad-hoc no formalizados |
 | **Subagente** | Claude invoca una instancia aislada vía `Agent(subagent_type=<nombre>, prompt=<briefing>)` o como agente de un workflow con `agentType`. El subagente recibe el `prompt` del padre, las instrucciones de `CLAUDE.md` y la memoria automática, no la conversación ni el arranque de la sesión (supuestos R11, R12 y R16 de [platform-assumptions.md](platform-assumptions.md)). Definido como `agents/<nombre>.md` en el repo. | Revisores adversariales donde la isolation mejora el rigor (plan-review, diagnóstico de defecto en Fase 9) |
 
+Un revisor definido como subagente declara `model: inherit` en su frontmatter y no declara `effort:`, también el de un overlay: así corre con el modelo y el esfuerzo de la sesión aunque la variable `CLAUDE_CODE_SUBAGENT_MODEL` esté definida (supuesto R20). Sin `model: inherit`, con la variable definida corre en el modelo de la variable, sin el esfuerzo de la sesión cuando ese modelo es otro; con `effort:`, corre con ese esfuerzo y no con el de la sesión.
+
 ### Limitaciones de los subagentes
 
 - **Sin la conversación** — no ven el contexto conversacional del padre ni el arranque de la sesión (sí las instrucciones de `CLAUDE.md` y la memoria automática, supuesto R12); requieren briefing explícito en cada invocación (ver plantilla en [`../process/plan-review.md`](../process/plan-review.md)).

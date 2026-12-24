@@ -73,11 +73,12 @@ Ver lineamiento completo en `methodology/skills.md`.
 
 ## Agregar un subagente
 
-1. Crear `agents/<nombre>.md` con frontmatter `name`, `description` (cuándo invocarlo) y `tools: [Read, Grep, Glob]` (ampliar solo si el rol necesita una capacidad fuera de ese set — escritura, o lectura de red como `WebFetch` para `fact-check-reviewer` — justificándola en el body). Body = prompt de sistema del rol, que cita o referencia el foco ya definido en `methodology/roles-catalog.md` o `profiles/<profile>/roles.md` — sin duplicar contenido; la metodología sigue siendo fuente única. Bajo el plugin, el agente se expone solo por existir en `agents/<nombre>.md` (auto-discovery; no hay registro en un script).
+1. Crear `agents/<nombre>.md` con frontmatter `name`, `description` (cuándo invocarlo) y `tools: [Read, Grep, Glob]` (ampliar solo si el rol necesita una capacidad fuera de ese set — escritura, o lectura de red como `WebFetch` para `fact-check-reviewer` — justificándola en el body). Todo agente que revisa lleva además `model: inherit`, sin `effort:` (supuesto R20 de [`methodology/platform-assumptions.md`](methodology/platform-assumptions.md)). Body = prompt de sistema del rol, que cita o referencia el foco ya definido en `methodology/roles-catalog.md` o `profiles/<profile>/roles.md` — sin duplicar contenido; la metodología sigue siendo fuente única. Bajo el plugin, el agente se expone solo por existir en `agents/<nombre>.md` (auto-discovery; no hay registro en un script).
 2. En `methodology/roles-catalog.md` tabla "Resumen de roles": cambiar columna "Impl." de `persona` a `**subagente** (\`<nombre>\`)` para el rol correspondiente.
 3. En `profiles/<profile>/roles.md` del profile que usa el subagente: anotar `— \`subagente\` (\`agents/<nombre>.md\`)` junto al nombre del rol.
 4. Verificar que `process/plan-review.md` paso 2 cubra la lógica de despacho para el nuevo subagente (no debería requerir cambio si el algoritmo ya distingue por presencia de `.md` en `agents/`).
-5. Bump minor + nuevo fragmento `changelog.d/<version>.md` + correr `py bootstrap/assemble-changelog.py`.
+5. Al crear un agente o editar el frontmatter de uno, Claude corre `py -m unittest discover -s hooks/tests -p test_agents_frontmatter.py`: la prueba falla si un agente no lleva `model: inherit`. Si el agente no revisa —su rol no figura como revisor en la columna «Tipo» de `methodology/roles-catalog.md` § "Resumen de roles" ni en el `roles.md` de ningún profile que lo despacha—, Claude lo suma a `EXENTOS` en esa prueba; un agente funcional que revisa, como `correspondence-fact-checker`, no es exento.
+6. Bump minor + nuevo fragmento `changelog.d/<version>.md` + correr `py bootstrap/assemble-changelog.py`.
 
 Ver definición técnica del modelo persona/subagente en [`methodology/roles-catalog.md`](methodology/roles-catalog.md) § "Implementación de roles".
 

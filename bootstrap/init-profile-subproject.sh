@@ -171,7 +171,7 @@ if [ "$TARGET" = "overlay" ]; then
   info "     - Definir el rol principal del profile; heredar revisores del overlay o definir propios"
   info ""
   info "  3. Si el profile define revisores propios (subagentes):"
-  info "     - Crear <overlay>/agents/<nombre>.md y registrarlo en tu instalador local de agents"
+  info "     - Crear <overlay>/agents/<nombre>.md, con 'model: inherit' y sin 'effort:' en su frontmatter, y registrarlo en tu instalador local de agents"
   info ""
   info "El profile NO se publica al núcleo neb. Vive solo en tu overlay."
 else

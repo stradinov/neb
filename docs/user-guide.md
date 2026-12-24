@@ -164,7 +164,7 @@ El agente los descubre automáticamente.
 
 Un profile puede definir revisores adversariales propios (por dimensión: seguridad, datos, convenciones) que actúan en el plan-review.
 
-1. Crear `agents/<nombre>.md` con los campos `name`, `description` y `tools`.
+1. Crear `agents/<nombre>.md` con los campos `name`, `description`, `tools` y `model: inherit`, sin `effort`. Así el revisor corre con el modelo y el esfuerzo de tu sesión aunque tengas definida la variable `CLAUDE_CODE_SUBAGENT_MODEL`.
 2. El cuerpo constituye el prompt de sistema del rol.
 
 Los agents se auto-descubren del plugin: basta con crear el `agents/<nombre>.md`. Tras agregarlo, `/reload-plugins` lo carga sin reiniciar; en una sesión nueva ya quedan disponibles.

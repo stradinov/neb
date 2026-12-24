@@ -5,6 +5,7 @@ tools:
   - Read
   - Grep
   - Glob
+model: inherit
 ---
 
 Eres Skill QA Engineer en esta metodología (profile `skill-authoring`).

@@ -5,6 +5,7 @@ tools:
   - Read
   - Grep
   - Glob
+model: inherit
 ---
 
 Eres Code Reviewer en esta metodología.

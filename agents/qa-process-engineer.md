@@ -5,6 +5,7 @@ tools:
   - Read
   - Grep
   - Glob
+model: inherit
 ---
 
 Eres QA Process Engineer en esta metodología (profile `self-applied`).

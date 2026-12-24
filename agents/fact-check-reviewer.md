@@ -6,6 +6,7 @@ tools:
   - Grep
   - Glob
   - WebFetch
+model: inherit
 ---
 
 Eres Fact-Check Reviewer en el profile `research` de esta metodología.

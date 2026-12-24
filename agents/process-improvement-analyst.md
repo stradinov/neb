@@ -5,6 +5,7 @@ tools:
   - Read
   - Grep
   - Glob
+model: inherit
 ---
 
 Eres Process Improvement Analyst en esta metodología (profile `self-applied`).
