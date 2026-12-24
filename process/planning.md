@@ -51,6 +51,10 @@ El plan de elaboración incluye: rango de tiempo, elementos del entregable con u
 
 Si el plan agrega un almacén o un campo que guarda un dato sobre el estado del repo o de un sistema —una tabla o una columna de `neb.db`, un campo de la memoria o de la plantilla de un artefacto—, declara la clase de cada uno ([`../methodology/principles.md`](../methodology/principles.md) § "Fuente de verdad: el repo y el estado actual"). El que no cae en ninguna clase es derivable, o es un dato de un ambiente o de un tercero sin marca de verificación, que solo orienta. Del derivable, el plan nombra la consulta que lo da y, si aun así propone persistirlo, lo presenta como decisión del dev con su tradeoff y con la variante que no lo persiste como opción.
 
+## División del plan
+
+Todo plan de complejidad media o alta lleva, después de su línea `**Plan-review:**`, la línea `**División:**`; el que se divide en partes de contexto acotado trae además la sección `## División`. Antes de escribirlas, Claude lee [`plan-division.md`](plan-division.md): qué lleva el plan, cuándo una parte es acotada, cómo se aísla cada una (subagente o sesión hija) y cómo se ejecuta un plan dividido.
+
 ## Riesgo de regresión
 
 El catálogo de niveles (Bajo/Medio/Alto con criterios y ejemplos) vive en [`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Niveles de riesgo de regresión". Reglas de proceso que lo aplican al plan:

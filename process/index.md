@@ -14,3 +14,4 @@ Pasos prácticos secuenciales: fases (1–9), gates, comandos, convenciones de a
 8. [Change control gate](change-control-gate.md) — gate de autorización antes de confirmar cambios (Fase 4).
 9. [Roles invocation](roles-invocation.md) — selección de roles por contexto, algoritmo de detección, modo de anuncio, cobertura mínima por fase.
 10. [Upstream contribution](upstream-contribution.md) — aporte al núcleo por pull request cuando el dev no tiene permiso de escritura en su repo. *(Fase 9)*
+11. [Plan division](plan-division.md) — cuándo un plan se divide en partes de contexto acotado, cómo se aísla cada una (subagente o sesión hija) y cómo se ejecuta. *(Fases 3–4)*

@@ -27,6 +27,10 @@ NO usar para: bug fix de una línea, renombres triviales, tareas exploratorias.
 
 Antes de cada confirmación del cambio que toque el entregable del proyecto destino, Claude espera OK explícito del dev, salvo las excepciones declaradas (entre ellas la confirmación autónoma, que solo el adoptante activa). La regla canónica (alcance, granularidad, excepciones) vive en [`change-control.md`](change-control-gate.md) § "Autorización de la confirmación del cambio"; su concretización git (qué es un `git commit`, exclusiones de gobernanza) en [`process/version-control.md`](version-control.md).
 
+## Plan dividido
+
+Si el plan aprobado trae `**División:** <n> partes`, la sesión que lo planeó abre, recibe y junta las partes según [`plan-division.md`](plan-division.md) § "Ejecución", y el gate de cierre de abajo corre sobre el diff entero del REQ, con las partes ya juntas. La sesión que recibe una parte por encargo lee ese archivo antes de editar.
+
 ## Cierre de Fase 4 (gate de subagente)
 
 Antes de declarar Fase 4 terminada y transicionar a Fase 5, el rol principal (persona) invoca al menos un subagente del profile como gate adversarial del **artefacto implementado** — no del plan. El subagente recibe un briefing explícito con el artefacto final usando la misma plantilla que Fase 3 (ver [`process/plan-review.md`](plan-review.md) § "Plantilla de briefing"), adaptando la sección "Plan propuesto" para describir el artefacto producido. Con este gate abierto solo se avanza por la salida de «Corte por convergencia», «Cuándo va el menú».

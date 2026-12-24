@@ -4,6 +4,37 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.31.0] - 2026-12-23
+
+> **Minor**: al planear, Claude decide si el plan se divide en partes de contexto acotado, para que dos partes del problema no ocupen el mismo contexto, y aísla cada parte en un subagente o en una sesión hija.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+>
+> - **Obligación nueva**: todo plan de complejidad media o alta lleva, después de `**Plan-review:**`, la línea `**División:**` (`no — <condición que no se cumple>: <en qué falla>` o `<n> partes`). Rige desde la siguiente aprobación, re-aprobación o plan delta; a un plan ya aprobado no se le agrega.
+> - **Sin OK aparte**: si el plan se divide, la sesión que lo planeó abre las partes tras el OK del plan, sin otro OK, y lo reporta. **Costo**: cada sesión hija carga el arranque completo más su encargo.
+
+### Added
+- `process/plan-division.md`, sede de la regla, leída a demanda:
+  - **Qué lleva el plan**: la línea `**División:**` y, si divide, la sección `## División` con una fila por parte (archivos que escribe, aislamiento, REQ, dónde escribe, qué devuelve y flujos del plan de pruebas que valida).
+  - **Parte acotada**: una parte se separa solo si tiene contexto propio, independencia, escritura disjunta y validación propia; el plan se divide solo si al menos dos partes cumplen las cuatro.
+  - **Aislamiento**: subagente, si la parte no necesita decisiones del dev, no tiene gate propio y termina antes de que la sesión que planeó acabe lo que no es parte acotada; sesión hija, si necesita decisiones del dev, tiene un gate propio que no es la entrega final o sigue después; si nada queda fuera de las partes, la duración no decide. El subagente no confirma ni abre sesiones; la hija confirma según `process/change-control-gate.md`; el OK de un gate no pasa de una sesión a otra.
+  - **Sesión hija, mismo REQ o REQ propio**: por omisión es parte del mismo REQ, toma el plan del registro, no escribe el registro ni el `active_*.md` y no cierra; con entrega final propia, o si el plan decide que se valide y se cierre aparte, sin esperar a las demás, es un REQ propio, que cuenta entre las partes, sale del alcance del plan y queda como pendiente citado en el registro.
+  - **Encargo** y **Ejecución**: qué lleva el encargo de cada parte; apertura con contexto nuevo; anotación de cada parte en «Avances realizados» del registro al abrirla y al recibirla, sin tocar `**Rama:**` (la carpeta y la rama propias de una parte van solo en esa anotación, y quitarlas al cerrar pide OK); quien retoma el REQ hereda recibir y juntar las partes; cada parte edita solo los archivos de su fila; el reporte de una parte no es evidencia; la sesión que planeó junta las ramas, corre el gate de Fase 4 sobre el diff entero y no cierra con una parte del mismo REQ abierta.
+- `methodology/platform-assumptions.md`, fila R44: una sesión de la app de escritorio abre otra sesión; la que abre con contexto nuevo recibe el arranque completo y su encargo, y su reporte vuelve a la sesión que la abrió. El arranque directo procede solo en un turno que inició un mensaje del dev; en un turno que inició un aviso, queda como tarjeta. La CLI no interactiva no trae esa herramienta.
+- `methodology/vocabulary.md` § "Índice de términos canónicos": «Parte (de un plan dividido)» y «Sesión hija».
+
+### Changed
+- `process/planning.md`: § "División del plan", que manda leer la sede antes de escribir la línea. `process/execution.md`: § "Plan dividido". `process/index.md`: alta del documento.
+- `workflow/approved-plans.md` § "Contenido" y `templates/approved-plan.md.template`: el plan aprobado lleva la línea `**División:**` y, si se divide, la sección `## División`.
+- `methodology/platform-assumptions.md`: R6, R11, R12 y R17 suman la sede como consumidor y la evidencia del 2026-12-23 (app, motor 2.1.352). R11 y R12 anotan que, en la app, un subagente puede recibir como fondo mensajes que el dev tecleó en la sesión que lo lanza. En R36 y en § "Mantenimiento" («Vía de la prueba»), «sesión madre» y «sesión hija» pasan a «la sesión que lanzó la prueba» y «la sesión desechable»: «sesión hija» queda para la de un plan dividido.
+- `docs/how-it-works.md`: el gate de plan-review nombra la línea `**División:**`.
+
+### Notas
+- Sin probar: una sesión hija con copia de la conversación o con worktree propio, el arranque directo cuando el OK del dev llega por menú o por `ExitPlanMode` en un turno que él inició, y la CLI interactiva.
+- Sin probar, de la regla: una sesión hija abierta con la herramienta de la app con el encargo de una parte (las «hijas» de la validación fueron `claude -p` 2.1.356 con el encargo como primer mensaje, el núcleo solo y `sonnet`), y el lado de la sesión que planeó en § "Ejecución": apertura, anotación en el registro, retorno y «Juntar y cerrar» con ramas propias.
+- Fuera de alcance: `/neb-usage` no atribuye a un REQ el uso de una sesión hija que no toca su registro, y la captura de la bitácora de una hija sobrescribe la sesión, la rama y el commit del trabajo del REQ.
+- Ningún hook ni prueba cambia.
+
 ## [8.30.1] - 2026-12-23
 
 > **Patch**: `/neb-usage` ya tiene precio para Claude Opus 5.6 y Sonnet 5.6, y corrige el de Opus 4.5. Ninguna regla cambia de fuerza ni de alcance. **Al actualizar**: nada que hacer; los registros ya escritos no se reescriben, ni los de total parcial ni los que usaron `claude-opus-4-5`, cuyo costo salió al triple.
