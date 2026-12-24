@@ -36,23 +36,25 @@
 
 ### Resultado
 
-(Obligatorio en complejidad media/alta. Para baja, marcar el checklist arriba con `[x]` basta.)
+(Obligatorio en complejidad media/alta. Para baja, marcar el checklist arriba con `[x]` basta; un ítem que el dev acepta sin cumplir queda `- [ ]` con la anotación de la ⚠️.)
 
 <!-- Una fila por flujo del plan de pruebas: su número y su nombre corto, con el prefijo `[crítico]` copiado del plan.
-     Un flujo agregado o cambiado durante la implementación se anota en `## Incidencias` y entra aquí como fila `(agregada)`. -->
+     Un flujo agregado o cambiado durante la implementación se anota como desvío en `## Plan de elaboración` y entra aquí como fila `(agregada)`.
+     ✅ cumple su criterio · ❌ no cumple · ⚠️ no cumple y el dev la aceptó: lleva el dato medido, la fecha del OK
+     y el pendiente que la sigue, o «no admite corrección». -->
 
 | # | Flujo | Resultado |
 |---|-------|-----------|
-| 1 |       | ✅ \| ❌    |
+| 1 |       | ✅ \| ❌ \| ⚠️ |
 | 2 | `[crítico]` <flujo> |       |
 
 **Fecha:** YYYY-MM-DD
 **Validador:** dev (default; nombrar solo si fue Claude o validación delegada)
 **SHA validado:** `<hash>` (commit cuyo contenido se probó; lo usa la integración autónoma, ver `process/version-control.md` § "Integración a la rama principal")
 
-Cualquier ❌ bloquea cierre — fix + revalidar (ver [delivery.md](../process/delivery.md) § "Definición de done").
+Cualquier ❌ bloquea cierre — fix + revalidar, o la aceptación del dev, que la deja en ⚠️ (ver [done-criteria.md](../methodology/done-criteria.md) § "Obligatorios (bloquean el cierre)", «Fila aceptada sin cumplir»). El criterio de un flujo no se cambia después de su primera medición.
 
-**Riesgo medio/alto** requiere ≥1 fila con prefijo `[crítico]` (flujos sensibles a re-validar); en media/alta el prefijo se copia del plan de pruebas del plan aprobado. Si una fila `[crítico]` está ❌, el cierre se bloquea.
+**Riesgo medio/alto** requiere ≥1 fila con prefijo `[crítico]` (flujos sensibles a re-validar); en media/alta el prefijo se copia del plan de pruebas del plan aprobado. Si una fila `[crítico]` está ❌, el cierre se bloquea; en ⚠️, no.
 
 ## Plan de elaboración
 
@@ -69,7 +71,8 @@ Cualquier ❌ bloquea cierre — fix + revalidar (ver [delivery.md](../process/d
 
 ## Incidencias
 
-<!-- Cambios menores surgidos durante la implementación. Qué fue, cómo se resolvió, impacto en deploy. -->
+<!-- Solo lo que cuenta como incidencia según [`metrics.md`](../workflow/metrics.md) § "Definiciones operativas" (un cambio menor de alcance no planeado; en un profile de proceso, lo que la entrega agrega o quita respecto del alcance aprobado, o un defecto ajeno a lo planeado que corrige): qué fue, cómo se resolvió, impacto en deploy.
+     Un desvío del plan que no es incidencia va en «Plan de elaboración»; lo demás, en «Avances realizados». -->
 
 ## Relevo
 

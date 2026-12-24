@@ -7,10 +7,13 @@ Criterios que determinan cuándo un **requerimiento** está terminado. Lo que se
 ## Obligatorios (bloquean el cierre)
 
 - [ ] **Plan de pruebas completado** — según complejidad, verificado en el registro del requerimiento (Change MD):
-  - **Media/alta**: tabla `### Resultado` del [`change.md.template`](../templates/change.md.template) sin ❌. Cualquier ❌ requiere fix + revalidar.
-  - **Baja**: checklist `- [x]` del Plan de pruebas suficiente.
+  - **Media/alta**: tabla `### Resultado` del [`change.md.template`](../templates/change.md.template) sin ❌. Un ❌ se resuelve con fix + revalidar o con la aceptación del dev («Fila aceptada sin cumplir», abajo).
+  - **Baja**: checklist `- [x]` del Plan de pruebas suficiente; un ítem aceptado sin cumplir queda `- [ ]` con la anotación de «Fila aceptada sin cumplir».
   - **Validación implícita** (sin artefactos, ver [`../process/delivery.md`](../process/delivery.md) § "Validación"): se omite la tabla; cierre por confirmación inline del dev.
-- [ ] **Flujos críticos** — si el riesgo de regresión es `medio`/`alto` (ver [`../process/planning.md`](../process/planning.md) § "Riesgo de regresión"): la tabla `### Resultado` incluye ≥1 fila con prefijo `[crítico]` (en media/alta, copiado del plan de pruebas del plan aprobado) y todas las filas `[crítico]` están en ✅. Cualquier `[crítico]` con ❌ bloquea cierre.
+  - **Fila aceptada sin cumplir**: el dev puede entregar y cerrar con una fila del plan de pruebas que no cumple si la pregunta que lo autoriza dice qué fila es, si es `[crítico]`, qué se midió contra qué criterio y que la alternativa es corregir y revalidar. La fila queda en ⚠️ con el dato medido, la fecha del OK y el pendiente que la sigue, o «no admite corrección».
+    - El criterio de un flujo no se cambia después de su primera medición: ✅ es solo lo que cumple ese criterio. Un flujo que cambia después entra como fila `(agregada)`, y la fila original conserva su resultado.
+    - La aceptación no alcanza un flujo sin medir (cerrar sin evidencia de la entrega final sigue § "Confirmación post-entrega", punto 2) ni un gate, y cede ante la regla más estricta de un profile.
+- [ ] **Flujos críticos** — si el riesgo de regresión es `medio`/`alto` (ver [`../process/planning.md`](../process/planning.md) § "Riesgo de regresión"): la tabla `### Resultado` incluye ≥1 fila con prefijo `[crítico]` (en media/alta, copiado del plan de pruebas del plan aprobado) y todas las filas `[crítico]` están en ✅ o en ⚠️ por aceptación del dev. Un `[crítico]` con ❌ bloquea el cierre.
 - [ ] **Validación superada** — usuario o Claude confirmó (o cliente aprobó, según profile). Claude registra fecha.
 - [ ] **Sin tareas abiertas** — todas en `completed`, ninguna `in_progress`.
 

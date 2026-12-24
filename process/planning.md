@@ -56,11 +56,11 @@ Si el plan agrega un almacén o un campo que guarda un dato sobre el estado del 
 El catálogo de niveles (Bajo/Medio/Alto con criterios y ejemplos) vive en [`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Niveles de riesgo de regresión". Reglas de proceso que lo aplican al plan:
 
 - Riesgo `bajo` no requiere flujo crítico identificado.
-- Riesgo `medio`/`alto` exige ≥1 fila con prefijo `[crítico]` en el plan de pruebas. Cada fila de la tabla `### Resultado` del [`change.md.template`](../templates/change.md.template) copia ese prefijo, y ahí lo lee el gate de cierre: una fila `[crítico]` con ❌ bloquea el cierre (ver [`../methodology/done-criteria.md`](../methodology/done-criteria.md)).
+- Riesgo `medio`/`alto` exige ≥1 fila con prefijo `[crítico]` en el plan de pruebas. Cada fila de la tabla `### Resultado` del [`change.md.template`](../templates/change.md.template) copia ese prefijo, y ahí lo lee el gate de cierre: una fila `[crítico]` con ❌ bloquea el cierre mientras el dev no la acepte (ver [`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Obligatorios (bloquean el cierre)", «Fila aceptada sin cumplir»).
 - Antes de aprobar el plan con riesgo medio/alto: enumerar dependientes (escritura/procesamiento y lectura/display) — vía grep, LSP, lectura directa o inferencia de contexto conocido.
 - Si el plan lee o escribe registros con un campo de estado (columna `status`, ENUM, bandera como `dirty`): listar todos los valores del estado y declarar qué hace el flujo con cada uno, incluidos los que no toca. Declarar también si un registro ya procesado puede volver a entrar o seguir cambiando. Un estado que el plan no menciona es un dependiente sin enumerar.
 
-El plan de pruebas incluye: flujos a validar, criterios de éxito, orden, y quién ejecuta cada uno. El usuario valida directamente o delega a Claude (Claude solicita los datos necesarios — ver [delivery.md](delivery.md)). Un flujo agregado o cambiado durante la implementación se anota en `## Incidencias` del Change MD y entra a `### Resultado` como fila `(agregada)`.
+El plan de pruebas incluye: flujos a validar, criterios de éxito, orden, y quién ejecuta cada uno. El usuario valida directamente o delega a Claude (Claude solicita los datos necesarios — ver [delivery.md](delivery.md)). Un flujo agregado o cambiado durante la implementación se anota como desvío en `## Plan de elaboración` del Change MD y entra a `### Resultado` como fila `(agregada)`.
 
 Cierre: **"¿De acuerdo con este plan?"**
 

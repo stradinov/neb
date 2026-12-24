@@ -4,6 +4,34 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.30.0] - 2026-12-23
+
+> **Minor**: el dev puede entregar y cerrar un requerimiento aceptando una fila del plan de pruebas que no cumple, en una pregunta que nombra la fila; la fila queda en ⚠️. Antes, `methodology/done-criteria.md` solo preveía «fix + revalidar», y varios REQ resolvieron el caso por su cuenta, unos con ⚠️ y otros reescribiendo el criterio.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+>
+> - **Relaja**: un ❌, también en una fila `[crítico]`, deja de bloquear el cierre si el dev lo acepta en una pregunta que dice qué fila es, si es `[crítico]`, qué se midió contra qué criterio y que la alternativa es corregir y revalidar.
+> - **Endurece**: el criterio de un flujo no se cambia después de su primera medición; un flujo que cambia después entra como fila `(agregada)` y la original conserva su resultado; la integración autónoma no pasa con una fila ⚠️; y el push autónomo de un profile de proceso pide el OK del dev si una fila no cumple y el dev no la ha aceptado. Costo: una fila cuyo criterio estaba mal planteado también queda en ⚠️ y pide el OK del dev, aunque el entregable sea correcto.
+> - **Cambia qué va en `## Incidencias`** del Change MD: solo lo que `workflow/metrics.md` § "Definiciones operativas" cuenta como incidencia.
+
+### Added
+- `methodology/done-criteria.md` § "Obligatorios (bloquean el cierre)": «Fila aceptada sin cumplir». Dice qué debe llevar la pregunta, qué anota la fila (⚠️ con el dato medido, la fecha del OK y el pendiente que la sigue, o «no admite corrección») y qué no alcanza: un flujo sin medir, un gate y la regla más estricta de un profile. En complejidad baja, el ítem aceptado queda `- [ ]` con esa anotación.
+- `process/delivery.md` § "Cierre del requerimiento", paso 4: «Fila que no cumple». Lo normal sigue siendo corregir y revalidar; cuando no se corrige, la pregunta ofrece corregir o aceptar. Va en la pregunta que autoriza la entrega final si la fila corre antes de ella (si esa entrega es autónoma, Claude pregunta antes de entregar) y, si no, en la de cierre. Un OK a una pregunta que no nombró la fila no la acepta, y la aprobación del receptor no lo sustituye. Una fila aceptada no se vuelve a preguntar ni impide el cierre diferido, salvo que una corrección posterior toque lo que mide: se mide de nuevo y la aceptación anterior no cubre el resultado nuevo. Rige también en la pregunta propia del profile.
+- `templates/change.md.template`: marca ⚠️ en la tabla `### Resultado`, con su leyenda.
+
+### Changed
+- `methodology/done-criteria.md`: «Flujos críticos» admite filas `[crítico]` en ⚠️ por aceptación del dev; en ❌ siguen bloqueando el cierre.
+- `process/delivery.md`: § "Validación" y la transición «Validación falla» nombran la aceptación; tras una falla al entregar, cerrar aceptándola pide una pregunta de cierre nueva, porque el OK que caducó no la cubre.
+- `process/version-control.md`: el piso 1 de la integración autónoma pasa a «ninguna fila ❌ ni ⚠️»; en § "Push", el push autónomo de los profiles de proceso no sale con una fila que no cumple y que el dev no ha aceptado.
+- `process/change-control-gate.md`: la excepción del entregable `.md` de los profiles de proceso nombra ese mismo caso.
+- `profiles/self-applied/deployment.md` § "Deploy": publicar un entregable solo `.md` deja de ser autónomo en ese mismo caso.
+- `process/planning.md` § "Riesgo de regresión": una fila `[crítico]` con ❌ bloquea el cierre mientras el dev no la acepte; un flujo agregado o cambiado durante la implementación se anota como desvío en `## Plan de elaboración`, ya no en `## Incidencias`. `workflow/approved-plans.md` § "Ciclo de vida": los desvíos menores van en `## Plan de elaboración`; en `## Incidencias`, solo el que además cuenta como incidencia.
+- `templates/change.md.template`: el comentario de `## Incidencias` remite a la definición de `workflow/metrics.md`; las frases de cierre nombran la aceptación y que el criterio no se cambia después de medir.
+
+### Notas
+- Origen: retroalimentación de Fase 9 del REQ `neb-redaccion-arranque-tanda-1`, que cerró con una fila ⚠️ y otra con el criterio ajustado después de medir, por vacío normativo.
+- Los registros ya cerrados no se migran: la regla rige desde la siguiente pregunta de entrega o de cierre.
+
 ## [8.29.0] - 2026-12-23
 
 > **Minor**: resuelve las dudas abiertas del «Corte por convergencia» y de la «Corrección menor» de los gates de subagente de Fase 4 y de Fase 7, tras el primer REQ que usó el corte (`neb-redaccion-arranque-tanda-1`, 8.24.0): el menú del corte llegó junto con la pregunta de OK sin regla que lo permitiera, 36 de 37 correcciones del gate de Fase 7 pidieron re-revisión o decisión del dev sin tocar el entregable, y la convergencia contó reportes en vez de defectos.

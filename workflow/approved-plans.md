@@ -35,7 +35,7 @@ El plan trae la sección obligatoria `## Plan de pruebas` ([`process/planning.md
 | Re-aprobación | Commit nuevo sobre el mismo archivo. La versión anterior queda en el historial de git y rige el último plan aprobado |
 | Entrega | Con el mismo ciclo y los mismos gates que su registro ([changes.md](changes.md) § "Ciclo de vida del draft"), incluida la entrega inmediata al relevar |
 
-Entre aprobaciones el archivo no se edita: un cambio de plan es una aprobación nueva. Los desvíos menores van en el Change MD (`## Plan de elaboración` y `## Incidencias`).
+Entre aprobaciones el archivo no se edita: un cambio de plan es una aprobación nueva. Los desvíos menores van en el Change MD, en `## Plan de elaboración`; el que además cuenta como incidencia ([`metrics.md`](metrics.md) § "Definiciones operativas") se anota en `## Incidencias`.
 
 ## Vías de persistencia
 
