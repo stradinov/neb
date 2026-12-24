@@ -252,9 +252,9 @@ class Precios(unittest.TestCase):
 
     def test_critico_fable_5_2_y_sonnet_5_5(self):
         """8.11.0 (PD-1065). Verifica razones, no los números copiados: la lectura de caché de Fable 5.2 es 0.025× su
-        entrada (la razón que da la fuente: skill `claude-api`, tabla de modelos del 2026-11-03) y la de Sonnet 5.5,
-        0.05× (se deriva de los precios de la fuente, $0.10 sobre $2.00); las escrituras de Fable 5.2, 1.25× (5 min) y
-        2× (1 h)."""
+        entrada (la razón que daba la fuente de entonces: skill `claude-api`, tabla de modelos del 2026-11-03) y la de
+        Sonnet 5.5, 0.05× (se deriva de los precios de la fuente, $0.10 sobre $2.00); las escrituras de Fable 5.2,
+        1.25× (5 min) y 2× (1 h)."""
         prices = ut.load_pricing()
         f = prices["claude-fable-5-2"]
         for campo in ("input_per_mtok", "output_per_mtok", "cache_write_per_mtok", "cache_write_1h_per_mtok",
@@ -269,6 +269,23 @@ class Precios(unittest.TestCase):
         self.assertGreater(ut.cost(llamada, prices), 0)
         total, *_ = ut.summarize([dict(llamada, agent=ut.MAIN, req="r")], prices)
         self.assertFalse(total["partial"])
+
+    def test_precio_por_tipo_de_opus_5_6_sonnet_5_6_y_los_4_5(self):
+        """PD-1263. Fija el costo de un millón de tokens de cada tipo por separado: ni una tabla mal escalada (conserva
+        las razones) ni dos precios intercambiados (conservan la suma) pasan. Filas de
+        https://platform.claude.com/docs/en/about-claude/pricing, leída el 2026-12-23."""
+        opus_4_5, sonnet_4_5 = (5, 25, 6.25, 10, 0.50), (3, 15, 3.75, 6, 0.30)
+        filas = {"claude-opus-5-6": (4, 20, 5, 8, 0.20), "claude-sonnet-5-6": (2, 10, 2.50, 4, 0.10),
+                 "claude-opus-4-5": opus_4_5, "claude-opus-4-5-20251101": opus_4_5,
+                 "claude-sonnet-4-5": sonnet_4_5, "claude-sonnet-4-5-20250929": sonnet_4_5}
+        prices = ut.load_pricing()
+        for modelo, fila in filas.items():
+            for tipo, usd in zip(("in", "out", "cw5", "cw1", "cr"), fila):
+                with self.subTest(modelo=modelo, tipo=tipo):
+                    llamada = self.call(model=modelo, **{tipo: 1_000_000})
+                    total, *_ = ut.summarize([dict(llamada, agent=ut.MAIN, req="r")], prices)
+                    self.assertFalse(total["partial"])
+                    self.assertAlmostEqual(total["usd"], usd)
 
 
 class Escritura(unittest.TestCase):

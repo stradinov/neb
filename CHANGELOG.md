@@ -4,6 +4,17 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.30.1] - 2026-12-23
+
+> **Patch**: `/neb-usage` ya tiene precio para Claude Opus 5.6 y Sonnet 5.6, y corrige el de Opus 4.5. Ninguna regla cambia de fuerza ni de alcance. **Al actualizar**: nada que hacer; los registros ya escritos no se reescriben, ni los de total parcial ni los que usaron `claude-opus-4-5`, cuyo costo salió al triple.
+
+### Fixed
+- `hooks/pricing.yml`, con la página de precios de Anthropic (https://platform.claude.com/docs/en/about-claude/pricing, leída el 2026-12-23) como fuente de toda la tabla:
+  - Precio de `claude-opus-5-6` (entrada 4.00, salida 20.00, escritura de caché 5.00 y 8.00, lectura 0.20) y de `claude-sonnet-5-6` (2.00, 10.00, 2.50 y 4.00, 0.10). Sin ellos, las llamadas a esos modelos contaban $0 y el total del REQ quedaba parcial (`PD-1263`, `PD-1225`).
+  - `claude-opus-4-5` pasa de 15.00 y 75.00 a 5.00 y 25.00, con su caché, y suma su ID fechado, `claude-opus-4-5-20251101`; `claude-sonnet-4-5` suma la escritura de caché de 1 h (6.00), que el medidor ya calculaba con el múltiplo por omisión, y suma su ID fechado, `claude-sonnet-4-5-20250929`.
+  - Salen las marcas «Sin verificar» (Opus 4.5 y Sonnet 4.5) y `[asumido]` (la caché en el tramo largo de Haiku 5.5): la página da esos datos. Los demás precios coinciden con ella.
+- **Pruebas**: `hooks/tests/test_usage_tracker.py` fija, por separado, el costo de un millón de tokens de cada tipo en los modelos agregados o corregidos, y que su total no queda parcial.
+
 ## [8.30.0] - 2026-12-23
 
 > **Minor**: el dev puede entregar y cerrar un requerimiento aceptando una fila del plan de pruebas que no cumple, en una pregunta que nombra la fila; la fila queda en ⚠️. Antes, `methodology/done-criteria.md` solo preveía «fix + revalidar», y varios REQ resolvieron el caso por su cuenta, unos con ⚠️ y otros reescribiendo el criterio.
