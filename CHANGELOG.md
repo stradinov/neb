@@ -4,6 +4,28 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.33.0] - 2026-12-28
+
+> **Minor**: los pasajes que decían que el subagente no recibe la conversación quedan consistentes con los supuestos R11 y R12, y R11 dice de qué depende que un subagente reciba, como fondo, entradas del dev.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+>
+> - **Alcance ampliado** (`general/correspondence.md` § "Verificación de los hechos"): las entradas del dev que la plataforma reenvíe al revisor valen como lo que el dev afirma en el encargo: fuente de lo que él decidió o hizo, no del estado de un sistema. `agents/correspondence-fact-checker.md` lo cita.
+> - **Criterio ampliado** (`agents/correspondence-fact-checker.md`, foco «Fuente primaria»): para lo que el dev decidió o hizo, el revisor acepta también una entrada suya reenviada; antes, solo lo leído en las rutas del briefing.
+
+### Changed
+- `methodology/platform-assumptions.md`:
+  - R11: el reenvío se ha visto cuando la sesión que lanza el subagente está en auto mode o en plan mode y tiene entradas del dev posteriores a su última compactación; mientras corre, el subagente puede recibir también las posteriores (visto en 2.1.352). Depende de la versión y de las herramientas del subagente: en 2.1.347 y anteriores, ninguno las recibe. En 2.1.352 las recibe también uno de solo lectura; de 2.1.356 a 2.1.358, no las recibe el que solo tiene `Read`, `Grep` y `Glob` (los agentes de Neb, salvo `fact-check-reviewer`), y sí el que tiene además `Bash`, `Write`, `Edit` o `WebFetch`. Una sesión desechable lanzada desde otra no las reenvía mientras herede `CLAUDECODE` o `CLAUDE_CODE_CHILD_SESSION`. «Cómo probarlo» trae la prueba del reenvío.
+  - R12: «entradas del dev» y «la plataforma» en lugar de «mensajes» y «la app».
+  - Consumidores: `agents/correspondence-fact-checker.md` en R11 y R12, y `process/delivery.md` § "Pre-ejecución de Fase 7 (gate de subagente)" en R11.
+- `methodology/roles-catalog.md` § "Implementación de roles" y § "Limitaciones de los subagentes": la fila «Subagente» y la viñeta «Sin la conversación» llevan la salvedad; las entradas reenviadas no reemplazan el briefing de quien invoca al subagente.
+- `general/correspondence.md` § "Verificación de los hechos", «Mecanismo vigente», y `process/execution.md` § "Cierre de Fase 4 (gate de subagente)", «Mecanismo vigente»: citan los supuestos sin repetir qué recibe el subagente.
+- `agents/correspondence-fact-checker.md`: dice qué puede ver el revisor de la conversación y cómo usarlo; el foco «Fuente primaria» admite también, para lo que el dev decidió o hizo, una entrada suya reenviada.
+
+### Notas
+- Sin verificar, y así lo dice R11: en qué condiciones las reciben los agentes de workflow, la app en plan mode, `bypassPermissions` desde 2.1.352, la CLI interactiva y otras herramientas (p. ej., las de un conector).
+- Ningún hook ni prueba cambia.
+
 ## [8.32.0] - 2026-12-24
 
 > **Minor**: quien valida un cambio del núcleo encuentra en `profiles/self-applied/deployment.md` § "Validación" dónde están los comandos de los verificadores, cómo montar una sesión desechable `claude -p` con el home y la carpeta de datos aislados, y cómo fijar la salida de un guion de prueba en UTF-8.
