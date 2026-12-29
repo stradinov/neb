@@ -8,7 +8,8 @@ Uso:
   usage-tracker.py apply <plugin@marketplace> disable [--settings <settings.json>]
 
   --days N     ventana: transcripts modificados en los últimos N días (por defecto 14 sin --req/--write).
-  --req SLUG   solo las llamadas atribuidas al REQ SLUG (slug = nombre del change MD sin la fecha).
+  --req SLUG   solo las llamadas atribuidas al REQ SLUG (slug = nombre del change MD sin la fecha), con la sección
+               «Sesiones del REQ».
   --write MD   reemplaza el bloque entre <!-- usage-tracker-start --> y <!-- usage-tracker-end --> de MD con
                el gasto de su REQ (el slug sale del nombre de MD si no se da --req). Sin marcadores no escribe.
   --projects   raíz de los transcripts (por defecto <dir de config>/projects).
@@ -24,6 +25,13 @@ Qué cuenta (formato del transcript: supuesto R21 de methodology/platform-assump
     o `active_*.md` la sesión creó o editó (Write/Edit) hasta ese momento; las previas al primer toque, al
     primer REQ tocado; sin toques, «sin REQ». Una llamada de subagente va al REQ vigente en el hilo principal
     a su misma hora.
+  - Sesión hija: si una entrada `user` del hilo principal previa a la primera llamada del asistente trae la línea
+    `Parte-de-REQ: <ruta>/changes/AAAA-MM-DD-<slug>.md` (vale la primera), la sesión arranca en ese REQ, con sus
+    subagentes, hasta que toque otro.
+
+Sesiones del REQ (con --req o --write, solo en la salida; el bloque de --write no la lleva): una fila por sesión con
+  llamadas del REQ: su id, por qué se le atribuye (`encargo` si trae la línea de ese REQ; si no, `toque`), llamadas y
+  USD (con sus subagentes) y la ruta del transcript de su hilo principal.
 
 plugins (solo lectura) — auditoría de los plugins activos: peso fijo contra uso real.
   --days N     ventana de uso (por defecto 90); --settings, el settings de usuario (por defecto
@@ -79,6 +87,9 @@ CHANGE_RE = re.compile(r"[\\/]changes[\\/]\d{4}-\d{2}-\d{2}-([^\\/]+)\.md$", re.
 ACTIVE_RE = re.compile(r"[\\/]active_[^_\\/]+_([^\\/]+)\.md$")
 TRANSCRIPT_RE = re.compile(r"[\\/]\.claude[\\/]projects[\\/].+\.jsonl$")
 CITED_CHANGE_RE = re.compile(r"changes[\\/]\d{4}-\d{2}-\d{2}-([A-Za-z0-9][A-Za-z0-9._-]*?)\.md")
+SEED_MARK = "Parte-de-REQ:"
+SEED_RE = re.compile(r"^[ \t>*`-]*" + SEED_MARK + r"[ \t]*[^\r\n]*?" + CITED_CHANGE_RE.pattern + r"(?![\w-]|\.\w)",
+                     re.MULTILINE)
 DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})-[^\\/]+\.md$")
 
 
@@ -93,18 +104,28 @@ def _ts(value):
         return None
 
 
+def _seed_in(content):
+    """Slug de la primera línea `Parte-de-REQ:` del texto de una entrada `user` (cadena o bloques `text`), o None."""
+    texts = [content] if isinstance(content, str) else [
+        b.get("text") or "" for b in content or [] if isinstance(b, dict) and b.get("type") == "text"]
+    m = next((m for m in map(SEED_RE.search, texts) if m), None)
+    return m.group(1) if m else None
+
+
 def read_transcript(path):
-    """Eventos del transcript en orden: ('call', dict) por message.id nuevo, ('tool', dict) por tool_use,
-    ('boundary', dict) por compact_boundary. No deduplica entre archivos (eso lo hace measure())."""
+    """Eventos del transcript en orden: ('seed', dict) a lo más una vez, por la línea `Parte-de-REQ:` de una entrada
+    `user` previa a la primera llamada del asistente; ('call', dict) por message.id nuevo, ('tool', dict) por
+    tool_use, ('boundary', dict) por compact_boundary. No deduplica entre archivos (eso lo hace measure())."""
     events = []
     seen_ids = set()
+    seedable = True
     try:
         f = open(path, encoding="utf-8", errors="replace")
     except OSError:
         return events
     with f:
         for line in f:
-            if '"assistant"' not in line and "compact_boundary" not in line:
+            if '"assistant"' not in line and "compact_boundary" not in line and not (seedable and SEED_MARK in line):
                 continue
             try:
                 o = json.loads(line)
@@ -115,12 +136,19 @@ def read_transcript(path):
                 events.append(("boundary", {"ts": _ts(o.get("timestamp")), "trigger": meta.get("trigger"),
                                             "pre_tokens": meta.get("preTokens")}))
                 continue
+            if seedable and o.get("type") == "user":
+                req = _seed_in((o.get("message") or {}).get("content"))
+                if req:
+                    events.append(("seed", {"req": req}))
+                    seedable = False
+                continue
             if o.get("type") != "assistant":
                 continue
             msg = o.get("message") or {}
             model = msg.get("model") or "unknown"
             if model == "<synthetic>":
                 continue
+            seedable = False
             ts = _ts(o.get("timestamp"))
             mid = msg.get("id") or o.get("requestId")
             u = msg.get("usage")
@@ -187,11 +215,17 @@ def req_of_path(file_path):
     return _active_cache[file_path]
 
 
+def seeded_req(events):
+    """Slug del REQ que sembró el encargo de la sesión, o None."""
+    return next((e["req"] for kind, e in events if kind == "seed"), None)
+
+
 def attribute_main(events):
     """Asigna 'req' a cada llamada del hilo principal (la llamada que edita el registro ya cuenta para su
-    REQ). Devuelve la línea de tiempo de cambios de REQ [(ts, req)] para atribuir subagentes."""
-    current = first = None
-    calls, switches = [], []
+    REQ; con siembra, la sesión arranca en su REQ). Devuelve la línea de tiempo de cambios de REQ [(ts, req)] para
+    atribuir subagentes."""
+    current = first = seeded_req(events)
+    calls, switches = [], [(0, first)] if first else []
     for kind, e in events:
         if kind == "call":
             e["req"] = current
@@ -285,16 +319,19 @@ def _contains(path, needles):
 
 def measure(files):
     """Llamadas únicas de los archivos (dedupe global, el más viejo gana), atribuidas y etiquetadas.
-    Devuelve (calls, stats) con stats = compactaciones y relecturas tras compactar del hilo principal."""
+    Devuelve (calls, stats) con stats = compactaciones y relecturas tras compactar del hilo principal, y la ruta
+    del transcript y el REQ sembrado de cada sesión."""
     seen = set()
     timelines = {}
     calls = []
-    stats = {"compactions": [], "rereads": [], "sessions": set()}   # [(req, trigger)], [req]
+    stats = {"compactions": [], "rereads": [], "sessions": set(),   # [(req, trigger)], [req]
+             "transcripts": {}, "seeds": {}}                        # {sesión: ruta}, {sesión: req o None}
     ordered = sorted(files, key=lambda x: (not x[3], x[0]))   # hilos principales primero (definen la línea de tiempo)
     for _mtime, path, sid, is_main in ordered:
         events = read_transcript(path)
         if is_main:
             timeline = timelines[sid] = attribute_main(events)
+            stats["transcripts"][sid], stats["seeds"][sid] = path, seeded_req(events)
             after = False
             for kind, e in events:
                 if kind == "boundary":
@@ -432,6 +469,20 @@ def render_block(calls, stats, prices):
     if total["partial"]:
         lines.append("Hay modelos sin precio en `hooks/pricing.yml`: el total es parcial.")
     return "\n".join(lines)
+
+
+def render_sessions(calls, stats, prices, req):
+    """Sección con las sesiones de las llamadas de un REQ; las de un subagente cuentan en la fila de su sesión."""
+    by_session = defaultdict(list)
+    for c in calls:
+        by_session[c["session"]].append(c)
+    totals = {sid: summarize(own, prices)[0] for sid, own in by_session.items()}
+    out = ["## Sesiones del REQ", "", "| Sesión | Atribución | Llamadas | USD | Transcript |", "|---|---|---|---|---|"]
+    for sid in sorted(totals, key=lambda s: -totals[s]["usd"]):
+        out.append("| `%s` | %s | %s | %s | `%s` |" % (
+            sid, "encargo" if stats["seeds"][sid] == req else "toque", totals[sid]["calls"], _usd(totals[sid]),
+            stats["transcripts"][sid]))
+    return "\n".join(out)
 
 
 def render_report(calls, stats, prices, title, show_reqs):
@@ -1058,6 +1109,8 @@ def cli_report(argv):
         print("usage-tracker: bloque de uso actualizado en %s" % a.write)
     title = ("Uso del REQ `%s`" % req) if req else ("Uso de los últimos %g días" % (a.days if a.days is not None else 14))
     print(render_report(calls, stats, prices, title, show_reqs=not req))
+    if req:
+        print("\n" + render_sessions(calls, stats, prices, req))
     return 0
 
 

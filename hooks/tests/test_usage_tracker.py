@@ -5,6 +5,8 @@ Cubre hooks/lib/usage-tracker.py:
   • lector: campos en `message.*`, una llamada por `message.id`, `<synthetic>` fuera, escritura 5 min / 1 h
   • subagentes y agentes de workflow con su `agentType`; dedupe global entre archivos (copias de --resume)
   • atribución: último change MD o active_*.md editado; previas al primer toque; «sin REQ»; subagente por hora
+  • sesión hija: la línea `Parte-de-REQ:` de su encargo la atribuye al REQ, con sus subagentes (qué formas valen y
+    cuáles no); con --req, la sección «Sesiones del REQ»
   • compactaciones y relecturas del transcript tras compactar, atribuidas al REQ vigente
   • precios: modelo sin precio ⇒ total parcial; tramo de contexto largo
   • --write: solo entre marcadores; sin marcadores no escribe
@@ -50,6 +52,11 @@ def _assistant(mid, ts, model="m-a", inp=1, out=10, cw=0, cw1=0, cr=0, tools=(),
     return [json.dumps({"type": "assistant", "timestamp": ts,
                         "message": {"id": mid, "model": model, "usage": usage, "content": [b]}})
             for b in blocks]
+
+
+def _user(content, ts="2026-11-09T09:59:00.000Z", **extra):
+    return [json.dumps(dict({"type": "user", "timestamp": ts, "message": {"role": "user", "content": content}}, **extra),
+                       ensure_ascii=False)]
 
 
 def _boundary(ts, trigger="auto", pre=500000):
@@ -221,6 +228,113 @@ class Atribucion(Base):
         self.write("s2.jsonl", _assistant("b", _t(0)))
         files = ut.session_files(self.projects, must_contain="req-x")
         self.assertEqual([os.path.basename(p) for _m, p, _s, _main in files], ["s1.jsonl"])
+
+
+class SesionHija(Base):
+    CH_X = "C:/repo/changes/2026-11-09-req-x.md"
+    CH_Y = "C:/repo/changes/2026-11-09-req-y.md"
+    LINEA = "Parte-de-REQ: " + CH_X
+
+    def reqs(self):
+        return {c["id"]: c["req"] for c in self.run_measure()[0]}
+
+    def report(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(ut, "load_pricing", return_value=PRICES):
+            self.assertEqual(ut.main(["report", *args, "--days", "3650", "--projects", self.projects]), 0)
+        return out.getvalue()
+
+    def filas(self, out):
+        """{sesión: (atribución, llamadas, USD, ruta)} de «Sesiones del REQ»."""
+        rows = out.split("## Sesiones del REQ\n")[1].strip().splitlines()[2:]
+        cells = [[c.strip().strip("`") for c in r.strip("|").split("|")] for r in rows]
+        return {c[0]: tuple(c[1:]) for c in cells}
+
+    def test_critico_la_hija_y_su_subagente_suman_al_req_y_salen_en_la_lista(self):
+        hija = self.write("hija.jsonl", _user("Eres una parte.\n\n" + self.LINEA + "\n\nEscribe solo a.py.")
+                          + _assistant("h1", _t(0), out=1_000_000) + _assistant("h2", _t(5), out=1_000_000))
+        self.write("hija/subagents/agent-1.jsonl", _user("Revisa a.py") + _assistant("hs", _t(3), out=1_000_000))
+        principal = self.write("principal.jsonl", _user("Hola")
+                               + _assistant("p1", _t(0), out=500_000, tools=[("Write", {"file_path": self.CH_X})]))
+        self.write("ajena.jsonl", _user("Otra cosa sobre req-x") + _assistant("a1", _t(0)))
+        self.assertEqual(self.reqs(), {"h1": "req-x", "h2": "req-x", "hs": "req-x", "p1": "req-x", "a1": ut.NO_REQ})
+        out = self.report("--req", "req-x")
+        self.assertIn("Sesiones: 2 · llamadas únicas: 4 ", out)
+        self.assertEqual(self.filas(out), {"hija": ("encargo", "3", "$30.00", hija),
+                                           "principal": ("toque", "1", "$5.00", principal)})
+
+    def test_formas_de_la_linea_que_atribuyen(self):
+        casos = {
+            "bloques de una lista": _user([{"type": "image", "source": {}}, {"type": "text", "text": "Hola"},
+                                           {"type": "text", "text": "Encargo\n" + self.LINEA}]),
+            "tras un system-reminder": _user("<system-reminder>\nnota\n</system-reminder>\n" + self.LINEA + "\n"),
+            "ruta de Windows entre acentos graves": _user(
+                "- `Parte-de-REQ: C:\\repo\\changes\\2026-11-09-req-x.md`\r\n- otra"),
+            "ruta con espacios": _user("Parte-de-REQ: C:/Mis repos/el repo/changes/2026-11-09-req-x.md"),
+            "punto final": _user("Es parte del REQ.\n" + self.LINEA + "."),
+            "entrada isMeta antes": _user("aviso", isMeta=True) + _user(self.LINEA),
+            "dos líneas en una entrada": _user(self.LINEA + "\nParte-de-REQ: " + self.CH_Y),
+            "dos líneas en dos entradas": _user(self.LINEA) + _user("Parte-de-REQ: " + self.CH_Y),
+            "un <synthetic> antes no es una llamada": _assistant("err", _t(0), model="<synthetic>") + _user(self.LINEA),
+        }
+        for nombre, entradas in casos.items():
+            with self.subTest(nombre):
+                self.write("s1.jsonl", entradas + _assistant("a", _t(1)))
+                self.assertEqual(self.reqs(), {"a": "req-x"})
+
+    def test_lineas_que_no_atribuyen(self):
+        casos = {
+            "después de la primera llamada": _user("Hola") + _assistant("a", _t(0)) + _user(self.LINEA),
+            "ruta que no es un Change MD": _user("Parte-de-REQ: C:/repo/changes/plans/2026-11-09-req-x.md")
+            + _assistant("a", _t(0)),
+            "nombre seguido de más caracteres": _user(self.LINEA + ".bak") + _assistant("a", _t(0)),
+            "mención a media línea": _user("Agrega la línea " + self.LINEA) + _assistant("a", _t(0)),
+            "sin la línea": _user("Lee " + self.CH_X) + _assistant("a", _t(0)),
+        }
+        for nombre, lineas in casos.items():
+            with self.subTest(nombre):
+                self.write("s1.jsonl", lineas + _assistant("b", _t(1)))
+                self.assertEqual(self.reqs(), {"a": ut.NO_REQ, "b": ut.NO_REQ})
+
+    def test_la_linea_en_el_briefing_de_un_subagente_no_atribuye(self):
+        self.write("s1.jsonl", _user("Hola") + _assistant("a", _t(0)) + _assistant("b", _t(9)))
+        self.write("s1/subagents/agent-1.jsonl", _user(self.LINEA) + _assistant("s", _t(3)))
+        self.assertEqual(self.reqs(), {"a": ut.NO_REQ, "b": ut.NO_REQ, "s": ut.NO_REQ})
+
+    def test_un_toque_posterior_de_otro_req_la_cambia(self):
+        self.write("s1.jsonl", _user(self.LINEA) + _assistant("a", _t(0))
+                   + _assistant("b", _t(10), tools=[("Edit", {"file_path": self.CH_Y})]) + _assistant("c", _t(20)))
+        self.write("s1/subagents/agent-1.jsonl", _assistant("s-antes", _t(5)))
+        self.write("s1/subagents/agent-2.jsonl", _assistant("s-despues", _t(15)))
+        self.assertEqual(self.reqs(), {"a": "req-x", "b": "req-y", "c": "req-y", "s-antes": "req-x",
+                                       "s-despues": "req-y"})
+        self.assertEqual(self.filas(self.report("--req", "req-x"))["s1"][:2], ("encargo", "2"))
+        self.assertEqual(self.filas(self.report("--req", "req-y"))["s1"][:2], ("toque", "3"))
+
+    def test_con_la_linea_y_un_toque_del_mismo_req_es_encargo(self):
+        self.write("s1.jsonl", _user(self.LINEA) + _assistant("a", _t(0))
+                   + _assistant("b", _t(1), tools=[("Edit", {"file_path": self.CH_X})]))
+        self.assertEqual(self.filas(self.report("--req", "req-x"))["s1"][:2], ("encargo", "2"))
+
+    def test_tras_la_primera_llamada_no_parsea_mas_lineas_user(self):
+        p = self.write("s1.jsonl", _user("Hola") + _assistant("a", _t(0)) + _user(self.LINEA) * 5)
+        with mock.patch.object(ut.json, "loads", wraps=json.loads) as loads:
+            ut.read_transcript(p)
+        self.assertEqual(loads.call_count, 1)
+
+    def test_la_seccion_sale_solo_con_req_y_no_entra_al_bloque_de_write(self):
+        ch = os.path.join(self.tmp, "changes", "2026-11-09-req-x.md")
+        os.makedirs(os.path.dirname(ch))
+        with open(ch, "w", encoding="utf-8") as f:
+            f.write(ut.START + "\n" + ut.END + "\n")
+        self.write("s1.jsonl", _user(self.LINEA) + _assistant("a", _t(0)))
+        self.assertNotIn("Sesiones del REQ", self.report())
+        self.assertEqual(self.filas(self.report("--write", ch))["s1"][:2], ("encargo", "1"))
+        with open(ch, encoding="utf-8") as f:
+            bloque = f.read()
+        self.assertIn("| hilo principal | 1 |", bloque)
+        self.assertNotIn("Sesiones del REQ", bloque)
+        self.assertNotIn("s1", bloque)
 
 
 class Precios(unittest.TestCase):

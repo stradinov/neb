@@ -150,7 +150,8 @@ def _parse_active_block(block):
 
 
 def find_active_reqs(memory_dir):
-    """TODOS los REQ activos del memory_dir → lista de dicts (cada uno + clave 'mtime').
+    """TODOS los REQ activos del memory_dir → lista de dicts (cada uno + claves 'mtime' y 'file', la ruta del
+    archivo de memoria del que salió).
 
     Estructura A + compatibilidad de transición:
       • active_*.md  — un REQ por archivo (formato nuevo). Soporta N REQ por proyecto.
@@ -191,6 +192,7 @@ def find_active_reqs(memory_dir):
         if not (d["name"] and d["project_path"]):
             continue                                  # mal-formado: ignorar (igual que legacy)
         d["mtime"] = mtime
+        d["file"] = fpath
         key = (d["project_path"], d["name"])
         prev = found.get(key)
         if prev is None or (is_active, mtime) > (prev[0], prev[1]):   # active_* gana; luego mtime
@@ -522,7 +524,7 @@ def _drop_retired_transcript_tables(con):
     otro error de SQLite revierte la transacción en curso, avisa por stderr y sigue; se reintenta en la
     siguiente conexión. Así la limpieza nunca hace que _connect devuelva None. Si la siembra misma falla
     (candado), transcript_local sigue en la base y el lector de la captura toma de ahí el cursor
-    (logbook._read_new_chunk)."""
+    (logbook._read_chunk)."""
     try:
         present = [t for t in _RETIRED_TRANSCRIPT_TABLES if _table_exists(con, t)]
     except sqlite3.Error as e:

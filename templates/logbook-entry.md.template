@@ -6,9 +6,9 @@
 
 - **Máquina origen:** <origin_machine>
 - **Estado del REQ:** <ENUM de estados del requerimiento>
-- **Branch / HEAD:** <branch> / <head_commit>
+- **Branch / HEAD:** <branch> / <head_commit>  <!-- en modo req, los de la sesión que dice workflow/logbook.md § "Entrada de la bitácora"; vacíos si ninguna ha editado el Change MD o el active_*.md del REQ, o si la que lo editó no ha capturado desde su repo -->
 - **Change MD:** <ruta del Change MD>
-- **Sesión Claude:** <claude_session_id>  <!-- válido solo en la máquina origen -->
+- **Sesión Claude:** <claude_session_id>  <!-- en modo req, la que dice esa misma sección; válido solo en la máquina origen -->
 
 ## Estado semántico (payload)
 

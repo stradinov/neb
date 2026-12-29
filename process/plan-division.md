@@ -63,15 +63,23 @@ El encargo de cada parte basta sin la conversación. Lleva:
 | Destino | Agrega |
 |---|---|
 | Subagente | Este archivo y las demás rutas del núcleo y del profile que debe leer, porque no recibe el arranque (supuesto R12), y que no confirma ni abre sesiones |
-| Sesión hija, parte del mismo REQ | Este archivo como lectura previa |
+| Sesión hija, parte del mismo REQ | Este archivo como lectura previa, y la ruta del registro en la forma `Parte-de-REQ: <ruta>` (abajo) |
 | Sesión hija, REQ propio | Este archivo como lectura previa y la cita del pendiente que da origen a su REQ |
+
+**`Parte-de-REQ:`** Va sola en su renglón, con la ruta del Change MD, y es la única mención de esa ruta en el encargo:
+
+```
+Parte-de-REQ: <ruta del repo>/changes/AAAA-MM-DD-<nombre>.md
+```
+
+`/neb-usage` la lee en el transcript de la hija y suma su gasto al REQ ([`../hooks/README.md`](../hooks/README.md) § "Medidor de uso (`/neb-usage`) — antes hook `usage-tracker`", «Atribución»); sin ella, el gasto de la hija queda «sin REQ», porque no edita el registro. No la llevan el encargo de una hija con REQ propio, cuyo gasto va a su REQ, ni el de un subagente, que se atribuye por la hora de sus llamadas.
 
 ## Ejecución
 
 Tras la aprobación del plan:
 
 - **Apertura.** La sesión que planeó abre cada parte con contexto nuevo, no con una copia de la conversación, por el mecanismo vigente de la interfaz (supuesto R44), sin pedir otro OK, y lo reporta. Si la interfaz solo permite proponer la sesión, la propone y sigue con lo suyo; si no trae mecanismo, le da al dev el encargo listo para abrirla.
-- **Anotación.** Al abrir cada parte, la sesión que planeó anota en «Avances realizados» del registro del REQ la parte, su aislamiento, su carpeta y rama y, si la interfaz lo da, el identificador de su sesión. Al recibirla anota su resultado. Una parte sin resultado anotado está abierta. `**Rama:**` conserva la rama del REQ: la carpeta y la rama propias de una parte van solo en esa anotación, como excepción a [`version-control.md`](version-control.md) § "Worktree de un REQ cerrado", que manda anotar ahí el worktree y la rama que Claude crea para el REQ.
+- **Anotación.** Al abrir cada parte, la sesión que planeó anota en «Avances realizados» del registro del REQ la parte, su aislamiento, su carpeta y rama y, cuando la interfaz lo dé, el identificador de su sesión: en la app, el de Claude Code llega en la nota de su primer fin de turno (supuesto R44); si la nota no lo trae, se toma de «Sesiones del REQ» de `/neb-usage --req <nombre>`. Al recibirla anota su resultado. Una parte sin resultado anotado está abierta. `**Rama:**` conserva la rama del REQ: la carpeta y la rama propias de una parte van solo en esa anotación, como excepción a [`version-control.md`](version-control.md) § "Worktree de un REQ cerrado", que manda anotar ahí el worktree y la rama que Claude crea para el REQ.
 - **Escritura.** Cada parte edita solo los archivos de su fila. Por omisión trabaja en la carpeta y la rama del REQ y, si confirma, confirma solo esos archivos. Trabaja en carpeta y rama propias cuando corre builds o pruebas que los cambios a medias de otra parte romperían, o cuando va en otro repo.
 - **Retorno.** La parte devuelve sus cambios y su reporte. El reporte de una hija llega por el aviso de la interfaz, si lo da; si no, la sesión que planeó se lo pide al dev o lee la carpeta y la rama anotadas. El reporte no es evidencia: la sesión que planeó revisa el diff de la parte antes de anotar su resultado.
 - **Parte que no puede cumplir su encargo** (necesita otro archivo, o el resultado de otra parte): se detiene y lo devuelve en su reporte. La sesión que planeó lo trata como incidencia ([`execution.md`](execution.md) § "Incidencias durante el trabajo") o, si cambia el plan, vuelve a Fase 3.

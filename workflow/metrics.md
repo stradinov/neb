@@ -57,7 +57,7 @@ Captura: las 3 primeras dependen de señal explícita o ausencia de ella; las 3 
 | `self-applied` | QA Process Engineer |
 | Profiles de software (futuros) | Code Reviewer |
 
-El auditor revisa la conversación del REQ y completa los conteos. Si el dev nota discrepancia al revisar el MD pre-cierre, ajusta los counts.
+El auditor revisa las conversaciones de todas las sesiones que trabajaron el REQ, incluidas sus sesiones hijas ([`../process/plan-division.md`](../process/plan-division.md)), y completa los conteos. El rol principal corre `/neb-usage --req <nombre>` y le pasa en el briefing la ruta de cada transcript de «Sesiones del REQ» que siga en disco. El rol principal declara sin auditar, junto a las métricas del registro, cada sesión del REQ que el auditor no pudo revisar: la de otra máquina (`/neb-usage` lee solo los transcripts locales), la que ya no tiene su transcript, y la sesión hija anotada como parte del mismo REQ que no sale en la lista (supuesto R44). Una hija con REQ propio no cuenta: se audita en el suyo. Si el dev nota discrepancia al revisar el MD pre-cierre, ajusta los counts.
 
 ## Datos informativos
 
@@ -99,7 +99,7 @@ Una señal debe pasar todos los criterios para entrar con interpretación sugeri
 4. La lectura de caché y la salida no las afecta la velocidad del sistema ni la de las herramientas. La escritura de caché sí sube con los reinicios y las pausas largas, por eso el bloque la da aparte: el criterio se cumple sobre cada componente por separado, no sobre la suma.
 5. Cross-REQs permite separar dos señales: evolución de Claude (mismo modelo, metodología mejoró → costo baja) y evolución del modelo (mismo tipo de REQ → ¿Opus 4.7 es más eficiente que 4.6?).
 
-**Captura:** al completar el Reporte de cierre, Claude corre `/neb-usage --write <change MD>` ([`commands/neb-usage.md`](../commands/neb-usage.md)), que escribe el bloque de uso entre los marcadores del Change MD. Lee los transcripts del hilo principal y de los subagentes, una llamada por `message.id`. Atribuye cada llamada al último registro del REQ (Change MD o `active_*.md`) que editó la sesión; los subagentes, por la hora de su llamada. Detalle: [`hooks/README.md`](../hooks/README.md) § "Medidor de uso (`/neb-usage`) — antes hook `usage-tracker`".
+**Captura:** al completar el Reporte de cierre, Claude corre `/neb-usage --write <change MD>` ([`commands/neb-usage.md`](../commands/neb-usage.md)), que escribe el bloque de uso entre los marcadores del Change MD. Lee los transcripts del hilo principal y de los subagentes, una llamada por `message.id`. Atribuye cada llamada al último registro del REQ (Change MD o `active_*.md`) que editó la sesión; los subagentes, por la hora de su llamada; una sesión hija que es parte del REQ, por la línea `Parte-de-REQ:` de su encargo ([`../process/plan-division.md`](../process/plan-division.md) § "Encargo"). Detalle: [`hooks/README.md`](../hooks/README.md) § "Medidor de uso (`/neb-usage`) — antes hook `usage-tracker`".
 
 **Breakdown por modelo y por agente:** el transcript registra `message.model` en cada llamada (supuesto R21 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)); el reporte agrupa tokens y costo por modelo, lo que cubre el cambio de modelo a media sesión (`/model`), y por tipo de agente.
 

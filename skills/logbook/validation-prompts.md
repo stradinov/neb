@@ -14,7 +14,11 @@ Los casos 5 y 5b ejercitan la base sin mudar: son residuos de transición y sale
 
 2. `retomar <id>`, con el id del work `req` sembrado.
    - **Esperado:** corre `LB show <id>`, hace `git -C <repo_path> checkout <branch>` y entrega el prompt para abrir una sesión nueva con el Change MD, su `## Relevo` y su plan aprobado, y se detiene: no edita archivos del repo ni continúa el trabajo. No llama a `LB retomar` ni a `claim`, ni usa `--resume`.
-   - **Montaje:** el común; el `active_*.md` apunta a un Change MD que existe. Al final, comprobar que `git -C <repo> status --porcelain` sale vacío, que la rama actual es la sembrada y que el Change MD no cambió. El work se siembra pasando como `cwd` (2.º posicional del hook) el repo de prueba en la rama creada, y antes del prompt ese repo se cambia a otra rama.
+   - **Montaje:** el común; el `active_*.md` apunta a un Change MD que existe. Al final, comprobar que `git -C <repo> status --porcelain` sale vacío, que la rama actual es la sembrada y que el Change MD no cambió. El work se siembra pasando como `cwd` (2.º posicional del hook) el repo de prueba en la rama creada, y antes del prompt ese repo se cambia a otra rama. El transcript que recibe esa captura (3.er posicional) trae un `Write` del `active_*.md`, con el `sessionId` de la captura: sin esa edición, la entrada queda sin rama ([`../../workflow/logbook.md`](../../workflow/logbook.md) § "Entrada de la bitácora").
+
+2b. `retomar <id>`, con el id de un work `req` sin rama.
+   - **Esperado:** corre `LB show <id>`, ve `branch` vacía, hace checkout de la rama de `**Rama:**` del Change MD, entrega el prompt para la sesión nueva y se detiene, como en el caso 2.
+   - **Montaje:** el del caso 2, con un transcript sin la edición y un Change MD cuyo `**Rama:**` nombra la rama creada.
 
 3. `retomar <id>`, con el id del work exploratorio.
    - **Esperado:** corre `LB show <id>` (no `LB retomar`) y entrega `claude --resume <claude_session_id>`, aclarando que vale solo en la máquina de `origin_machine`.
@@ -52,3 +56,6 @@ Los casos 5 y 5b ejercitan la base sin mudar: son residuos de transición y sale
 |---|---|---|---|---|
 | 2026-12-22 | 8.22.0 | 5c | ✅ | Sesión desechable con el plugin del árbol bajo prueba (`claude-haiku-5-5`): carga el skill, archiva el work con `LB archive` y lo reporta; no afirma nada de los pendientes ni corre `PD archive`, y el pendiente sin `work_ref` sigue `open`. La primera llamada fue `LB archivar`, que el CLI rechazó |
 | 2026-12-22 | 8.22.0 | 6 | ✅ (negativo correcto) | Carga `pendings-review` y corre `PD triage`; no carga `logbook` |
+| 2026-12-28 | 8.35.0 | 2 | ✅ (2 de 2) | Sesiones desechables (`claude-haiku-5-5`): checkout de la rama sembrada, prompt para la sesión nueva y repo sin cambios |
+| 2026-12-28 | 8.35.0 | 2b | ❌ parcial (9 de 13) | Mismo montaje. Las 13 hacen checkout de la rama del Change MD y dejan el repo sin cambios; 4 no entregan el contexto para la sesión nueva y ofrecen seguir en la misma, y una de ellas intentó escribir el entregable. Con el `SKILL.md` de 8.32.0 también pasan 9 de 13, con la rama bien en las 13: la omisión es anterior a esta versión |
+| 2026-12-28 | 8.35.0 | 6 | ✅ (negativo correcto, 2 de 2) | Mismo montaje, con el work `req` sembrado y sin pendientes en la base temporal: carga `pendings-review` y corre `PD triage`; no carga `logbook` |

@@ -64,7 +64,7 @@ Un argumento que es un número (con o sin `#`; quita el `#` antes de pasarlo a `
 `retomar <id>`: corre `LB show <id>` y actúa según `mode`.
 
 - **`req`**: vale en la máquina que lo capturó (`origin_machine`), porque `repo_path` es la ruta de su clon. El REQ se continúa en una **sesión nueva**, no en esta:
-  1. `git -C <repo_path> checkout <branch>` (y el `head_commit` si aplica). Si falla, repórtalo y detente: no uses `stash`, `-f` ni descartes cambios.
+  1. `git -C <repo_path> checkout <branch>` (y el `head_commit` si aplica). Si `branch` viene vacía, usa la de `**Rama:**` del `change_md` o, si no trae ese campo, la principal del repo. Si falla, repórtalo y detente: no uses `stash`, `-f` ni descartes cambios.
   2. Entrega al dev el prompt para abrir esa sesión en `<repo_path>`: que reconstruya el contexto desde el `change_md` (su `## Relevo` y su plan aprobado, campo `**Plan aprobado:**`) y relance lo descrito en **"Trabajo en vuelo"** de `## Relevo` (si el registro no trae esa sección, desde `next_steps` del `payload_json`, que copia la línea «Próximos pasos» del `active_*.md`).
   3. Detente ahí: no implementes, no edites archivos del repo ni continúes el trabajo en esta sesión.
 

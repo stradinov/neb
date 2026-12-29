@@ -87,6 +87,16 @@ class TestFindActiveReqs(unittest.TestCase):
         self.assertEqual(reqs[0]["draft"], "changes/new.md")
         self.assertEqual(reqs[0]["state"], "Nuevo")
 
+    def test_cada_req_trae_la_ruta_de_su_archivo_de_memoria(self):
+        """La clave `file` es el archivo del que salió el REQ, también en el bloque legacy; en el dedup, la del
+        active_* que gana."""
+        a = self._write("active_foo_uno.md", _active_md("uno", "/repo/foo"))
+        legacy = self._write("project_foo.md", _legacy_md("leg", "/repo/foo"))
+        self._write("project_bar.md", _legacy_md("dup", "/repo/bar"))
+        dup = self._write("active_bar_dup.md", _active_md("dup", "/repo/bar"))
+        self.assertEqual({r["name"]: r["file"] for r in _db_shared.find_active_reqs(self.mem)},
+                         {"uno": a, "leg": legacy, "dup": dup})
+
     def test_malformed_ignored(self):
         """Sin 'Path del proyecto' → mal-formado, se ignora (igual que el comportamiento legacy)."""
         self._write("active_bad.md", "- **Nombre:** sin-path\n- **Estado:** En progreso\n")
