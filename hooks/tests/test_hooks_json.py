@@ -12,8 +12,9 @@
     código distinto de 0, la cadena volvería a correr el arranque con el intérprete siguiente; deja una línea en
     stderr y el aviso en stdout solo en la parte 1 (o sin `--part`) y fuera de la subsesión interna, también si no
     carga el ensamblador y con un sustituto suelto en el mensaje
-  • timeouts: notify-* 10 s, preprocess-prompt 35 s (su `claude -p` interno es de 30 s), guard-git-add 10 s
-  • PreToolUse (guard-git-add, 8.23.0): una entrada por herramienta (Bash, PowerShell), cada una con su filtro `if`
+  • timeouts: notify-* 10 s, preprocess-prompt 35 s (su `claude -p` interno es de 30 s), guard-* 10 s
+  • PreToolUse: guard-git-add (8.23.0), una entrada por herramienta (Bash, PowerShell), cada una con su filtro `if`;
+    guard-menu-actor, una sin `if` (la acota el matcher `AskUserQuestion`); todas con `onFailure: continue`
   • el SessionStart: un grupo por matcher (`startup`, `clear`, `compact`), cada uno con una entrada
     `--part k` por parte del arranque (MAX_PARTS de bootstrap/neb-bootstrap-context.py), sin repetidos ni
     `timeout`; y, solo en `startup` y `clear`, al final, la entrada de migración (`neb-migrate.py al-iniciar`,
@@ -141,21 +142,31 @@ class TestEstructura(unittest.TestCase):
                 self.assertEqual(matcher, "ExitPlanMode")
 
     def test_timeouts(self):
-        want = {"notify-on-stop": 10, "notify-on-permission": 10, "preprocess-prompt": 35, "guard-git-add": 10}
+        want = {"notify-on-stop": 10, "notify-on-permission": 10, "preprocess-prompt": 35, "guard-git-add": 10,
+                "guard-menu-actor": 10}
         for _, _, h in self.entries:
             gate = GATE_RE.match(h["command"]).group("gate")
             self.assertEqual(h.get("timeout"), want.get(gate), gate)
 
     def test_pre_tool_use_lleva_el_filtro_if_de_su_herramienta(self):
         # Sin `if`, cada llamada de Bash y de PowerShell arrancaría un shell, traiga `git` o no (supuesto R42).
-        pre = [(matcher, h) for event, matcher, h in self.entries if event == "PreToolUse"]
-        self.assertEqual(sorted(m for m, _ in pre), ["Bash", "PowerShell"])
-        for matcher, h in pre:
-            self.assertEqual(h.get("if"), "%s(git *)" % matcher)
-            self.assertEqual(GATE_RE.match(h["command"]).group("gate"), "guard-git-add")
+        # AskUserQuestion no lo necesita: el hook revisa toda llamada (supuesto R46).
+        pre = {(matcher, GATE_RE.match(h["command"]).group("gate"), h.get("if"))
+               for event, matcher, h in self.entries if event == "PreToolUse"}
+        self.assertEqual(pre, {("Bash", "guard-git-add", "Bash(git *)"),
+                               ("PowerShell", "guard-git-add", "PowerShell(git *)"),
+                               ("AskUserQuestion", "guard-menu-actor", None)})
         for event, _, h in self.entries:
             if event != "PreToolUse":
                 self.assertNotIn("if", h)
+
+    def test_critico_pre_tool_use_sigue_si_el_hook_falla(self):
+        # En Windows sin Git Bash la entrada corre en PowerShell, que no parsea el gate, y un PreToolUse que falla sin
+        # `onFailure` puede bloquear la llamada, esté el hook activado o no (supuesto R46).
+        pre = [h for g in self.hooks["PreToolUse"] for h in g["hooks"]]
+        self.assertEqual(len(pre), 3)
+        for h in pre:
+            self.assertEqual(h.get("onFailure"), "continue", h["command"])
 
     def test_session_start_en_partes(self):
         # La plataforma topa cada salida en 10,000 caracteres y fusiona los comandos idénticos:

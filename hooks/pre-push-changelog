@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # managed-by: neb/hooks/pre-push-changelog
-# Hook pre-push del maintainer — el punto de enforcement BLOQUEANTE de neb al publicar (en la sesión, el
-# único hook del plugin que niega una llamada es el opcional guard-git-add; hooks/README.md).
+# Hook pre-push del maintainer — el punto de enforcement BLOQUEANTE de neb al publicar (en la sesión, los
+# únicos hooks del plugin que niegan una llamada son los opcionales guard-*; hooks/README.md).
 # Valida lo que se publica, no la copia: por cada ref de la entrada estándar
 # (<local ref> <local sha> <remote ref> <remote sha>) extrae el árbol del commit que se
 # empuja a un directorio temporal y corre ahí los gates, con los scripts de ese árbol.
