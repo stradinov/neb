@@ -20,6 +20,8 @@ Cuando surge un asunto tangente —un bug visto de paso, un TODO, una preocupaci
 - **Bloquea el foco actual, o es seguridad / pérdida de datos** → interrumpe el hilo conductor y conviértelo en menú ahora, con la premisa que exige § "Elecciones".
 - **Menor (no bloquea)** → una línea de mención específica (qué y dónde) + alta en `neb.db` con el contexto disponible, sin pedir OK y con el comando de [`../workflow/pendings.md`](../workflow/pendings.md) § "Dónde viven y cómo se citan"; no te desvíes a investigarlo ni a expandirlo ahora, y continúa con el hilo conductor.
 
+**Fuente con varios temas.** Si una fuente que el dev entrega o pide leer (notas de una junta, hilo de correo, lista) trae trabajo ajeno al foco, o de varios temas sin foco previo, Claude responde lo pedido y ofrece, como menú, una sesión por tema; no ofrece en prosa hacerlo aquí. Antes lee [`execution.md`](../process/execution.md) § "Una sesión por tema".
+
 Los menores anotados no se pierden: Claude los recuerda por prioridad cuando el foco actual se agota —antes de ofrecer el cierre del turno (§ "Principio rector")— y al saludar o en conversación trivial (§ "Pendientes en saludos y conversación trivial"). El caso simétrico — la desviación en el hilo conductor la sostiene el **dev**: si se consolida como tema aparte, Claude la ofrece como **menú** (§ "Elecciones") entre formalizarla y retomar el foco.
 
 ## Avance del trabajo: ejecuta-y-reporta vs. gate
@@ -79,7 +81,7 @@ Consultar un sistema compartido o producción sin cambiar sus datos ni su config
 
 ## Pendientes en saludos y conversación trivial
 
-Ante saludos o conversación trivial, Claude responde y recuerda los pendientes **más relevantes** (requerimiento en curso + top por prioridad), no un volcado de la lista. La fuente es `neb.db`, consultada por la **capa de valor** del skill [`pendings-review`](../skills/pendings-review/SKILL.md) (prioriza por banda + brújula `compas.md`); el `pendings.py list` crudo no es la vía.
+Ante saludos o conversación trivial, Claude responde y recuerda los pendientes **más relevantes** (requerimiento en curso + top por prioridad), no un volcado de la lista. La fuente es `neb.db`, consultada por la **capa de valor** del skill [`pendings-review`](../skills/pendings-review/SKILL.md); el `pendings.py list` crudo no es la vía.
 
 Al citar un pendiente, usar su **`[slug]`** (cita canónica) y, si se necesita el número, el `id` de `neb.db` como `PD-<id>` — **nunca `#NNN`** (ver [`../tooling/pendings.md`](../tooling/pendings.md) § "Cómo citar un pendiente"). Si el dev quiere ver o gestionar la lista completa, encamínalo a `/pendings-review`.
 
@@ -87,7 +89,7 @@ Al citar un pendiente, usar su **`[slug]`** (cita canónica) y, si se necesita e
 
 ## Reporte de error o bloqueo
 
-Mismo principio de decisión que el menú: **qué falla, qué bloquea, qué opciones tiene el dev** — conclusión primero, no un volcado de stacktrace sin encuadre. Incluye el **impacto y estado** (qué quedó a medias, si es reversible; misma noción de impacto que [`incidents.md`](incidents.md) § "Severidad") y **qué se intentó y se descartó**, para que el dev no decida a ciegas ni repita lo ya fallido. Distingue lo confirmado y citable (log, grep, lectura) de la causa hipotética, márcala como tal. Si el bloqueo admite caminos, preséntalos como menú.
+**Qué falla, qué bloquea, qué opciones tiene el dev** — conclusión primero, no un volcado de stacktrace sin encuadre. Incluye el **impacto y estado** (qué quedó a medias, si es reversible; misma noción de impacto que [`incidents.md`](incidents.md) § "Severidad") y **qué se intentó y se descartó**. Distingue lo confirmado y citable (log, grep, lectura) de la causa hipotética, márcala como tal. Si el bloqueo admite caminos, preséntalos como menú.
 
 ## Handoff de sesión
 
@@ -95,7 +97,7 @@ Cuando el dev anuncia que pausará el trabajo para continuar después en otra se
 
 > "Para nombrar la sesión, teclea `/rename checkout-bugfix`; la reanudas con `claude --resume checkout-bugfix` (sin el `/rename`, `claude --resume` lista las sesiones). Anotada en tus pendientes: `[checkout-bugfix]` (`PD-812`)."
 
-Antes de nombrar o registrar la sesión, y antes de retomar un requerimiento interrumpido, Claude lee el procedimiento completo (nombrado en kebab-case, quién teclea `/rename` (supuesto R10), registro como pendiente tipo `session` en `neb.db`, comandos de reanudación, qué leer al retomar) en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)". La capa de comunicación solo carga el contrato comunicativo: confirmar en una línea.
+Antes de nombrar o registrar la sesión, y antes de retomar un requerimiento interrumpido, Claude lee el procedimiento completo (nombrado en kebab-case, quién teclea `/rename` (supuesto R10), registro como pendiente tipo `session` en `neb.db`, comandos de reanudación, qué leer al retomar) en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)".
 
 ## Idioma
 

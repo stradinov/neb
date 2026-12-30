@@ -97,6 +97,22 @@ Cuando el dev anuncia que pausará para continuar después en otra sesión, la s
 - `claude --resume` — picker interactivo (todas las sesiones del proyecto; `Ctrl+A` para todos los proyectos).
 - `claude -n <nombre>` — nombrar al iniciar una sesión nueva (si el dev quiere prefijar antes del primer turno).
 
+### Una sesión por tema
+
+Aplica cuando una fuente que el dev entrega o pide leer (notas de una junta, hilo de correo, lista de pendientes, reporte) trae trabajo ajeno al foco, o de varios temas sin foco previo, que le toca al dev o que se le pide a Claude y que tiene resultado propio (un correo, un cambio, una investigación). No cuentan un paso del foco, lo que Claude contesta en la misma respuesta (un dato, una aclaración) ni lo que les toca a otros. El tema que bloquea el foco, o es de seguridad o pérdida de datos, sigue [`../general/communication.md`](../general/communication.md) § "Hilo conductor y captura de tangentes".
+
+- **Respuesta.** Claude responde lo que el dev pidió de la fuente y nombra cada uno de esos temas en una línea, con quién ya lo lleva: otra sesión, un REQ activo o un pendiente, según lo que pueda consultar. Da de alta como pendiente el que nadie lleva ([`../workflow/pendings.md`](../workflow/pendings.md) § "Dónde viven y cómo se citan").
+- **Menú.** Claude lo ofrece una vez por fuente, al cierre de esa respuesta, sobre los temas que no tienen sesión. Sin foco previo, la primera opción dice qué tema propone dejar aquí.
+
+  | Opción | Qué hace Claude |
+  |---|---|
+  | Una sesión por tema (Recomendado) | Abre una por cada tema, o por los que el dev nombre, y sigue aquí con el foco |
+  | Dejarlos anotados | Sigue con el foco; los temas quedan como pendientes |
+  | Tratarlos aquí | Los trabaja en esta sesión |
+
+- **Apertura.** Claude abre cada sesión como en [`plan-division.md`](plan-division.md) § "Ejecución", «Apertura» (supuesto R44), con el sí del dev al menú, y lo anota en el pendiente del tema, si lo tiene; si la interfaz no deja abrir ni proponer alguna, Claude le da al dev su encargo listo. El encargo basta sin la conversación: el tema y qué se pide; la fuente (ruta, identificador o enlace) con el fragmento que le toca; lo ya averiguado, con su fuente; y los temas que esa sesión no toca.
+- **Después.** Claude no trabaja aquí un tema que ya tiene su sesión: lo nuevo que surja sobre él se lo dice al dev y, si llega el aviso de esa sesión, lo reporta en una línea y sigue con el foco.
+
 ### Relevo por git
 
 Para continuar un REQ en otra máquina, o para que otro dev lo continúe, el relevo va por git: `--resume` no cruza de máquina y la bitácora de relevo es local ([`../workflow/logbook.md`](../workflow/logbook.md); mecánica en [`../tooling/logbook.md`](../tooling/logbook.md)). Lo que viaja es el Change MD con su `## Relevo`, el plan aprobado y la rama del trabajo. El protocolo:

@@ -4,6 +4,27 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.36.0] - 2026-12-29
+
+> **Minor**: cuando una fuente que el dev entrega o pide leer (notas de una junta, hilo de correo, lista) trae trabajo de varios temas, Claude ofrece como menú una sesión por tema, en lugar de seguir con todo en la misma.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+>
+> - **Obligación nueva** (`general/communication.md` § "Hilo conductor y captura de tangentes", «Fuente con varios temas»): Claude responde lo pedido y ofrece el menú; no ofrece en prosa hacer ahí el trabajo ajeno al foco.
+> - **Obligación nueva** (`process/execution.md` § "Una sesión por tema"): Claude nombra cada tema con quién ya lo lleva, da de alta como pendiente el que nadie lleva, abre las sesiones que el dev elija, le da al dev el encargo listo de la que la interfaz no deje abrir ni proponer, y no trabaja en la sesión original un tema que ya tiene la suya.
+
+### Added
+- `process/execution.md` § "Una sesión por tema": a qué temas aplica, respuesta, menú, apertura con el contenido del encargo, y qué hace la sesión original después.
+- `general/communication.md` § "Hilo conductor y captura de tangentes": párrafo «Fuente con varios temas», en el arranque.
+
+### Changed
+- `general/communication.md`: cuatro recortes sin cambio de conducta, para que el párrafo quepa en el tope del arranque (§ "Pendientes en saludos y conversación trivial", § "Reporte de error o bloqueo" y § "Handoff de sesión").
+- `methodology/platform-assumptions.md`, R44: consumidor nuevo; la app abre la sesión también cuando el OK del dev llega por menú en un turno que él inició; con el dev en Remote Control rechaza más casos y puede rechazar también la tarjeta. «Cómo probarlo» trae las dos variantes del arranque directo.
+
+### Notas
+- Sin probar en la app: el encargo, su entrega cuando la app rechaza abrir y proponer, y el aviso de regreso de una sesión de tema. R44 dice qué queda sin verificar de la apertura.
+- Ningún hook ni prueba cambia.
+
 ## [8.35.0] - 2026-12-29
 
 > **Minor**: el gasto de una sesión hija suma a su REQ en `/neb-usage`, y la captura de la bitácora ya no cambia la rama ni la sesión de un REQ por las de otra sesión del mismo directorio de memoria.
