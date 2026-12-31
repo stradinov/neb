@@ -4,6 +4,20 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.40.1] - 2026-12-31
+
+> **Patch**: Neb al día con Claude Code 2.1.354 a 2.1.358. Se corrigen dos supuestos de plataforma; ninguna regla cambia.
+
+### Changed
+- `methodology/platform-assumptions.md`:
+  - R11: un subagente que solo tiene `Read`, `Grep` y `Glob` puede recibir en auto mode las entradas del dev de 2.1.347 a 2.1.353, no solo en 2.1.352; 2.1.354 lo corrige como regresión (renglón 2.1.354#27).
+  - R38: desde 2.1.354 hay también un aviso de arranque y una línea en `/status` cuando `MEMORY.md` pasa de su tope (renglón 2.1.354#21).
+- `workflow/memory.md` § "Índice (`MEMORY.md`)": la lista de advertencias de la plataforma suma esas dos.
+
+### Notas
+- Sin probar, documentado solo en el changelog de 2.1.354: el inicio en 2.1.347 y el fin en 2.1.354 de la regresión de R11 (el barrido de transcripts de R11 no la vio en 2.1.347), y el aviso de arranque y la línea en `/status` de R38.
+- Ningún hook ni prueba cambia.
+
 ## [8.40.0] - 2026-12-31
 
 > **Minor**: una fecha futura se programa. Cuando se fija una fecha para continuar una sesión o hacer una actividad, Claude la deja en un pendiente y crea una tarea programada: ese día le manda el encargo a la sesión que lleva el trabajo o, si está archivada, borrada o no hay ninguna, la corrida de la tarea es la sesión nueva y continúa ahí.
