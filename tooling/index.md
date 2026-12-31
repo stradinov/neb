@@ -4,7 +4,7 @@ Extensiones personales del flujo de trabajo con Claude: hooks automáticos y rec
 
 ## Documentos
 
-1. [Configuración y carpeta de datos](config.md) — dónde guarda Neb lo suyo (`NEB_DATA` o `~/.neb`) y su único archivo de configuración, `config.json` (secciones de los hooks e idioma del individuo); léelo antes que los hooks que se configuran ahí.
+1. [Configuración y carpeta de datos](config.md) — dónde guarda Neb lo suyo (`NEB_DATA` o `~/.neb`) y su único archivo de configuración, `config.json` (secciones de los hooks, idioma y modo de operación del individuo); léelo antes que los hooks que se configuran ahí.
 2. [Notify on stop](notify-on-stop.md) — hook `Stop` que reproduce un aviso sonoro al cierre de turno (scripts PS1 + bash, config personal — opcional personal).
 3. [Notify on permission](notify-on-permission.md) — hook `Notification` que reproduce un aviso sonoro cuando Claude pide permiso para una herramienta o el prompt input lleva idle > 60 s (scripts PS1 + bash, config personal — opcional personal).
 4. [Prompt preprocessing](prompt-preprocessing.md) — hook `UserPromptSubmit` que corrige prompts antes de pasar a Claude (lineamiento, script Python, slash command — opcional personal).

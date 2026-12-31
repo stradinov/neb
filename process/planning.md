@@ -19,7 +19,7 @@ Gate de entrada al workflow. Contenido canónico en [`phase-transitions.md`](pha
 
 - Reformular el requerimiento con palabras propias: el efecto que el dev busca, aparte del medio que el pedido nombra para lograrlo ([`../general/communication.md`](../general/communication.md) § "Avance del trabajo: ejecuta-y-reporta vs. gate", «Intención sobre letra»).
 - Máximo 3 preguntas si algo es ambiguo. Si lo ambiguo es el porqué de un comportamiento existente que parece deliberado, las fuentes locales van antes que la pregunta ([`../general/communication.md`](../general/communication.md) § "Elecciones: menú de selección", bullet «Opciones ancladas al estado real»).
-- No proceder sin confirmación.
+- No proceder sin confirmación. En un modo de operación que cubre la clave `clarification`, lo que Claude habría preguntado va al plan como suposición, y lo mismo las sugerencias de research y de plan mode de abajo ([`../general/operation-modes.md`](../general/operation-modes.md) § "Los tres modos", «Antes del plan»).
 - Excepción: cambios triviales (una línea, un texto) → sin clarificación; qué cuenta como trivial y cómo se aprueba: [`phase-transitions.md`](phase-transitions.md) § "Implementación: propuesta aprobada antes de editar".
 
 ## Sugerencia de research
@@ -28,7 +28,7 @@ Si el REQ toca un tema especializado sin antecedente en skills, en la memoria de
 
 ## Sugerencia de plan mode
 
-Si el prompt es ambiguo o cumple algún criterio de [execution.md](execution.md) (múltiples archivos, trade-offs arquitectónicos, conviene ver el plan antes de ejecutar), Claude **sugiere entrar en plan mode**. El dev puede rechazar y Claude procede en modo normal.
+Si el prompt es ambiguo o cumple algún criterio de [execution.md](execution.md) (múltiples archivos, trade-offs arquitectónicos, conviene ver el plan antes de ejecutar), Claude **sugiere entrar en plan mode**. El dev puede rechazar y Claude procede sin plan mode.
 
 ## Selección de roles (paso 0 antes del plan inicial)
 
@@ -66,7 +66,7 @@ El catálogo de niveles (Bajo/Medio/Alto con criterios y ejemplos) vive en [`../
 
 El plan de pruebas incluye: flujos a validar, criterios de éxito, orden, y quién ejecuta cada uno: Claude, que pide los datos que le falten, salvo el paso que le toca al dev ([`../general/communication.md`](../general/communication.md) § "Avance del trabajo: ejecuta-y-reporta vs. gate", «Con el OK, ejecuta Claude») o a un tercero, como el cliente que revisa. El plan nombra ese paso y su motivo. Un flujo agregado o cambiado durante la implementación se anota como desvío en `## Plan de elaboración` del Change MD y entra a `### Resultado` como fila `(agregada)`.
 
-Cierre: **"¿De acuerdo con este plan?"**
+Cierre: **"¿De acuerdo con este plan?"** En un modo de operación distinto de `normal`, el plan lleva además su línea de modo y la sección `## Alcance del OK`, y la opción que lo aprueba nombra el modo ([`../general/operation-modes.md`](../general/operation-modes.md) § "El plan en un modo distinto de `normal`").
 
 Al recibir aprobación, Claude crea o actualiza la memoria del proyecto y el MD del requerimiento. Ver [workflow/memory.md](../workflow/memory.md) y [workflow/changes.md](../workflow/changes.md). En complejidad **media/alta**, además persiste el plan literal en `changes/plans/` del repo, junto al Change MD, y lo confirma antes de la primera confirmación del entregable. Aprobado sin plan mode, lo escribe vía `Write`; en plan mode, el hook `save-approved-plan`, si está activado, lo deja primero en `<datos>/approved-plans/`, el lugar de caída (supuesto R2 de [`platform-assumptions.md`](../methodology/platform-assumptions.md)) y Claude lo mueve al repo; si no dejó archivo, también va por `Write` — ver [workflow/approved-plans.md](../workflow/approved-plans.md) § "Vías de persistencia".
 
@@ -78,6 +78,7 @@ Antes de cada bloque de código, describir: qué archivo(s), qué se agrega/modi
 - **Explícita**: "sí", "ok", "adelante", "procede".
 - **Implícita**: pregunta sobre detalles de implementación, propuesta de variación, o respuesta que asume que el código se escribirá ("¿y el caso de X?", "mejor usa Y en lugar de Z").
 - **En el propio pedido**: en un fix trivial ([`phase-transitions.md`](phase-transitions.md) § "Implementación: propuesta aprobada antes de editar").
+- **En un modo de operación**: la aprobación implícita y la que va en el propio pedido no cubren ningún otro OK; ese trabajo corre en `normal` ([`../general/operation-modes.md`](../general/operation-modes.md) § "Los tres modos").
 - **No cuenta**: silencio, pregunta de aclaración sin presuponer implementación, contrapropuesta que requiere nueva confirmación.
 - **Excepción**: la corrida de la adecuación a la plataforma, en el repo de Neb ([`platform-adaptation.md`](../profiles/self-applied/platform-adaptation.md) § "Corrida"): edita en su propio árbol, y sin la activación del adoptante no empieza.
 

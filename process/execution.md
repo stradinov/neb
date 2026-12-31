@@ -25,7 +25,7 @@ NO usar para: bug fix de una línea, renombres triviales, tareas exploratorias.
 
 ## Confirmación del cambio en Fase 4
 
-Antes de cada confirmación del cambio que toque el entregable del proyecto destino, Claude espera OK explícito del dev, salvo las excepciones declaradas (entre ellas la confirmación autónoma, que solo el adoptante activa). La regla canónica (alcance, granularidad, excepciones) vive en [`change-control.md`](change-control-gate.md) § "Autorización de la confirmación del cambio"; su concretización git (qué es un `git commit`, exclusiones de gobernanza) en [`process/version-control.md`](version-control.md).
+Antes de cada confirmación del cambio que toque el entregable del proyecto destino, Claude espera OK explícito del dev, salvo las excepciones declaradas (entre ellas la confirmación autónoma, que solo el adoptante activa, y lo que el OK del plan cubre en un modo de operación: [`../general/operation-modes.md`](../general/operation-modes.md)). La regla canónica (alcance, granularidad, excepciones) vive en [`change-control.md`](change-control-gate.md) § "Autorización de la confirmación del cambio"; su concretización git (qué es un `git commit`, exclusiones de gobernanza) en [`process/version-control.md`](version-control.md).
 
 ## Plan dividido
 
@@ -60,6 +60,8 @@ El rol principal la anota en el registro como aplicada sin re-revisión. Si falt
 **Diff entero antes de cerrar**: una re-revisión puede acotarse a las correcciones de la pasada anterior, pero el gate cierra solo si su última pasada fue sobre el diff entero del entregable; lo que esa pasada dejó abierto se cierra corregido como menor, descartado con OK del dev o anotado como defecto anterior al REQ, o abre otra pasada. Si la pasada sin hallazgos de fondo fue acotada, la siguiente va sobre el diff entero antes de ofrecer el corte.
 
 **Registro del gate**: al cerrarlo, el rol principal anota en el registro del REQ, bajo «Avances realizados», cada hallazgo con el rol que lo levantó y su desenlace (corregido, menor aplicado sin re-revisión, descartado o anterior al REQ con su pendiente). Bajo «Incidencias» va solo lo que cuenta como incidencia ([`../workflow/metrics.md`](../workflow/metrics.md) § "Definiciones operativas"): el alcance que un hallazgo agrega o quita, o el defecto ajeno a lo planeado que corrige. De esas líneas sale el aporte de cada rol en Fase 9 ([`improvement.md`](improvement.md) § "Retroalimentación"); sin ellas, la etiqueta se asigna de memoria.
+
+**Modo desatendido**: en modo desatendido ([`../general/operation-modes.md`](../general/operation-modes.md) § "Lo que ningún modo cubre"), las salidas de este gate que piden OK del dev —descartar un hallazgo, el menú del corte, el override de «Antes de la convergencia», bajar el nivel de un revisor— no se toman durante el trabajo, esté o no el dev frente a la sesión: el gate cierra por su condición de paso o es un paro, con su menú en el reporte final. En modo customizado se piden en su momento, como en `normal`.
 
 **Mecanismo vigente**: el subagente corre en su propio contexto y se lanza con la herramienta Agent o, si el dev pidió un workflow, como agente del workflow con `agentType` del mismo subagente (supuestos R11, R12, R16 y R18 de [`platform-assumptions.md`](../methodology/platform-assumptions.md)). El revisor corre con el modelo y el esfuerzo de la sesión (supuesto R20); bajarlos pide OK del dev. El rol principal simulando al revisor en su propio contexto (persona) no cumple este gate.
 
@@ -110,8 +112,9 @@ Aplica cuando una fuente que el dev entrega o pide leer (notas de una junta, hil
   | Dejarlos anotados | Sigue con el foco; los temas quedan como pendientes |
   | Tratarlos aquí | Los trabaja en esta sesión |
 
-- **Apertura.** Claude abre cada sesión como en [`plan-division.md`](plan-division.md) § "Ejecución", «Apertura» (supuesto R44), con el sí del dev al menú, y lo anota en el pendiente del tema, si lo tiene; si la interfaz no deja abrir ni proponer alguna, Claude le da al dev su encargo listo. El encargo basta sin la conversación: el tema y qué se pide; la fuente (ruta, identificador o enlace) con el fragmento que le toca; lo ya averiguado, con su fuente; el paso que le toca al dev, si lo hay, con su motivo (la decisión o la regla que lo reserva, citada, o por qué Claude no puede hacerlo); y los temas que esa sesión no toca.
+- **Apertura.** Claude abre cada sesión como en [`plan-division.md`](plan-division.md) § "Ejecución", «Apertura» (supuestos R44 y R51), con el sí del dev al menú, y lo anota en el pendiente del tema, si lo tiene; si la interfaz no deja abrir ni proponer alguna, Claude le da al dev su encargo listo. El encargo basta sin la conversación: el tema y qué se pide; la fuente (ruta, identificador o enlace) con el fragmento que le toca; lo ya averiguado, con su fuente; el paso que le toca al dev, si lo hay, con su motivo (la decisión o la regla que lo reserva, citada, o por qué Claude no puede hacerlo); y los temas que esa sesión no toca.
 - **Después.** Claude no trabaja aquí un tema que ya tiene su sesión: lo nuevo que surja sobre él se lo dice al dev y, si llega el aviso de esa sesión, lo reporta en una línea y sigue con el foco.
+- **Modo de operación.** En modo desatendido, y en toda sesión hija sea cual sea su modo, rige [`../general/operation-modes.md`](../general/operation-modes.md) § "Sesiones hijas", «Temas de una fuente».
 
 ### Relevo por git
 
@@ -128,7 +131,7 @@ Para continuar un REQ en otra máquina, o para que otro dev lo continúe, el rel
 
 Cambios menores que surgen durante el trabajo (renombre de columna, archivo SQL faltante, bug detectado en repaso) se tratan como **incidencias durante el trabajo** — no como sub-requerimientos — siempre que no afecten el plan original.
 
-Claude propone el cambio en una línea y procede con aprobación implícita o explícita. **No vuelve a clarificación ni genera estimado nuevo.**
+Claude propone el cambio en una línea y procede con aprobación implícita o explícita. **No vuelve a clarificación ni genera estimado nuevo.** En un modo de operación que cubre la clave `replanning`, procede y lo reporta; la incidencia que agrega una ruta que el plan no listaba, o el cambio que exige volver a Fase 3, entra como plan delta ([`../general/operation-modes.md`](../general/operation-modes.md) § "Claves").
 
 **No califica como incidencia** un cambio de **configuración global / alto radio de impacto**: uno cuyos dependientes no son los callers de un símbolo sino una **clase dispersa de consumidores** (p. ej. una directiva que altera cómo se resuelve un comportamiento transversal —rutas/referencias, codificación, enrutamiento—). Aunque el diff sea de una línea y lo dispare un incidente, **exige volver a Fase 3** (plan-review + enumeración de dependientes); tramitarlo como incidencia salta esos gates. Cada profile concreta qué patrones cuentan como config global (ver los disparadores de alcance en `profiles/<profile>/roles.md`).
 

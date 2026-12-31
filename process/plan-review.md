@@ -36,7 +36,7 @@ Output: tabla "Suposición | Tipo (`contexto` / `dominio`) | Cómo se resuelve |
    - `**Plan-review:** exento — <motivo> · override explícito del dev <AAAA-MM-DD>`: solo con ese override; Claude no se exime solo.
    - `**Plan-review:** no aplica — <motivo>`: cuando § "Cuándo aplica" no lo exige (cosmético en `self-applied`, research sin `propósito = decisión`).
 
-   Rige en todo plan de complejidad media/alta y en todo plan que § "Cuándo aplica" sujete a plan-review aunque no se persista (complejidad baja en `self-applied`). Una re-aprobación o un plan delta es una aprobación nueva y lleva su propia línea. El rol principal que detecte un plan aprobado sin la línea (p. ej. por un menú sin el plan a la vista) corre el plan-review retroactivo y pide re-aprobación antes de la primera confirmación del entregable.
+   Rige en todo plan de complejidad media/alta y en todo plan que § "Cuándo aplica" sujete a plan-review aunque no se persista (complejidad baja en `self-applied`). Una re-aprobación o un plan delta es una aprobación nueva y lleva su propia línea. En un modo de operación que cubre la clave `replanning`, el plan delta pasa por esta revisión y rige sin esa aprobación, con su línea y la nota que pide [`../general/operation-modes.md`](../general/operation-modes.md) § "Claves". El rol principal que detecte un plan aprobado sin la línea (p. ej. por un menú sin el plan a la vista) corre el plan-review retroactivo y pide re-aprobación antes de la primera confirmación del entregable.
 
 ## Plantilla de briefing para subagentes
 

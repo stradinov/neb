@@ -54,7 +54,15 @@ Un solo archivo para toda la configuración de Neb. Solo hace falta escribir lo 
     "permitir_voseo": null,
     "extranjerismos": null
   },
-  "workspace": { "sync": { "enabled": true } }
+  "workspace": { "sync": { "enabled": true } },
+  "operation": {
+    "mode": null,
+    "max_child_sessions": 3,
+    "approvals": {
+      "clarification": null, "replanning": null, "confirmation": null, "integration": null,
+      "delivery": null, "destructive": null, "third_parties": null, "closure": null, "child_session": null
+    }
+  }
 }
 ```
 
@@ -65,6 +73,7 @@ Un solo archivo para toda la configuración de Neb. Solo hace falta escribir lo 
 | `preprocess` | Corrector de prompts | [`prompt-preprocessing.md`](prompt-preprocessing.md) § "Configuración personal default" |
 | `language` | Idioma y perillas de redacción del individuo | § "Sección language" |
 | `workspace.sync` | Sincronización del espacio de trabajo al iniciar sesión | `enabled` (`true`): [`workspace-sync.md`](workspace-sync.md) § "Apagarlo y ver el estado" |
+| `operation` | Modo de operación del individuo | § "Sección operation" |
 
 Reglas de lectura (todas las secciones):
 
@@ -114,6 +123,37 @@ La declaración **estructurada** del idioma y las perillas de redacción del ind
 - Neb no valida los valores contra estas listas: un valor fuera de ellas llega tal cual al arranque. Usa los de la tabla.
 - Hoy solo `es` tiene lineamientos de redacción (`general/communication.md` § "Idioma" y [`redaccion-es.md`](redaccion-es.md)); con otro `base`, las demás perillas no tienen lista de valores que las respalde. El soporte de varios idiomas es un REQ posterior.
 - El arranque inyecta las perillas declaradas (las que no son `null`; `base`, solo si no es `es`) como el bloque de idioma del individuo, después de la configuración personal; un cambio rige desde la siguiente sesión.
+
+## Sección operation
+
+El **modo de operación** del individuo: qué OK del dev pide Claude durante un requerimiento. La regla, lo que cada llave agrupa y lo que ningún modo cubre viven en [`../general/operation-modes.md`](../general/operation-modes.md). No es un punto de customización: toca reglas de proceso, y lo acota lo que el overlay del adoptante fija (§ "Configuración" de ese archivo).
+
+| Llave | Valores | Por omisión |
+|---|---|---|
+| `mode` | `normal` · `unattended` (modo desatendido) · `custom` (modo customizado) | `null` |
+| `max_child_sessions` | Entero de 0 en adelante: cuántas sesiones hijas abre una sesión por hallazgos tangentes y, en modo desatendido, por temas de una fuente | `3` |
+| `approvals.clarification` | `ask` · `covered`. La confirmación de la clarificación y de los roles, y las sugerencias de research y de plan mode | `null` |
+| `approvals.replanning` | `ask` · `covered`. La re-aprobación del plan y el plan delta | `null` |
+| `approvals.confirmation` | `ask` · `covered`. Cada confirmación del entregable | `null` |
+| `approvals.integration` | `ask` · `covered`. El push y la integración a la rama principal | `null` |
+| `approvals.delivery` | `ask` · `covered`. La entrega para revisión y la entrega final | `null` |
+| `approvals.destructive` | `ask` · `covered`. Destruir estado recuperable que el trabajo requiere | `null` |
+| `approvals.third_parties` | `ask` · `covered`. Envíos a un cliente o a un tercero y publicar a nombre del dev | `null` |
+| `approvals.closure` | `ask` · `covered`. La pregunta de cierre | `null` |
+| `approvals.child_session` | `ask` · `covered`. Abrir una sesión hija para un hallazgo tangente menor | `null` |
+
+- En `mode` y en cada llave de `approvals`, `null` es «no declarada»: rige lo que declare el overlay del adoptante o, sin él, el núcleo (`normal`).
+- Las llaves de `approvals` rigen en modo customizado, donde la que nadie declara vale `ask`. En `normal` todas valen `ask`, y en modo desatendido, `covered`, salvo lo que el overlay fija. Fuera del modo customizado, una llave de `approvals` declarada no rige. Si su valor difiere del que le da el `mode` de esta sección (también cuando no se reconoce y rige `normal`), el bloque la nombra en «Sin efecto»; si la sección no declara `mode`, el bloque no conoce el modo que rige y el aviso lo da Claude.
+- El arranque valida los valores. Lo que no reconoce —un modo o un valor fuera de la tabla, una llave desconocida, un `max_child_sessions` que no es un entero de 0 en adelante— no se aplica, y el bloque lo nombra en «Sin aplicar»: en `mode` rige `normal`; en una llave de `approvals`, en modo customizado, `ask`; en `max_child_sessions`, 3. Si `config.json` tiene contenido y no es un objeto JSON legible, o el arranque falla al armar el bloque, el bloque lo avisa y en el nivel del individuo rige `normal`. `set` solo compara tipos, y `config operation` muestra lo escrito sin esta validación.
+- El arranque inyecta lo declarado como el bloque del modo de operación del individuo, después del bloque de idioma; un cambio rige desde la siguiente sesión. El prompt del dev lo sustituye en su sesión.
+- Declarar un modo no autoriza nada por sí solo: lo que cubre lo autoriza el OK del dev al plan de cada requerimiento, que nombra el modo.
+
+```bash
+py "$NEB_SRC/hooks/lib/neb_paths.py" set operation.mode '"unattended"'
+py "$NEB_SRC/hooks/lib/neb_paths.py" set operation.approvals.delivery '"ask"'
+py "$NEB_SRC/hooks/lib/neb_paths.py" set operation.max_child_sessions 1
+py "$NEB_SRC/hooks/lib/neb_paths.py" set operation.mode null
+```
 
 ## Transición desde 7.x
 

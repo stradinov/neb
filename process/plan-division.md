@@ -39,11 +39,13 @@ Una parte se separa solo si cumple las cuatro condiciones, y el plan se divide s
 | Aislamiento | Cuándo | Quién confirma | Quién le pregunta al dev |
 |---|---|---|---|
 | Subagente | La parte no necesita decisiones ni pasos del dev, no tiene gate propio y termina antes de que la sesión que planeó acabe lo que no es parte acotada | La sesión que planeó; el subagente no confirma ni abre sesiones | Nadie: lo que el subagente no puede decidir lo devuelve en su reporte |
-| Sesión hija | La parte necesita decisiones o pasos del dev, tiene un gate propio que no es la entrega final, o sigue después de que la sesión que planeó acabe lo que no es parte acotada | La hija, según [`change-control-gate.md`](change-control-gate.md); el OK de un gate no pasa de una sesión a otra | La hija |
+| Sesión hija | La parte necesita decisiones o pasos del dev, tiene un gate propio que no es la entrega final, o sigue después de que la sesión que planeó acabe lo que no es parte acotada | La hija, según [`change-control-gate.md`](change-control-gate.md); el OK de un gate no pasa de una sesión a otra, salvo lo que cubre el modo de operación que la hija hereda (abajo) | La hija |
 
 La **sesión hija** es otra sesión de Claude Code, con contexto propio, que la sesión que planeó abre para una parte. La sesión que planeó hace lo que no es parte acotada, junta las partes, valida el conjunto y cierra el REQ. Si nada queda fuera de las partes, la duración no decide: deciden las otras dos condiciones de cada fila. La sesión que retoma el REQ en su lugar ([`execution.md`](execution.md) § "Gestión de sesiones (handoff)") hereda ese papel: lee en el registro las partes anotadas y sigue con las abiertas.
 
-Mecanismo vigente y qué recibe cada uno: supuesto R44 (sesión hija) y supuestos R6, R11, R12 y R17 (subagente) de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md).
+La sesión hija hereda el modo de operación de la sesión que la abre; qué cubre en ella el OK del plan lo norma [`../general/operation-modes.md`](../general/operation-modes.md) § "Sesiones hijas".
+
+Mecanismo vigente y qué recibe cada uno: supuestos R44 y R51 (sesión hija: app de escritorio y CLI) y supuestos R6, R11, R12 y R17 (subagente) de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md).
 
 ## Sesión hija: mismo REQ o REQ propio
 
@@ -59,13 +61,14 @@ El encargo de cada parte basta sin la conversación. Lleva:
 - el REQ, la ruta de su registro y la de su plan aprobado, y la fila de la parte en `## División`;
 - el paso que le toca al dev, si lo hay, con su motivo: la decisión o la regla que lo reserva, citada, o por qué Claude no puede hacerlo;
 - lo que la parte no toca;
+- el modo de operación de la sesión que abre la parte, también si es `normal`, y, en modo desatendido, el OK que el dev conservó en el prompt: en la hija ese modo gana sobre lo que su arranque declare;
 - qué devuelve: sus cambios y un reporte con lo que hizo, lo que validó y lo que quedó abierto.
 
 | Destino | Agrega |
 |---|---|
 | Subagente | Este archivo y las demás rutas del núcleo y del profile que debe leer, porque no recibe el arranque (supuesto R12), y que no confirma ni abre sesiones |
-| Sesión hija, parte del mismo REQ | Este archivo como lectura previa, y la ruta del registro en la forma `Parte-de-REQ: <ruta>` (abajo) |
-| Sesión hija, REQ propio | Este archivo como lectura previa y la cita del pendiente que da origen a su REQ |
+| Sesión hija, parte del mismo REQ | Este archivo y [`../general/operation-modes.md`](../general/operation-modes.md) § "Sesiones hijas" como lectura previa, y la ruta del registro en la forma `Parte-de-REQ: <ruta>` (abajo) |
+| Sesión hija, REQ propio | Este archivo y [`../general/operation-modes.md`](../general/operation-modes.md) § "Sesiones hijas" como lectura previa y la cita del pendiente que da origen a su REQ |
 
 **`Parte-de-REQ:`** Va sola en su renglón, con la ruta del Change MD, y es la única mención de esa ruta en el encargo:
 
@@ -79,7 +82,7 @@ Parte-de-REQ: <ruta del repo>/changes/AAAA-MM-DD-<nombre>.md
 
 Tras la aprobación del plan:
 
-- **Apertura.** La sesión que planeó abre cada parte con contexto nuevo, no con una copia de la conversación, por el mecanismo vigente de la interfaz (supuesto R44), sin pedir otro OK, y lo reporta. Si la interfaz solo permite proponer la sesión, la propone y sigue con lo suyo; si no trae mecanismo, le da al dev el encargo listo para abrirla.
+- **Apertura.** La sesión que planeó abre cada parte con contexto nuevo, no con una copia de la conversación, por el mecanismo vigente de la interfaz (supuestos R44 y R51), sin pedir otro OK, y lo reporta. Si la interfaz solo permite proponer la sesión, la propone y sigue con lo suyo; si no trae mecanismo, le da al dev el encargo listo para abrirla.
 - **Anotación.** Al abrir cada parte, la sesión que planeó anota en «Avances realizados» del registro del REQ la parte, su aislamiento, su carpeta y rama y, cuando la interfaz lo dé, el identificador de su sesión: en la app, el de Claude Code llega en la nota de su primer fin de turno (supuesto R44); si la nota no lo trae, se toma de «Sesiones del REQ» de `/neb-usage --req <nombre>`. Al recibirla anota su resultado. Una parte sin resultado anotado está abierta. `**Rama:**` conserva la rama del REQ: la carpeta y la rama propias de una parte van solo en esa anotación, como excepción a [`version-control.md`](version-control.md) § "Worktree de un REQ cerrado", que manda anotar ahí el worktree y la rama que Claude crea para el REQ.
 - **Escritura.** Cada parte edita solo los archivos de su fila. Por omisión trabaja en la carpeta y la rama del REQ y, si confirma, confirma solo esos archivos. Trabaja en carpeta y rama propias cuando corre builds o pruebas que los cambios a medias de otra parte romperían, o cuando va en otro repo.
 - **Retorno.** La parte devuelve sus cambios y su reporte. El reporte de una hija llega por el aviso de la interfaz, si lo da; si no, la sesión que planeó lee la carpeta y la rama anotadas y, si no le basta, se lo pide al dev. El reporte no es evidencia: la sesión que planeó revisa el diff de la parte antes de anotar su resultado.

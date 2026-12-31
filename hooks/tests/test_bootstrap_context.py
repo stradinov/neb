@@ -17,6 +17,8 @@ LIMIT unidades UTF-16 o menos, una por entrada de hooks/hooks.json:
     las partes no la miran ni abren ninguna base; `neb-migrate.py al-iniciar` la muda (8.0.0:mover-base) y deja
     la base testigo; el aviso de base de al-iniciar (_db_notice) la nombra sin crear nada, y calla con la
     testigo o con la base ya mudada; _readonly_db mira la carpeta de datos
+  • el bloque del modo de operación del individuo (8.41.0): sección `operation` de config.json, validada;
+    lo no reconocido sale en «Sin aplicar»; va después del bloque de idioma y no rompe el arranque
 
 Framework: unittest (stdlib). Árboles, workspaces y HOME/USERPROFILE temporales, sin NEB_DATA (_entorno); nunca
 toca ~/.claude ni ~/.neb reales.
@@ -726,6 +728,254 @@ class TestBloqueIdioma(unittest.TestCase):
         self.assertNotIn("\n# Inyectado", bloque)
         self.assertTrue(linea.endswith("…`"), linea)
         self.assertEqual(linea.count("`"), 4)
+
+
+class TestBloqueOperacion(unittest.TestCase):
+    """La sección `operation` de <datos>/config.json llega como bloque del modo de operación del individuo,
+    después del bloque de idioma (8.41.0). Valida los valores: lo que no reconoce sale en «Sin aplicar»."""
+
+    TITULO = "# Modo de operación del individuo (config.json, inyectado por el plugin)"
+    IDIOMA = TestBloqueIdioma.TITULO
+    PERSONAL = TestBloqueIdioma.PERSONAL
+    SIN_APLICAR = ("**Sin aplicar** (no reconocido: en `mode` rige `normal`; en una clave, en `custom`, `ask`; "
+                   "en `max_child_sessions`, 3): ")
+
+    def setUp(self):
+        self.home_env = _tmp_home(self)
+        self.home = self.home_env["HOME"]
+        self.ws = tempfile.mkdtemp(prefix="neb-test-ws-")
+        self.addCleanup(shutil.rmtree, self.ws, True)
+        os.makedirs(os.path.join(self.ws, "personal"))
+        with open(os.path.join(self.ws, "personal", "dev.md"), "w", encoding="utf-8") as f:
+            f.write("# Personal de prueba\n")
+
+    def _config(self, operation, **otras):
+        self._crudo(json.dumps(dict({"schema": 1, "operation": operation}, **otras)))
+
+    def _crudo(self, texto, encoding="utf-8"):
+        data_dir = os.path.join(self.home, ".neb")
+        os.makedirs(data_dir, exist_ok=True)
+        with open(os.path.join(data_dir, "config.json"), "w", encoding=encoding) as f:
+            f.write(texto)
+
+    def _full(self):
+        e = {k: v for k, v in os.environ.items() if k not in CLEAN}
+        e.update(self.home_env, NEB_HOME=NEB, NEB_WORKSPACE=self.ws, CLAUDE_PLUGIN_OPTION_USERNAME="dev")
+        e.pop("NEB_DATA", None)
+        r = subprocess.run([sys.executable, SCRIPT], env=e, capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
+        return r.stdout.decode("utf-8")
+
+    def _bloque(self):
+        out = self._full()
+        self.assertIn(self.TITULO, out)
+        return out.split(self.TITULO, 1)[1]
+
+    def _en_proceso(self):
+        with mock.patch.dict(os.environ, self.home_env):
+            return nb._operation_block(os.path.dirname(SCRIPT))
+
+    def test_critico_sin_nada_declarado_no_hay_bloque(self):
+        vacia = {"mode": None, "max_child_sessions": 3,
+                 "approvals": {k: None for k in ("clarification", "replanning", "confirmation", "integration",
+                                                 "delivery", "destructive", "third_parties", "closure",
+                                                 "child_session")}}
+        for caso in ("sin config", {}, vacia, None, {"approvals": None}, {"approvals": {}}):
+            with self.subTest(caso=caso):
+                if caso != "sin config":
+                    self._config(caso)
+                out = self._full()
+                self.assertIn(self.PERSONAL, out)
+                self.assertNotIn(self.TITULO, out)
+
+    def test_critico_sale_con_un_solo_campo_declarado(self):
+        for operation, linea in (({"mode": "unattended"}, "- `mode`: `unattended`"),
+                                 ({"mode": "normal"}, "- `mode`: `normal`"),
+                                 ({"approvals": {"delivery": "ask"}}, "- `approvals.delivery`: `ask`"),
+                                 ({"approvals": {"child_session": "covered"}},
+                                  "- `approvals.child_session`: `covered`"),
+                                 ({"max_child_sessions": 0}, "- `max_child_sessions`: `0`")):
+            with self.subTest(operation=operation):
+                self._config(operation)
+                bloque = self._bloque()
+                self.assertEqual([l for l in bloque.splitlines() if l.startswith("- `")], [linea])
+                self.assertIn("Antes de tu siguiente acción en un requerimiento, lee `general/operation-modes.md`",
+                              bloque)
+                self.assertIn("salvo lo que el overlay fija en `ask`", bloque)
+                self.assertNotIn("Sin aplicar", bloque)
+
+    def test_critico_cada_campo_invalido_solo_sale_en_sin_aplicar(self):
+        for operation, aviso in (({"mode": "x"}, '`mode` = `"x"`'),
+                                 ({"mode": "desatendido"}, '`mode` = `"desatendido"`'),
+                                 ({"mode": 5}, "`mode` = `5`"),
+                                 ({"max_child_sessions": -1}, "`max_child_sessions` = `-1`"),
+                                 ({"max_child_sessions": 2.5}, "`max_child_sessions` = `2.5`"),
+                                 ({"max_child_sessions": True}, "`max_child_sessions` = `true`"),
+                                 ({"max_child_sessions": "3"}, '`max_child_sessions` = `"3"`'),
+                                 ({"max_child_sessions": None}, "`max_child_sessions` = `null`"),
+                                 ({"max_child_sessions": 10 ** 70},
+                                  "`max_child_sessions` = `1" + "0" * 63 + "…`"),
+                                 ({"approvals": "x"}, '`approvals` = `"x"`'),
+                                 ({"approvals": {"delivery": "si"}}, '`approvals.delivery` = `"si"`'),
+                                 ({"approvals": {"delivery": True}}, "`approvals.delivery` = `true`"),
+                                 ({"approvals": {"production": "ask"}}, "`approvals.production`"),
+                                 ({"approvals": {"": "ask"}}, "`approvals.(vacía)`"),
+                                 ({"": 1}, "`(vacía)`"),
+                                 ({"hijas": "unattended"}, "`hijas`")):
+            with self.subTest(operation=operation):
+                self._config(operation)
+                bloque = self._bloque()
+                self.assertIn(self.SIN_APLICAR + aviso + ". Avisa al dev.", bloque)
+                self.assertIn("no declara nada que se aplique", bloque)
+                self.assertEqual([l for l in bloque.splitlines() if l.startswith("- `")], [])
+
+    def test_critico_seccion_de_otro_tipo_avisa_y_no_rompe_el_arranque(self):
+        for raw, aviso in (("x", '`operation` = `"x"`'), ([1], "`operation` = `[1]`"), (3, "`operation` = `3`")):
+            with self.subTest(raw=raw):
+                self._config(raw)
+                out = self._full()
+                self.assertIn(self.PERSONAL, out)
+                self.assertIn(self.TITULO, out)
+                self.assertIn(self.SIN_APLICAR + aviso + ".", out.split(self.TITULO, 1)[1])
+
+    def test_valido_e_invalido_juntos(self):
+        self._config({"mode": "custom", "approvals": {"delivery": "ask", "closure": "si", "production": "ask"},
+                      "max_child_sessions": 3, "extra": 1})
+        bloque = self._bloque()
+        self.assertEqual([l for l in bloque.splitlines() if l.startswith("- `")],
+                         ["- `mode`: `custom`", "- `approvals.delivery`: `ask`"])
+        self.assertIn(self.SIN_APLICAR + '`approvals.closure` = `"si"`; `approvals.production`; `extra`. ', bloque)
+
+    def test_orden_idioma_y_despues_modo(self):
+        self._config({"mode": "unattended"}, language={"variedad": "mexico"})
+        out = self._full()
+        self.assertLess(out.index(self.PERSONAL), out.index(self.IDIOMA))
+        self.assertLess(out.index(self.IDIOMA), out.index(self.TITULO))
+
+    def test_tope_de_llaves_sin_aplicar(self):
+        self._config({"k%02d" % i: 1 for i in range(13)})
+        bloque = self._bloque()
+        self.assertIn("`k09`; y 3 más. Avisa al dev.", bloque)
+        self.assertNotIn("`k10`", bloque)
+
+    def test_valor_y_llave_hostiles_no_rompen_el_formato(self):
+        hostil = "x`\n# Inyectado é" + "y" * 80
+        self._config({"mode": hostil, hostil: 1})
+        bloque = self._bloque()
+        self.assertNotIn("\n# Inyectado", bloque)
+        lineas = [l for l in bloque.splitlines() if l.startswith("**Sin aplicar**")]
+        self.assertEqual(len(lineas), 1, bloque)
+        linea = lineas[0]
+        avisos = linea.split("): ", 1)[1]
+        self.assertEqual(avisos.count("`"), 6, linea)
+        self.assertNotIn("é", avisos)
+        self.assertIn("…`", linea)
+
+    def test_critico_config_ilegible_avisa_y_no_calla(self):
+        aviso = "no es un objeto JSON legible: su sección `operation` no se leyó. En el nivel del individuo rige `normal`"
+        for texto in ('{"schema": 1, "operation": {"mode": "normal"},}', "[1]", '"x"', "{"):
+            with self.subTest(texto=texto):
+                self._crudo(texto)
+                out = self._full()
+                self.assertIn(self.PERSONAL, out)
+                self.assertIn(self.TITULO, out)
+                bloque = out.split(self.TITULO, 1)[1]
+                self.assertIn(aviso, bloque)
+                self.assertIn(".neb/config.json` no es", bloque)
+                self.assertIn("Avisa al dev.", bloque)
+                self.assertNotIn("- `", bloque)
+        # UTF-16 con BOM, como lo escribe `Out-File` de Windows PowerShell 5.1: ni siquiera se lee como texto
+        self._crudo('{"schema": 1, "operation": {"mode": "unattended"}}', encoding="utf-16")
+        out = self._full()
+        self.assertIn(self.TITULO, out)
+        bloque = out.split(self.TITULO, 1)[1]
+        self.assertIn(aviso, bloque)
+        self.assertNotIn("- `", bloque)
+        for texto in ("", "  \n", "{}"):
+            with self.subTest(sin_aviso=texto):
+                self._crudo(texto)
+                self.assertNotIn(self.TITULO, self._full())
+
+    def test_critico_approvals_sin_efecto_fuera_de_custom(self):
+        sin_efecto = "**Sin efecto**: rige `mode` = `%s` (las llaves `approvals` rigen solo en `custom`; aquí todas valen `%s`%s): %s. Avisa al dev."
+        fijo = ", salvo lo que el overlay fija en `ask`"   # solo donde el modo las cubre
+        for mode, approvals, esperado in (
+                ("unattended", {"delivery": "ask", "closure": "covered", "confirmation": "ask"},
+                 sin_efecto % ("unattended", "covered", fijo, "`approvals.confirmation`; `approvals.delivery`")),
+                ("normal", {"delivery": "covered", "closure": "ask"},
+                 sin_efecto % ("normal", "ask", "", "`approvals.delivery`")),
+                # modo no reconocido: en este nivel rige `normal`, y la clave que difiere se avisa
+                ("unatended", {"delivery": "covered", "closure": "ask"},
+                 sin_efecto % ("normal", "ask", "", "`approvals.delivery`")),
+                (5, {"delivery": "covered"}, sin_efecto % ("normal", "ask", "", "`approvals.delivery`")),
+                ("custom", {"delivery": "ask", "closure": "covered"}, None),
+                ("unattended", {"delivery": "covered"}, None),
+                ("normal", {"delivery": "ask"}, None),
+                (None, {"delivery": "ask", "closure": "covered"}, None)):
+            with self.subTest(mode=mode, approvals=approvals):
+                self._config({"mode": mode, "approvals": approvals})
+                bloque = self._bloque()
+                for key, value in approvals.items():
+                    self.assertIn("- `approvals.%s`: `%s`" % (key, value), bloque)
+                if esperado:
+                    self.assertIn(esperado, bloque)
+                else:
+                    self.assertNotIn("Sin efecto", bloque)
+
+    def test_blocks_pasa_la_etiqueta_y_la_ruta_del_bloque(self):
+        self._config({"mode": "unattended"})
+        with mock.patch.dict(os.environ, self.home_env):
+            for k in CLEAN + ("NEB_DATA",):
+                os.environ.pop(k, None)
+            operation = nb._operation_block(os.path.dirname(SCRIPT))
+            bloques = nb._blocks(nb._load_assembler(os.path.dirname(SCRIPT)), NEB, os.path.dirname(SCRIPT))
+        self.assertIsNotNone(operation)
+        where, text = operation
+        self.assertEqual(bloques[-1], ("modo de operación del individuo", where, text))
+        self.assertTrue(where.endswith(".neb/config.json"), where)
+
+    def test_la_fuente_del_bloque_es_la_ruta_de_config_json(self):
+        self._config({"mode": "unattended"})
+        bloque = self._en_proceso()
+        self.assertIsNotNone(bloque)
+        where, text = bloque
+        self.assertIsInstance(where, str, "el bloque sale sin ruta fuente")
+        self.assertTrue(where.endswith(".neb/config.json"), where)
+        self.assertIn("`%s`" % where, text)
+        aviso = nb._overflow_notice([("modo de operación del individuo", where, text)], 0, "resto")
+        self.assertIn("modo de operación del individuo (`%s`)" % where, aviso)
+
+    def test_una_excepcion_dentro_del_bloque_no_sale_y_se_avisa(self):
+        self._config({"mode": "unattended", "hijas": 1})
+        sano = self._en_proceso()
+        self.assertIsNotNone(sano)
+        self.assertNotIn("no se leyó", sano[1])
+        self.assertIn("Declarado en", sano[1])
+        # con la ruta ya resuelta, el aviso la nombra; sin ella, nombra `config.json`
+        for roto, fuente in (("_operation_shown", sano[0]), ("_load_module", "config.json")):
+            with mock.patch.object(nb, roto, side_effect=RuntimeError("roto")):
+                bloque = self._en_proceso()
+            self.assertIsNotNone(bloque, roto)
+            where, text = bloque
+            self.assertEqual(where, fuente, roto)
+            self.assertIn("# Modo de operación del individuo", text, roto)
+            self.assertIn("La sección `operation` de `%s` no se leyó" % fuente, text, roto)
+            self.assertIn("rige `normal`", text, roto)
+            self.assertIn("Avisa al dev.", text, roto)
+            self.assertNotIn("Declarado en", text, roto)
+
+    def test_modos_y_valores_son_los_de_la_sede(self):
+        with open(os.path.join(NEB, "general", "operation-modes.md"), encoding="utf-8") as f:
+            sede = f.read()
+        self.assertIn("\n## Los tres modos\n", sede)
+        tabla = sede.split("\n## Los tres modos\n", 1)[1].split("\n## ", 1)[0]
+        filas = [l for l in tabla.splitlines() if l.startswith("| ") and not l.startswith("| Modo |")]
+        modos = [m.group(1) for m in (re.match(r"\| [^|]+\| `([a-z]+)` \|", l) for l in filas) if m]
+        self.assertEqual(len(modos), len(filas), filas)
+        self.assertEqual(tuple(modos), nb.OPERATION_MODES)
+        valores = re.search(r"\*\*Valores de una clave\.\*\* `([a-z]+)` o `([a-z]+)`\.", sede)
+        self.assertIsNotNone(valores, "la sede ya no dice «Valores de una clave» con dos valores")
+        self.assertEqual(valores.groups(), nb.OPERATION_APPROVALS)
 
 
 if __name__ == "__main__":

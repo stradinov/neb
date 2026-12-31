@@ -21,6 +21,8 @@ El modelo completo de trazabilidad (plan → Change MD → commits, y el caso cr
 
 Estructura: ver [`templates/change.md.template`](../templates/change.md.template).
 
+**Acciones cubiertas por un modo de operación.** En un modo distinto de `normal`, Claude marca cada acción que el OK del plan cubrió donde el registro ya la anota: la confirmación, en `**Commits:**`, con «(modo)»; la entrega, en `## Entregas`, con «OK del plan, modo `<modo>`» como autorización. La acción irreversible o hacia fuera que el plan no preveía, Claude la anota además como desvío en `## Plan de elaboración`, marcada «no prevista» ([`../general/operation-modes.md`](../general/operation-modes.md) § "Durante la ejecución", «Registro»). Es constancia de un momento: qué aprobó el dev ([`../methodology/principles.md`](../methodology/principles.md) § "Fuente de verdad: el repo y el estado actual").
+
 ## Ciclo de vida del draft
 
 El MD se crea como draft al aprobar el plan y se completa durante la implementación.

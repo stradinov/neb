@@ -404,7 +404,7 @@ def build_preamble(mode, original, corrected):
             "2. Para escrituras o comandos con efecto, aplica el gate de autorización de la metodología: "
             "pide OK donde el gate lo exige y procede sin pedirlo donde el gate ya exime (artefactos que "
             "Neb genera —registros, pendings, planes—, cambios `.md`-only, autonomías declaradas por "
-            "proyecto). No endurezcas el gate \"por las dudas\".\n"
+            "proyecto, lo que el OK del plan cubre en un modo de operación). No endurezcas el gate \"por las dudas\".\n"
             "3. Si el dev solo conversa o pregunta, omite el paso de confirmación y responde directo.\n"
             "4. Si detectas que el prompt NO es una petición conversacional sino contenido pegado "
             "para análisis (código, log, email, fragmento de doc), omite eco y confirmación; "

@@ -20,6 +20,7 @@ Transversales **on-demand** (su cláusula base viaja espejada en el arranque; el
 - [Onboarding](onboarding.md) — al cambiar qué ofrece el recorrido `/wakeup` (el flujo lo lleva el skill `wakeup`); su disparador viaja en [profile-detection.md](profile-detection.md) § "Oferta pasiva del recorrido (onboarding)".
 - [Agents](agents.md) — al despachar subagentes (tipos y mapeo a fases).
 - [Incidents](incidents.md) — al detectar una incidencia post-entrega a producción.
+- [Operation modes](operation-modes.md) — cuando el prompt del dev, el arranque, el overlay o el encargo de una sesión hija declaran un modo de operación distinto de `normal`, y antes de ofrecer una sesión hija para un hallazgo tangente; espejo en [phase-transitions.md](../process/phase-transitions.md) § "Gates de cola (always-on)" y en [communication.md](communication.md) § "Hilo conductor y captura de tangentes".
 - [Change control gate](../process/change-control-gate.md) — al confirmar cambios (Fase 4); núcleo espejado en [phase-transitions.md](../process/phase-transitions.md) § "Gates de cola"; ownership de `.md` y punto de restauración en [methodology/change-control-policy.md](../methodology/change-control-policy.md).
 
 Fases (secuenciales por requerimiento):

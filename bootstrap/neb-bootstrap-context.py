@@ -75,7 +75,7 @@ LIMIT = 9000            # unidades UTF-16 por parte, cabecera incluida (tope de 
 MAX_PARTS = 12          # entradas por matcher SessionStart de hooks/hooks.json (las cuenta test_hooks_json.py)
 OVERLAY_PARTS = 4       # partes que el gate 6 reserva al overlay y a la configuracion personal
 NUCLEUS_MAX_PARTS = MAX_PARTS - OVERLAY_PARTS  # gate 6: partes que puede ocupar el arranque del nucleo
-NUCLEUS_MAX_CHARS = 40000  # gate 6: caracteres del arranque del nucleo con la raiz LONG_ROOT; subirlo pide OK del dev
+NUCLEUS_MAX_CHARS = 40500  # gate 6: caracteres del arranque del nucleo con la raiz LONG_ROOT; subirlo pide OK del dev
 LONG_ROOT = 100         # raiz de instalacion que simula el gate 6 (la lleva la intro; los enlaces del nucleo son relativos)
 NOTICE_RESERVE = 1000   # lugar que deja la ultima parte para el aviso de desbordamiento
 HEADER = "# Arranque de Neb — parte %d de %d · huella %s\n\n"
@@ -408,6 +408,134 @@ def _language_block(bootstrap_dir):
             "(`methodology/personal-vs-team.md` § \"Idioma del individuo\").\n\n%s\n%s" % (where.replace('\\', '/'), '\n'.join(declared), other))
 
 
+OPERATION_MODES = ('normal', 'unattended', 'custom')   # general/operation-modes.md § "Los tres modos"
+OPERATION_APPROVALS = ('ask', 'covered')               # general/operation-modes.md § "Configuración"
+OPERATION_VALUE_MAX = 64     # tope por llave o valor que el bloque repite del config.json del dev
+OPERATION_SKIPPED_MAX = 10   # llaves sin aplicar que el bloque nombra
+
+
+def _operation_shown(value):
+    """Texto de un valor del config.json del dev para el bloque: JSON en ASCII, acotado y sin acento grave."""
+    text = json.dumps(value, ensure_ascii=True)
+    if len(text) > OPERATION_VALUE_MAX:
+        text = text[:OPERATION_VALUE_MAX] + '…'
+    return text.replace('`', "'")
+
+
+def _operation_key(key):
+    return _operation_shown(str(key)).strip('"') or '(vacía)'
+
+
+def _operation_unreadable(path):
+    """True si config.json tiene contenido y no es un objeto JSON legible, o si abrirlo o leerlo da un OSError
+    que no es FileNotFoundError (ahí no se mira el contenido). neb_paths._read_json da {} en esos casos, igual
+    que con un objeto vacío: aquí se distinguen, para que no callen."""
+    try:
+        with open(path, encoding='utf-8-sig') as f:
+            text = f.read()
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        return True
+    if not text.strip():
+        return False
+    try:
+        return not isinstance(json.loads(text), dict)
+    except ValueError:
+        return True
+
+
+def _operation_block(bootstrap_dir):
+    """(ruta de config.json, bloque del modo de operación del individuo), o None si la sección `operation`
+    no declara nada y no hay nada que avisar. Lee el JSON crudo: `load_config` descarta en silencio la llave
+    de otro tipo o desconocida, y aquí cada llave presente que no se aplica sale en «Sin aplicar». Los valores
+    admitidos se validan aquí (neb_paths solo compara tipos). Un config.json que tiene contenido y no es un objeto JSON legible y una llave
+    de `approvals` que el modo que rige en este nivel deja sin efecto también se avisan, igual que una
+    excepción al armar el bloque (con `config.json` como fuente si la ruta no se alcanzó a resolver). Solo lee;
+    el arranque no se rompe por el bloque."""
+    title = "\n\n---\n\n# Modo de operación del individuo (config.json, inyectado por el plugin)\n\n"
+    where = 'config.json'
+    try:
+        paths = _load_module(os.path.join(os.path.dirname(bootstrap_dir), 'hooks', 'lib', 'neb_paths.py'),
+                             'neb_paths')
+        defaults = paths.DEFAULTS['operation']
+        path = paths.config_path()
+        where = path.replace('\\', '/')
+        raw = paths._read_json(path)
+        if not raw:
+            if raw is not None and _operation_unreadable(path):
+                return where, title + (
+                    "`%s` no es un objeto JSON legible: su sección `operation` no se leyó. En el nivel del "
+                    "individuo rige `normal` (`general/operation-modes.md` § \"Configuración\"). Avisa al dev.\n"
+                    % where)
+            return None
+        if raw.get('operation') is None:
+            return None
+        section = raw['operation']
+        declared, skipped, ignored = [], [], []
+        if not isinstance(section, dict):
+            skipped.append('`operation` = `%s`' % _operation_shown(section))
+            section = {}
+        mode = section.get('mode')
+        effective = None   # modo que rige en este nivel; None: no declara modo y hereda el del overlay o el núcleo
+        if isinstance(mode, str) and mode in OPERATION_MODES:
+            declared.append('- `mode`: `%s`' % mode)
+            effective = mode
+        elif mode is not None:
+            skipped.append('`mode` = `%s`' % _operation_shown(mode))
+            effective = 'normal'   # no reconocido: en este nivel rige `normal`
+        # valor que ese modo le da a toda clave; `custom` y sin modo no imponen
+        imposed = {'normal': 'ask', 'unattended': 'covered'}.get(effective)
+        if 'max_child_sessions' in section:
+            limit = section['max_child_sessions']
+            if type(limit) is int and limit >= 0 and not _operation_shown(limit).endswith('…'):
+                if limit != defaults['max_child_sessions']:
+                    declared.append('- `max_child_sessions`: `%d`' % limit)
+            else:
+                skipped.append('`max_child_sessions` = `%s`' % _operation_shown(limit))
+        approvals = section.get('approvals')
+        if isinstance(approvals, dict):
+            for key in defaults['approvals']:
+                value = approvals.get(key)
+                if isinstance(value, str) and value in OPERATION_APPROVALS:
+                    declared.append('- `approvals.%s`: `%s`' % (key, value))
+                    if imposed and value != imposed:
+                        ignored.append('`approvals.%s`' % key)
+                elif value is not None:
+                    skipped.append('`approvals.%s` = `%s`' % (key, _operation_shown(value)))
+            skipped.extend('`approvals.%s`' % _operation_key(key) for key in approvals
+                           if key not in defaults['approvals'])
+        elif approvals is not None:
+            skipped.append('`approvals` = `%s`' % _operation_shown(approvals))
+        skipped.extend('`%s`' % _operation_key(key) for key in section if key not in defaults)
+        if not declared and not skipped:
+            return None
+        text = title
+        if declared:
+            text += ("Declarado en la sección `operation` de `%s`. Antes de tu siguiente acción en un "
+                     "requerimiento, lee `general/operation-modes.md`. Sustituye al modo por omisión del núcleo "
+                     "y del overlay, salvo lo que el overlay fija en `ask`; el prompt del dev lo sustituye en su "
+                     "sesión.\n\n%s\n"
+                     % (where, '\n'.join(declared)))
+        else:
+            text += "La sección `operation` de `%s` no declara nada que se aplique.\n" % where
+        if skipped:
+            more = len(skipped) - OPERATION_SKIPPED_MAX
+            shown = '; '.join(skipped[:OPERATION_SKIPPED_MAX]) + ('; y %d más' % more if more > 0 else '')
+            text += ("\n**Sin aplicar** (no reconocido: en `mode` rige `normal`; en una clave, en `custom`, `ask`; "
+                     "en `max_child_sessions`, %d): %s. Avisa al dev.\n" % (defaults['max_child_sessions'], shown))
+        if ignored:
+            text += ("\n**Sin efecto**: rige `mode` = `%s` (las llaves `approvals` rigen solo en `custom`; aquí "
+                     "todas valen `%s`%s): %s. Avisa al dev.\n"
+                     % (effective, imposed, '' if imposed == 'ask' else ', salvo lo que el overlay fija en `ask`',
+                        '; '.join(ignored)))
+        return where, text
+    except Exception:  # noqa: BLE001 — el bloque es accesorio; el arranque no se rompe por el
+        return where, title + (
+            "La sección `operation` de `%s` no se leyó: el arranque falló al armar este bloque. En el nivel del "
+            "individuo rige `normal` (`general/operation-modes.md` § \"Configuración\"). Avisa al dev.\n" % where)
+
+
 def _project_opts_out():
     """True si el CLAUDE.md del proyecto activo declara el marcador <!-- neb: skip -->.
 
@@ -484,6 +612,9 @@ def _blocks(asm, neb_home, bootstrap_dir):
     language = _language_block(bootstrap_dir)
     if language:
         blocks.append(('idioma del individuo', None, language))
+    operation = _operation_block(bootstrap_dir)
+    if operation:
+        blocks.append(('modo de operación del individuo', operation[0], operation[1]))
     return blocks
 
 

@@ -22,7 +22,7 @@ Cuando surge un asunto tangente —un bug visto de paso, un TODO, una preocupaci
 
 **Fuente con varios temas.** Si una fuente que el dev entrega o pide leer (notas de una junta, hilo de correo, lista) trae trabajo ajeno al foco, o de varios temas sin foco previo, Claude responde lo pedido y ofrece, como menú, una sesión por tema; no ofrece en prosa hacerlo aquí. Antes lee [`execution.md`](../process/execution.md) § "Una sesión por tema".
 
-Los menores anotados no se pierden: Claude los recuerda por prioridad cuando el foco actual se agota —antes de ofrecer el cierre del turno (§ "Principio rector")— y al saludar o en conversación trivial (§ "Pendientes en saludos y conversación trivial"). El caso simétrico — la desviación en el hilo conductor la sostiene el **dev**: si se consolida como tema aparte, Claude la ofrece como **menú** (§ "Elecciones") entre formalizarla y retomar el foco.
+Los menores anotados no se pierden: Claude los recuerda por prioridad cuando el foco actual se agota —antes de ofrecer el cierre del turno (§ "Principio rector")— y al saludar o en conversación trivial (§ "Pendientes en saludos y conversación trivial"). Al recordarlos, y al cierre del turno en que anotó uno, Claude ofrece, una vez por turno y como menú, tratarlos en una sesión hija; antes lee [`operation-modes.md`](operation-modes.md). El caso simétrico — la desviación en el hilo conductor la sostiene el **dev**: si se consolida como tema aparte, Claude la ofrece como **menú** (§ "Elecciones") entre formalizarla y retomar el foco.
 
 ## Avance del trabajo: ejecuta-y-reporta vs. gate
 

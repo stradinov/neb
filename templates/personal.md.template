@@ -28,6 +28,7 @@ type: personal
 ## Convenciones individuales
 
 <!-- ej. "siempre commit con --signoff" si no contradice process/delivery.md -->
+<!-- Un OK que te reserves aquí lo cubre el OK del plan en modo desatendido, salvo que la regla diga «también en modo desatendido» o que lo digas en el prompt (general/operation-modes.md § "Configuración", «Reglas personales») -->
 
 ## Notas privadas
 

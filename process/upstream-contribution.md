@@ -8,7 +8,7 @@ El aporte es parte de la Fase 9 del REQ que lo originó (o de la instalación, v
 
 - El registro propio (Change MD) y el plan-review de roles: el mantenedor revisa el aporte con roles al incorporarlo.
 - El CHANGELOG, el incremento de versión y la sección «Deploy» del profile: los asigna el mantenedor.
-- La autonomía sobre `.md` para publicar: el push al fork, el PR, un issue y cada comentario piden OK del dev ([`../methodology/change-control-policy.md`](../methodology/change-control-policy.md) § "Ownership de archivos `.md`").
+- La autonomía sobre `.md` para publicar: el push al fork, el PR, un issue y cada comentario piden OK del dev ([`../methodology/change-control-policy.md`](../methodology/change-control-policy.md) § "Ownership de archivos `.md`"). En un modo de operación, esos OK son la clave `third_parties` ([`../general/operation-modes.md`](../general/operation-modes.md) § "Claves").
 - El hook `pre-push` del mantenedor: no se instala en el clon de trabajo, porque su gate de fragmento rechaza un push sin CHANGELOG.
 
 **Propuesta y cambio de profile.** La opción «Aportar por PR» del menú de [`improvement.md`](improvement.md) § "Aplicar un ajuste" muestra el delta (archivo del núcleo, sección y texto nuevo) y el nombre de la rama, y anuncia que el trabajo pasa al profile `self-applied`. Elegirla aprueba esa propuesta y confirma el cambio de profile ([`../general/profile-detection.md`](../general/profile-detection.md) § "Política de anuncio"). Si al editar el delta alcanza otro archivo u otra sección, Claude vuelve a pedir OK.

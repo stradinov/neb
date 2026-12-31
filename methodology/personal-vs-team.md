@@ -23,6 +23,8 @@ Criterio verificable: un override en `personal/<usuario>.md` cambia un comportam
 | Personal: "no necesito plan de pruebas en complejidad baja" | ❌ Relaja |
 | Personal: "puedo usar `--no-verify` si el hook molesta" | ❌ Relaja |
 
+Declarar un **modo de operación** ([`../general/operation-modes.md`](../general/operation-modes.md)) no es un override: es activar una excepción que el núcleo define, con sus límites. Lo que el modo cubre lo autoriza el OK explícito del dev al plan de cada requerimiento, no la declaración; un override sigue sin poder relajar un gate. El OK que una regla personal agrega lo cubre ese OK al plan en modo desatendido, salvo la regla que diga «también en modo desatendido» o que el dev lo diga en el prompt ([`../general/operation-modes.md`](../general/operation-modes.md) § "Configuración", «Reglas personales»): no relaja el baseline ni es una contradicción de § "Detección de contradicciones".
+
 ## Puntos de customización vs reglas de proceso
 
 La "Regla central" (estrechar/agregar/nunca relajar) gobierna las **reglas de proceso** — las que tienen un eje de severidad (gates, plan de pruebas, firma de commits, revisión). Un **punto de customización** (idioma/variedad/registro, formato de salida, alias) no tiene eje de severidad: el override lo **sustituye**, no lo estrecha. Los datos que una regla consume —restricciones del cliente de correo, fichas de destinatarios— se **agregan**: alimentan la regla sin sustituirla ni relajarla.
@@ -33,6 +35,8 @@ La "Regla central" (estrechar/agregar/nunca relajar) gobierna las **reglas de pr
 | **Punto de customización** (sin eje de severidad) | **Sustituye** el default | idioma/variedad/registro, formato de salida, alias |
 
 Por eso `permitir_voseo: true` del individuo es legítimo aunque el default del equipo sea no-voseo — sustituye una preferencia, no relaja un control.
+
+El modo de operación tampoco es un punto de customización, aunque el individuo lo declare en `config.json` (sección `operation`): toca reglas de proceso, y por eso lo acotan § "Regla central" y lo que el overlay fija ([`../general/operation-modes.md`](../general/operation-modes.md) § "Configuración").
 
 La memoria del equipo tiene las dos partes ([`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo"). Sus lugares son un punto de customización que declara solo el overlay del adoptante: un override personal no los declara ni los sustituye. Cómo la mantiene Claude es regla de proceso: el overlay o lo personal la estrechan o agregan, nunca la relajan.
 

@@ -8,6 +8,8 @@
   • set_value: crea config.json (con lo de los JSON sueltos), no pisa lo demás, rechaza llaves y tipos
     ajenos y un config.json ilegible, escritura atómica
   • ensure_dir rechaza un enlace
+  • la sección `operation` (8.41.0): valores por omisión, set, merge por tipo, y sus nueve claves iguales en
+    DEFAULTS, en tooling/config.md y en general/operation-modes.md
   • la CLI
 
 Framework: unittest (stdlib). HOME temporal y NEB_DATA fuera del entorno; nunca toca ~/.neb.
@@ -17,11 +19,13 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+NEB = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "lib")))
 import _entorno  # noqa: E402,F401
 import neb_paths as np_  # noqa: E402
@@ -239,6 +243,74 @@ class TestSetValue(Base):
             with self.assertRaises(OSError):
                 np_.set_value("preprocess.mode", "fast", self.home, {})
         self.assertEqual(os.listdir(np_.data_dir(self.home, {})), [])
+
+
+class TestOperacion(Base):
+    """Sección `operation`: el modo de operación del individuo (general/operation-modes.md, 8.41.0)."""
+
+    def read(self):
+        with open(np_.config_path(self.home, {}), encoding="utf-8") as f:
+            return json.load(f)
+
+    def _seccion(self, rel, titulo):
+        with open(os.path.join(NEB, *rel.split("/")), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("\n## %s\n" % titulo, text, rel)
+        body = text.split("\n## %s\n" % titulo, 1)[1]
+        return body.split("\n## ", 1)[0]
+
+    def test_valores_por_omision(self):
+        op = self.cfg()["operation"]
+        self.assertIsNone(op["mode"])
+        self.assertEqual(op["max_child_sessions"], 3)
+        self.assertEqual(len(op["approvals"]), 9)
+        self.assertEqual(set(op["approvals"].values()), {None})
+
+    def test_set_escribe_modo_tope_y_clave(self):
+        np_.set_value("operation.mode", "unattended", self.home, {})
+        np_.set_value("operation.approvals.delivery", "ask", self.home, {})
+        np_.set_value("operation.max_child_sessions", 0, self.home, {})
+        self.assertEqual(self.read()["operation"],
+                         {"mode": "unattended", "approvals": {"delivery": "ask"}, "max_child_sessions": 0})
+        op = self.cfg()["operation"]
+        self.assertEqual((op["mode"], op["max_child_sessions"], op["approvals"]["delivery"]),
+                         ("unattended", 0, "ask"))
+        self.assertIsNone(op["approvals"]["closure"])
+        np_.set_value("operation.mode", None, self.home, {})
+        self.assertIsNone(self.cfg()["operation"]["mode"])
+
+    def test_set_rechaza_llave_desconocida_seccion_y_tipo(self):
+        for dotted, value in (("operation.approvals.production", "ask"), ("operation.approvals", {}),
+                              ("operation.hijas", "x"), ("operation.mode", 3),
+                              ("operation.max_child_sessions", "3"), ("operation.approvals.delivery", True)):
+            with self.subTest(dotted=dotted), self.assertRaises(ValueError):
+                np_.set_value(dotted, value, self.home, {})
+        self.assertFalse(os.path.exists(np_.config_path(self.home, {})))
+
+    def test_merge_descarta_otro_tipo_y_llave_desconocida(self):
+        self.write(".neb/config.json", json.dumps({"operation": {
+            "mode": 5, "max_child_sessions": "2",
+            "approvals": {"delivery": True, "production": "ask", "closure": "covered"}}}))
+        op = self.cfg()["operation"]
+        self.assertIsNone(op["mode"])
+        self.assertEqual(op["max_child_sessions"], 3)
+        self.assertIsNone(op["approvals"]["delivery"])
+        self.assertNotIn("production", op["approvals"])
+        self.assertEqual(op["approvals"]["closure"], "covered")
+
+    def test_seccion_de_otro_tipo_da_los_valores_por_omision(self):
+        for raw in ("x", None, [1]):
+            with self.subTest(raw=raw):
+                self.write(".neb/config.json", json.dumps({"operation": raw}))
+                self.assertEqual(self.cfg()["operation"], np_.DEFAULTS["operation"])
+
+    def test_las_claves_son_las_de_la_sede_y_las_de_config_md(self):
+        claves = list(np_.DEFAULTS["operation"]["approvals"])
+        sede = re.findall(r"^\| `([a-z_]+)` \|", self._seccion("general/operation-modes.md", "Claves"), re.M)
+        doc = re.findall(r"^\| `approvals\.([a-z_]+)` \|",
+                         self._seccion("tooling/config.md", "Sección operation"), re.M)
+        self.assertEqual(sede, claves)
+        self.assertEqual(doc, claves)
 
 
 class TestCli(Base):

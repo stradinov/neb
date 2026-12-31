@@ -14,6 +14,7 @@
 ## Cuándo Claude lo escribe / lee
 
 - **Escribe**: al cerrar sin confirmación de prod (ver [`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Confirmación post-entrega") o ítems sin urgencia identificados durante el requerimiento.
+- **Hallazgo tangente con sesión hija**: al abrir o proponer la sesión hija de un hallazgo tangente menor, Claude anota además en su pendiente cómo abrirla —el comando o la tarjeta, o el encargo completo si no se pudo abrir—; una oferta que el dev no ha aceptado no deja nota, y la sesión hija no reemplaza el alta ([`../general/operation-modes.md`](../general/operation-modes.md) § "Sesiones hijas").
 - **Lee**: cuando el dev pide pendientes o al saludar (ver [communication.md](../general/communication.md)), por el skill `pendings-review`.
 
 ## Sesiones pausadas

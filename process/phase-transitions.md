@@ -39,6 +39,7 @@ Espejo de las reglas canónicas de [`change-control-gate.md`](change-control-gat
 - **Validación antes de entregar**: no se entrega a producción sin Fase 5 ejecutada — o saltada con OK explícito (transiciones especiales en `delivery.md`).
 - **Cierre**: un REQ no pasa a `Cerrado` sin el OK del dev a la pregunta de cierre (o el criterio de validación que defina su profile, como la aprobación del receptor); si Claude ya midió los flujos del plan de pruebas, la pregunta lleva esa evidencia y Claude no pide otra validación ([`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Obligatorios").
 - **Falla tras la entrega final**: antes de proponer o hacer el arreglo, también sin REQ abierto, Claude lee [`../general/incidents.md`](../general/incidents.md).
+- **Modo de operación**: rige `normal`. Si el prompt del dev, el arranque, el overlay o el encargo de una sesión hija declaran otro, Claude lee [`operation-modes.md`](../general/operation-modes.md) antes de su siguiente acción en el REQ: ahí, el OK del plan cubre otros, también los de esta lista, y prevalece ese archivo.
 
 ## Conflictos y vacíos normativos (always-on)
 

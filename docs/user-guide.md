@@ -181,6 +181,26 @@ Los sonidos de aviso, el corrector de prompts y el idioma de la conversación (v
 
 Lo que antes declarabas en tu `personal.md` sobre variedad, registro o voseo pasa a la sección `language` de `config.json`: si los dos dicen algo distinto, gana `config.json`. Para un solo proyecto, la perilla en `<proyecto>/.claude/personal.md` sigue ganando en ese proyecto.
 
+## Modos de operación: cuántos OK te pide Claude
+
+Por omisión Neb opera en **modo normal**: Claude te pide cada OK que las reglas marcan (el del plan, cada commit de código, el push, la entrega, el cierre). Hay dos modos más, que declaras tú:
+
+- **Desatendido** (`unattended`): das un solo OK, el del plan. Con él, Claude confirma, publica, entrega y cierra sin volver a preguntar, y abre sesiones hijas para analizar los hallazgos tangentes. Sirve para dejar correr un requerimiento sin estar presente.
+- **Customizado** (`custom`): eliges qué OK conservas, clave por clave; por ejemplo, todo cubierto menos la entrega.
+
+Cómo declararlo: en el prompt («hazlo en modo desatendido»), para esa sesión, o en la sección `operation` de `config.json`, para todas ([`tooling/config.md`](../tooling/config.md) § "Sección operation"). El overlay de tu equipo puede fijar OK que se piden en cualquier modo.
+
+Qué esperar:
+
+- Claude anuncia el modo y presenta el plan con la línea `**Modo de operación:**` y la sección `## Alcance del OK`: las suposiciones que tomó en lugar de preguntarte y las acciones irreversibles que prevé. El menú te deja aprobarlo en ese modo o en modo normal.
+- Los gates corren igual (revisores, pruebas). Si algo pide una decisión que solo tú puedes dar, en modo desatendido Claude detiene ese tramo, deja un pendiente, sigue con lo demás y te trae la decisión en su reporte final; en modo customizado te la pregunta en su momento.
+- Lo que Claude hizo sin preguntar queda marcado «(modo)» en el registro del requerimiento.
+- El modo de permisos de Claude Code es aparte: Neb deja de pedir sus OK, no los de la plataforma.
+- En modo desatendido, una entrega puede llegar a producción sin que nadie la revise: decláralo solo donde aceptes ese riesgo.
+- En modo desatendido, el OK del plan cubre también los OK que te reservaste en tus reglas personales, salvo la regla que diga «también en modo desatendido» o que lo digas en el prompt.
+
+Regla completa: [`general/operation-modes.md`](../general/operation-modes.md).
+
 ## Retomar y relevar trabajo (bitácora de relevo)
 
 Cuando una sesión queda a medias —tokens agotados o un corte de luz o de red— la **bitácora de relevo** te deja retomarla. Es **opcional**: el plugin registra el hook `logbook-sync`, y tú lo activas agregándolo a `NEB_HOOKS` en el bloque `env` de `~/.claude/settings.json`:

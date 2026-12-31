@@ -5,7 +5,8 @@
 suelto en `~/.claude/`; desde 8.0.0 vive en la carpeta de datos:
 
     <datos>/                 NEB_DATA (ruta absoluta) o, si no, ~/.neb
-      config.json            notify.stop · notify.permission · preprocess · language · workspace.sync
+      config.json            notify.stop · notify.permission · preprocess · language · workspace.sync ·
+                             operation
       compas.md
       neb.db                 (+ -wal/-shm y el candado .neb-migrate.lock)
       approved-plans/
@@ -58,6 +59,9 @@ CONFIG_SCHEMA = 1
 # Valores por omisión. Cada sección de nivel 1 es un dict; config.json solo necesita lo que cambia.
 # language: `base` es el idioma (ISO 639-1); las demás perillas en None significan «lo que fije el overlay
 # del adoptante o, sin él, el núcleo» (general/communication.md § "Idioma", tooling/redaccion-es.md).
+# operation: el modo de operación del individuo (general/operation-modes.md). `mode` y cada llave de
+# `approvals` en None significan «no declarada»; los valores admitidos los valida el bloque del arranque
+# (bootstrap/neb-bootstrap-context.py, _operation_block), no este módulo.
 DEFAULTS = {
     "schema": CONFIG_SCHEMA,
     "notify": {
@@ -74,6 +78,21 @@ DEFAULTS = {
         "extranjerismos": None,
     },
     "workspace": {"sync": {"enabled": True}},
+    "operation": {
+        "mode": None,
+        "max_child_sessions": 3,
+        "approvals": {
+            "clarification": None,
+            "replanning": None,
+            "confirmation": None,
+            "integration": None,
+            "delivery": None,
+            "destructive": None,
+            "third_parties": None,
+            "closure": None,
+            "child_session": None,
+        },
+    },
 }
 
 # Tipo de las llaves cuyo valor por omisión es None (sin entrada aquí: texto).

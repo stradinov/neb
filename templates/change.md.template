@@ -59,7 +59,8 @@ Cualquier ❌ bloquea cierre — fix + revalidar, o la aceptación del dev, que 
 ## Plan de elaboración
 
 <!-- Complejidad baja: una línea por elemento y riesgos identificados. El profile determina qué son "elementos" (archivos, secciones del documento, etc.).
-     Complejidad media/alta: enlace al plan aprobado y solo los desvíos respecto de él, sin la tabla. -->
+     Complejidad media/alta: enlace al plan aprobado y solo los desvíos respecto de él, sin la tabla.
+     En un modo de operación distinto de `normal`: la acción irreversible o hacia fuera que el plan no preveía va aquí como desvío, marcada «no prevista». -->
 
 | Elemento | Cambio |
 |---|---|
@@ -85,11 +86,12 @@ Cualquier ❌ bloquea cierre — fix + revalidar, o la aceptación del dev, que 
 ### Revisión
 - Entrega ejecutada:
 - Fecha:
+- Autorización por:  <!-- si esta entrega pidió OK: el dev; si la cubrió un modo de operación: «OK del plan, modo `<modo>`» -->
 
 ### Final (Aprobación)
 - Entrega ejecutada:
 - Fecha:
-- Autorización por:
+- Autorización por:  <!-- el dev; si la cubrió un modo de operación: «OK del plan, modo `<modo>`» -->
 
 ## Resultado post-entrega
 
@@ -111,7 +113,7 @@ Cualquier ❌ bloquea cierre — fix + revalidar, o la aceptación del dev, que 
 
 - **Plan aprobado:** `changes/plans/<YYYY-MM-DD>-<nombre>.md` (media/alta: ruta desde la raíz del repo, mismo nombre de archivo que este registro; `—` en trivial/baja/no-formal)
 - **Rama:** `<rama>` (la que el dev nombró en el plan aprobado; sin campo = la principal; si Claude creó un worktree para el REQ: `<rama>` (worktree `<carpeta>`, ruta relativa al clon principal))
-- **Commits:** `esta confirmación` (si cierras el registro en el mismo commit que el entregable) o `<hash>` / `<hash-inicial>..<hash-final>` (si ya se entregó antes). Con confirmación o integración autónoma: un SHA por línea, marcado (autónomo), (OK) o (registro); un rango no sirve
+- **Commits:** `esta confirmación` (si cierras el registro en el mismo commit que el entregable) o `<hash>` / `<hash-inicial>..<hash-final>` (si ya se entregó antes). Con confirmación o integración autónoma: un SHA por línea, marcado (autónomo), (OK) o (registro); un rango no sirve. En un modo de operación distinto de `normal`, la confirmación que el OK del plan cubrió va marcada (modo)
 - **Diff mostrado al dev:** `<sha>`, … (`<gate>`, `<fecha>`) — confirmaciones autónomas que el dev vio antes de que salieran del clon local (ver `process/change-control-gate.md`); una línea por gate
 - **Integración:** `<rama>` `<sha>` (`<fecha>`) — punta remota tras la integración (ver `process/version-control.md` § "Integración a la rama principal")
 - **Pendientes generados:** `[<slug>]` (`PD-<id>`) por pendiente (o `ninguno`)

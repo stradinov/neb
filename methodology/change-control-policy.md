@@ -26,6 +26,8 @@ Uso canónico de esta autonomía — **entrega temprana del registro del requeri
 
 Ninguna acción que **reescriba historia o destruya estado recuperable** del entregable se ejecuta sin OK explícito del dev. La autorización contextual (ej. restaurar un archivo durante el rollback de un incidente) no la viola. Los comandos concretos que caen en esta categoría dependen del mecanismo y se enumeran en [`../process/version-control.md`](../process/version-control.md).
 
+En un modo de operación que cubre la clave `destructive`, el OK del dev al plan autoriza destruir estado recuperable que el trabajo requiere. Reescribir historia compartida no lo cubre ningún modo, salvo que el plan aprobado la nombre ([`../general/operation-modes.md`](../general/operation-modes.md) § "Lo que ningún modo cubre").
+
 ## Punto de restauración
 
 Antes de la entrega final debe existir un **punto de restauración** — un estado previo recuperable que habilite rollback rápido. Sin punto de restauración no hay rollback (ver [`../general/incidents.md`](../general/incidents.md)).

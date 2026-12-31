@@ -31,7 +31,7 @@ Profile `self-applied` usa roles fijos sin detección por dimensiones (entregabl
 
 ## Modo de anuncio
 
-Cómo Claude reporta la asignación al dev al ejecutar el algoritmo:
+Cómo Claude reporta la asignación al dev al ejecutar el algoritmo. En un modo de operación que cubre la clave `clarification`, el modo bloqueante no espera respuesta: Claude asigna, lo anuncia y lo deja en el plan como suposición ([`../general/operation-modes.md`](../general/operation-modes.md) § "Claves").
 
 | Modo | Comportamiento | Aplica a |
 |---|---|---|
