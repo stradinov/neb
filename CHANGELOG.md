@@ -4,6 +4,27 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.42.0] - 2026-12-31
+
+> **Minor**: qué hace Claude cuando la rama principal avanza con el requerimiento ya revisado. Un checklist de siete pasos sustituye a los que cada requerimiento escribía en su procedimiento de entrega, y, después de actualizar la rama con la principal, una sola pasada de revisión puede valer para los gates de Fase 4 y Fase 7.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Rige en todo profile que usa git.
+>
+> - **Relaja**: después de actualizar la rama con la principal, una pasada vale para los dos gates, aunque el de Fase 4 siga abierto.
+> - **Endurece**: Claude anota en el registro qué cruza con el requerimiento, compara sus líneas propias antes y después, y repite el gate de Fase 7 si ya había corrido. Lo que antes decía solo «merge» incluye rebase y pull.
+
+### Added
+- `process/version-control.md` § "Integración a la rama principal", «La principal avanzó»: qué llegó, números propios, líneas propias (con su comando de git), validación, textos de la entrega, gates y OK del dev. No cambia quién autoriza actualizar la rama ni el push.
+
+### Changed
+- `process/version-control.md`: «Alcance» y «Gate 8» remiten al checklist.
+- `process/execution.md` § "Cierre de Fase 4 (gate de subagente)" y `process/delivery.md` § "Pre-ejecución de Fase 7 (gate de subagente)": remiten al checklist; con el gate de Fase 4 abierto se avanza también, después de esa actualización, con la pasada que vale para los dos.
+
+### Notas
+- Origen: tras diagnóstico del defecto «`main` avanzó cinco veces durante el gate» (origen externo, tipo transversal) en REQ `neb-modos-de-operacion`; familia de seis requerimientos.
+- Fuera de alcance, por decisión del dev: que un avance de solo versiones Patch no pida otra pasada del gate de Fase 4. Con la pasada única, eso solo evitaría al `code-reviewer` en un requerimiento con código, y la pasada que siguió a un avance ya ha encontrado defectos de fondo.
+- Ningún hook ni prueba cambia.
+
 ## [8.41.0] - 2026-12-31
 
 > **Minor**: modos de operación. El dev decide cuántos OK le pide Claude durante un requerimiento: `normal` (por omisión, como hasta hoy), desatendido (`unattended`: un solo OK, el del plan) o customizado (`custom`: clave por clave). Sirve para dejar correr un requerimiento sin estar presente.

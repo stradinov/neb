@@ -50,7 +50,7 @@ Antes de ejecutar la entrega final (deploy a prod, `git push` cuando es la entre
 
 El rol principal la anota en el registro como aplicada sin re-revisión y la nombra en el reporte de la entrega. Si llega después del OK del dev y cambia un dato que la pregunta dice, como el asunto de un commit, pide otro OK; corregir el contenido de un archivo que la pregunta solo nombra, no. Una fila sin resolver del `context-completeness-reviewer` conserva su bloqueo también sobre el menú y el procedimiento («Adicional transversal», abajo).
 
-**Corte por convergencia y diff entero**: rigen como en [`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)", «Corte por convergencia» y «Diff entero antes de cerrar», sobre el artefacto final y su ambiente destino.
+**Corte por convergencia y diff entero**: rigen como en [`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)", «Corte por convergencia» y «Diff entero antes de cerrar», sobre el artefacto final y su ambiente destino. Si la rama principal avanzó, rige [`version-control.md`](version-control.md) § "Integración a la rama principal", «La principal avanzó».
 
 **Registro del gate**: como en [`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)": al cerrarlo, el rol principal anota en el registro del REQ cada hallazgo con el rol que lo levantó y su desenlace.
 
