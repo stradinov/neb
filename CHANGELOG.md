@@ -4,6 +4,30 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.40.0] - 2026-12-31
+
+> **Minor**: una fecha futura se programa. Cuando se fija una fecha para continuar una sesión o hacer una actividad, Claude la deja en un pendiente y crea una tarea programada: ese día le manda el encargo a la sesión que lleva el trabajo o, si está archivada, borrada o no hay ninguna, la corrida de la tarea es la sesión nueva y continúa ahí.
+>
+> **Cambio de fuerza normativa** declarado (`methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+>
+> - **Obligación nueva** (`workflow/pendings.md` § "Continuación programada", con su disparador en el arranque): Claude programa la fecha sin pedir otro OK y confirma en una línea cuándo continúa, en qué sesión y con qué pendiente.
+> - **No cambia**: qué acciones piden OK. El mensaje programado es un encargo, no un OK del dev, y la sesión que lo recibe se detiene en el siguiente gate.
+> - **Límites**: las tareas programadas son de la app de escritorio. Con la app cerrada a esa hora, la tarea corre al abrirla. El modo automático puede negar su creación: entonces Claude pide el permiso y, sin él, dice que ese día no continuará solo. En una interfaz sin tareas programadas queda el pendiente con su fecha.
+> - **Adoptantes**: no hay migración. Los pendientes que ya tenían fecha no se programan solos.
+
+### Added
+- `workflow/pendings.md` § "Continuación programada": cuándo aplica, qué hace Claude, destino, encargo de la tarea y qué no autoriza.
+- `methodology/platform-assumptions.md`: R50, tareas programadas de la app de escritorio.
+- `methodology/vocabulary.md`: «Tarea programada».
+
+### Changed
+- `general/communication.md` § "Handoff de sesión": disparador de la regla en el arranque; se recorta la lista de lo que trae el procedimiento de pausa, que Claude lee completo en `process/execution.md`.
+- `process/execution.md` § "Pausar y reanudar la misma sesión Claude": con una fecha para continuar, el pendiente la lleva, se programa y la confirmación la dice.
+- `workflow/pendings.md` § "Sesiones pausadas": al reanudar o descartar una pausa anotada en un pendiente existente, Claude le quita la fecha de inicio que la pausa le puso; el mensaje programado y la corrida que continúa la sesión cuentan como reanudarla.
+
+### Notas
+- Ningún hook ni prueba cambia.
+
 ## [8.39.0] - 2026-12-31
 
 > **Minor**: adecuación a la plataforma. Cada versión de Claude Code se lee completa, se coteja contra Neb y se corrige lo que volvió inexacto, sin el dev presente. Lo que se midió antes de construirla: en 42 versiones (2.1.309 a 2.1.358), 32 cambios le pedían algo a Neb según dos lecturas independientes, y 29 seguían sin atender del todo; de los 23 cambios de Neb ligados a la plataforma que trae este archivo, 19 tenían su renglón en el changelog de Claude Code y ninguno se detectó leyéndolo. La mediana fue de 147 días, y de 37 en los nueve que leer cada versión habría mostrado a tiempo.

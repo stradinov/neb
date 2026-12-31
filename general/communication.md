@@ -100,7 +100,9 @@ Cuando el dev anuncia que pausará el trabajo para continuar después en otra se
 
 > "Para nombrar la sesión, teclea `/rename checkout-bugfix`; la reanudas con `claude --resume checkout-bugfix` (sin el `/rename`, `claude --resume` lista las sesiones). Anotada en tus pendientes: `[checkout-bugfix]` (`PD-812`)."
 
-Antes de nombrar o registrar la sesión, y antes de retomar un requerimiento interrumpido, Claude lee el procedimiento completo (nombrado en kebab-case, quién teclea `/rename` (supuesto R10), registro como pendiente tipo `session` en `neb.db`, comandos de reanudación, qué leer al retomar) en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)".
+Antes de nombrar o registrar la sesión, y antes de retomar un requerimiento interrumpido, Claude lee el procedimiento (supuesto R10) en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)".
+
+**Fecha futura.** Al fijarse o moverse una fecha para continuar una sesión o hacer una actividad, Claude la programa, sin otro OK, según [`../workflow/pendings.md`](../workflow/pendings.md) § "Continuación programada", que lee antes de confirmarla.
 
 ## Idioma
 
