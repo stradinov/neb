@@ -202,7 +202,7 @@ Cuando Neb se instala como **plugin** de Claude Code, su `hooks/hooks.json` regi
 
 ## Agregar un hook nuevo
 
-1. Escribir la lógica en Python bajo `hooks/` o `hooks/lib/` (defensiva, `exit 0`). Un hook que niega una llamada lo hace por su salida, con código 0, y falla abierto (§ "guard-git-add"); su entrada lleva `"onFailure": "continue"` (supuesto R46 de [`methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)).
+1. Escribir la lógica en Python bajo `hooks/` o `hooks/lib/` (defensiva, `exit 0`). Un hook que niega una llamada lo hace por su salida, con código 0, y falla abierto (§ "guard-git-add"); su entrada lleva `"onFailure": "continue"` (supuesto R46 de [`methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)). La excepción es el guardia de los agentes de la adecuación a la plataforma, que va en el frontmatter de esos agentes y no en `hooks.json`: falla cerrado, con `onFailure: block` ([`../profiles/self-applied/platform-adaptation.md`](../profiles/self-applied/platform-adaptation.md) § "Piso").
 2. Agregar su ruta a `hooks/neb-hook.py`: el nombre y sus eventos en `HOOKS`, y la invocación en `dispatch()`.
 3. Agregar su entrada a `hooks/hooks.json` con el mismo gate que las demás. `hooks/tests/test_hooks_json.py` verifica que el gate, el argumento y `HOOKS` coincidan.
 4. Documentar en este README.

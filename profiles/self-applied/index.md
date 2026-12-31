@@ -42,7 +42,8 @@ Concretización del [vocabulario abstracto](../../methodology/vocabulary.md) de 
 ## Documentos
 
 1. [Deployment](deployment.md) — cómo se "deploya" un cambio + validación (roles + coherencia) + criterio de cierre.
-2. [Roles](roles.md) — Process Architect + QA Process Engineer + Process Improvement Analyst (roles fijos sin detección por dimensiones), más el Code Reviewer cuando toca código.
+2. [Adecuación a la plataforma](platform-adaptation.md) — cómo se pone Neb al día con cada versión de Claude Code sin el dev presente.
+3. [Roles](roles.md) — Process Architect + QA Process Engineer + Process Improvement Analyst (roles fijos sin detección por dimensiones), más el Code Reviewer cuando toca código.
 
 ## Redacción de los MDs de Neb — mapa
 

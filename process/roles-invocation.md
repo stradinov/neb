@@ -60,6 +60,7 @@ Además de los revisores de fase (tablas anteriores), existen **agentes funciona
 |---|---|---|---|
 | `pendings-recommender` | skill `pendings-review` (fan-out top-K) | Propone abordaje de solución para un pendiente; no escribe la DB | Read, Grep, Glob |
 | `correspondence-fact-checker` | política [`../general/correspondence.md`](../general/correspondence.md) § "Verificación de los hechos" (correo que atribuye una causa) | Coteja las afirmaciones de hecho de un correo con sus fuentes y busca otra causa del mismo dato | Read, Grep, Glob |
+| `platform-reader` y `platform-editor` (del proyecto, en `.claude/agents/`: el plugin no los carga) | política [`../profiles/self-applied/platform-adaptation.md`](../profiles/self-applied/platform-adaptation.md) § "Corrida", por su workflow | Marcan los renglones del changelog de Claude Code que tocan a Neb, y corrigen los hechos en el árbol de la corrida | Read · Read, Grep, Glob, Edit y Bash, los dos con un hook que limita cada llamada |
 
 > Nota para QA: esta subsección es la sede provisional del registro de agentes funcionales. Si QA prefiere otra sede (p.ej. `methodology/roles-catalog.md` o `skills/README.md`), reubicar y dejar puntero aquí.
 

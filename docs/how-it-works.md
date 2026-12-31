@@ -140,8 +140,11 @@ auditable de qué se realizó y por qué.
 
 El repo de Neb se rige por sus propias reglas. Cualquier modificación a
 Neb es un requerimiento que sigue el flujo de Neb: fases, gate de
-plan-review, artefactos y versionado. El historial de registros del requerimiento
-del repo documenta cómo se tomó cada decisión de diseño.
+plan-review, artefactos y versionado. La excepción es la puesta al día con cada
+versión de Claude Code, que corrige hechos y código sin supervisión, con sus propios
+controles, y no cambia reglas ([`platform-adaptation.md`](../profiles/self-applied/platform-adaptation.md)).
+El historial de registros del requerimiento del repo documenta cómo se tomó
+cada decisión de diseño.
 
 ---
 

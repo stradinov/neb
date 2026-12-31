@@ -1,0 +1,114 @@
+# Adecuación a la plataforma: Neb se pone al día con cada versión de Claude Code.
+# Norma y montaje: profiles/self-applied/platform-adaptation.md. La sesión de Claude corre en `trabaja`, que no puede publicar;
+# `publica`, sin Claude, juzga lo que dejó con el programa de `main` y lo sube.
+name: Adecuación a la plataforma
+
+on:
+  schedule:
+    - cron: '17 6 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      lote:
+        description: Qué hacer con un lote que falló dos veces
+        type: choice
+        options: [seguir, reintentar, dar-por-visto]
+        default: seguir
+
+permissions: {}
+
+concurrency:
+  group: platform-adaptation
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DO_NOT_TRACK: '1'
+  PYTHONUTF8: '1'
+
+jobs:
+  trabaja:
+    runs-on: windows-latest
+    environment: platform-adaptation
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.empaca.outputs.sha }}
+      codigo: ${{ steps.empaca.outputs.codigo }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, fetch-depth: 0, persist-credentials: false, path: neb }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: adecuacion-estado, persist-credentials: false, path: estado }
+      - name: Instalar Claude Code
+        shell: pwsh
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          "$HOME\.local\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - id: monta
+        run: python neb/bootstrap/platform-adaptation-ci.py mount estado
+      - name: Sesión de Claude
+        env:
+          PLATFORM_ADAPTATION_KEY: ${{ secrets.PLATFORM_ADAPTATION_KEY }}
+          NEB_ADAPTATION: ${{ vars.NEB_ADAPTATION }}
+          ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ vars.ANTHROPIC_DEFAULT_OPUS_MODEL }}
+        run: python neb/bootstrap/platform-adaptation.py launch --batch "${{ inputs.lote || 'seguir' }}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: always()
+        with: { ref: main, fetch-depth: 0, persist-credentials: false, path: hoy }
+      - id: empaca
+        if: always() && steps.monta.outcome == 'success'
+        env:
+          PLATFORM_ADAPTATION_KEY: ${{ secrets.PLATFORM_ADAPTATION_KEY }}
+        run: python neb/bootstrap/platform-adaptation-ci.py pack hoy paquete
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: paquete, path: paquete, retention-days: 7 }
+
+  prueba:
+    needs: trabaja
+    if: ${{ !cancelled() && needs.trabaja.outputs.codigo == 'si' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, fetch-depth: 0, persist-credentials: false, path: neb }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: paquete, path: paquete }
+      - run: |
+          git config --global user.name prueba
+          git config --global user.email prueba@example.invalid
+          python3 neb/bootstrap/platform-adaptation-ci.py retest paquete
+        env:
+          ADAPTATION_SHA: ${{ needs.trabaja.outputs.sha }}
+
+  publica:
+    needs: [trabaja, prueba]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment: platform-adaptation
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, fetch-depth: 0, path: neb }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: adecuacion-estado, path: estado }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with: { name: paquete, path: paquete }
+      - run: python3 neb/bootstrap/platform-adaptation-ci.py deliver paquete estado
+        env:
+          NEB_ADAPTATION: ${{ vars.NEB_ADAPTATION }}
+          ADAPTATION_SHA: ${{ needs.trabaja.outputs.sha }}
+          ADAPTATION_RETEST: ${{ needs.prueba.result }}

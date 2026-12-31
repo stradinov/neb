@@ -42,11 +42,11 @@ En `self-applied` se invoca cuando el plan introduce concepto/término nuevo, re
 
 Foco: [`roles-catalog.md`](../../methodology/roles-catalog.md) § "Code Reviewer". Se despacha cuando el plan, el diff de un PR entrante o el entregable **toca código**. Es un indicador propio del profile, que extiende [`roles-catalog.md`](../../methodology/roles-catalog.md) § "Dimensiones del plan" y que encuentra el paso 0 de [plan-review.md](../../process/plan-review.md) § "Flujo". «Código» en este profile:
 
-- todo archivo que no es `.md` bajo `hooks/`, `bootstrap/`, `migrations/` o `skills/<x>/`, pruebas incluidas (`hooks/tests/`: el falso verde es parte de su foco);
+- todo archivo que no es `.md` bajo `hooks/`, `bootstrap/`, `migrations/`, `skills/<x>/` o `.github/workflows/`, pruebas incluidas (`hooks/tests/`: el falso verde es parte de su foco);
 - los prompts que mandan ejecutar: `migrations/<X.Y.Z>.md` y los `commands/*.md`;
 - `templates/*.json.template`, que configuran hooks.
 
-No cuentan como código `VERSION`, `.claude-plugin/`, `.github/` ni las plantillas `.md`.
+No cuentan como código `VERSION`, `.claude-plugin/`, lo demás de `.github/` ni las plantillas `.md`.
 
 Convenciones de código que aplica: el [`CLAUDE.md` del repo](../../CLAUDE.md) § "Agregar un paso de base" y § "Agregar una migración guiada", y [`hooks/README.md`](../../hooks/README.md) § "Rutas del dev: identidad y escritura".
 
@@ -66,3 +66,4 @@ Convenciones de código que aplica: el [`CLAUDE.md` del repo](../../CLAUDE.md) �
 
 - **Pendings Recommender** — `subagente` (`agents/pendings-recommender.md`). Invocado por el skill `pendings-review` para el fan-out de soluciones profundas (top-K). No es revisor de fase ni entra en la cobertura por fase; ver `process/roles-invocation.md` § "Agentes funcionales".
 - **Correspondence Fact-Check Reviewer** — `subagente` (`agents/correspondence-fact-checker.md`), transversal. Lo invoca `general/correspondence.md` § "Verificación de los hechos" cuando un correo a un tercero atribuye una causa. No es revisor de fase ni entra en la cobertura por fase; ver `process/roles-invocation.md` § "Agentes funcionales".
+- **Platform Reader** y **Platform Editor** — `subagentes` del proyecto (`.claude/agents/`), que el plugin no carga. Los lanza solo el workflow de la adecuación a la plataforma ([platform-adaptation.md](platform-adaptation.md) § "Corrida"). No son revisores: a su trabajo lo revisan `qa-process-engineer` y `context-completeness-reviewer`, y a una corrección de código, que escribe la sesión, además `code-reviewer`. Ahí cubren los gates de Fase 4 y de Fase 7.

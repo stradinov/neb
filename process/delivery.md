@@ -18,7 +18,7 @@ Aplican sobre el ENUM de estados (ver [`../methodology/vocabulary.md`](../method
 - **Cambios sin ambiente de revisión pero con artefactos** (scripts, migraciones, CLI): `En progreso` → `En validación` → `Cerrado`. Se omite `Listo para aprobación`.
 - **Validación falla**: `En validación` → `En progreso` sin formalizar, salvo que el dev acepte la fila (§ "Cierre del requerimiento", paso 4, «Fila que no cumple»).
 - **Falla tras la entrega final**: la evidencia de la entrega muestra una falla → `En progreso`; rige [`../general/incidents.md`](../general/incidents.md) y el OK de cierre caduca (§ "Cierre del requerimiento", paso 4).
-- **Aporte al núcleo e incorporación de un PR**: no abren registro ni recorren estados. El aporte es parte de la Fase 9 del REQ que lo originó ([`upstream-contribution.md`](upstream-contribution.md)); la incorporación tiene sus gates en [`../profiles/self-applied/deployment.md`](../profiles/self-applied/deployment.md) § "Incorporar un PR".
+- **Aporte al núcleo, incorporación de un PR y adecuación a la plataforma**: no abren registro ni recorren estados. El aporte es parte de la Fase 9 del REQ que lo originó ([`upstream-contribution.md`](upstream-contribution.md)); la incorporación tiene sus gates en [`../profiles/self-applied/deployment.md`](../profiles/self-applied/deployment.md) § "Incorporar un PR"; la adecuación, los suyos en [`../profiles/self-applied/platform-adaptation.md`](../profiles/self-applied/platform-adaptation.md) § "Piso".
 
 ## Confirmación del cambio y entrega
 

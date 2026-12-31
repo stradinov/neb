@@ -79,6 +79,7 @@ Antes de cada bloque de código, describir: qué archivo(s), qué se agrega/modi
 - **Implícita**: pregunta sobre detalles de implementación, propuesta de variación, o respuesta que asume que el código se escribirá ("¿y el caso de X?", "mejor usa Y en lugar de Z").
 - **En el propio pedido**: en un fix trivial ([`phase-transitions.md`](phase-transitions.md) § "Implementación: propuesta aprobada antes de editar").
 - **No cuenta**: silencio, pregunta de aclaración sin presuponer implementación, contrapropuesta que requiere nueva confirmación.
+- **Excepción**: la corrida de la adecuación a la plataforma, en el repo de Neb ([`platform-adaptation.md`](../profiles/self-applied/platform-adaptation.md) § "Corrida"): edita en su propio árbol, y sin la activación del adoptante no empieza.
 
 ## Cuándo aplica cada aprobación
 

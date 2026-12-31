@@ -19,7 +19,7 @@ Meta-instrucciones para Claude cuando edita la metodología misma.
 ## Convenciones internas
 
 - Archivos: `kebab-case.md`, sin prefijos numéricos.
-- Cada carpeta de lineamientos (`general/`, `methodology/`, `process/`, `workflow/`, `tooling/`, `profiles/` y cada `profiles/<profile>/`) tiene su `index.md` con orden de lectura. Las demás llevan `README.md` (`skills/`, `hooks/`, `research/`, `migrations/`) o ninguno (`agents/`, `commands/`, `docs/`, `bootstrap/`, `templates/`).
+- Cada carpeta de lineamientos (`general/`, `methodology/`, `process/`, `workflow/`, `tooling/`, `profiles/` y cada `profiles/<profile>/`) tiene su `index.md` con orden de lectura. Las demás llevan `README.md` (`skills/`, `hooks/`, `research/`, `migrations/`) o ninguno (`agents/`, `.claude/agents/`, `commands/`, `docs/`, `bootstrap/`, `templates/`).
 - Forma única de términos y de citas de sección (`§ "Título"`): la verifica `bootstrap/check-style.py` en el pre-push; los canónicos viven en [`methodology/vocabulary.md`](methodology/vocabulary.md) § "Índice de términos canónicos".
 - Imports internos: paths relativos (`../methodology/principles.md`). Los del propio `CLAUDE.md` también son relativos — funcionan en cualquier ubicación del clon.
 - Proyectos externos **no importan el framework**: lo inyecta el plugin (hook `SessionStart`).
@@ -79,6 +79,8 @@ Ver lineamiento completo en `methodology/skills.md`.
 4. Verificar que `process/plan-review.md` paso 2 cubra la lógica de despacho para el nuevo subagente (no debería requerir cambio si el algoritmo ya distingue por presencia de `.md` en `agents/`).
 5. Al crear un agente o editar el frontmatter de uno, Claude corre `py -m unittest discover -s hooks/tests -p test_agents_frontmatter.py`: la prueba falla si un agente no lleva `model: inherit`. Si el agente no revisa —su rol no figura como revisor en la columna «Tipo» de `methodology/roles-catalog.md` § "Resumen de roles" ni en el `roles.md` de ningún profile que lo despacha—, Claude lo suma a `EXENTOS` en esa prueba; un agente funcional que revisa, como `correspondence-fact-checker`, no es exento.
 6. Bump minor + nuevo fragmento `changelog.d/<version>.md` + correr `py bootstrap/assemble-changelog.py`.
+
+Un agente que solo sirve para mantener este repo va en `.claude/agents/`, que el plugin no carga, y se registra en [`process/roles-invocation.md`](process/roles-invocation.md) § "Agentes funcionales"; los pasos 2 a 5 no le aplican. Hoy: los dos de [`profiles/self-applied/platform-adaptation.md`](profiles/self-applied/platform-adaptation.md).
 
 Ver definición técnica del modelo persona/subagente en [`methodology/roles-catalog.md`](methodology/roles-catalog.md) § "Implementación de roles".
 

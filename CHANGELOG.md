@@ -4,6 +4,40 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.39.0] - 2026-12-31
+
+> **Minor**: adecuación a la plataforma. Cada versión de Claude Code se lee completa, se coteja contra Neb y se corrige lo que volvió inexacto, sin el dev presente. Lo que se midió antes de construirla: en 42 versiones (2.1.309 a 2.1.358), 32 cambios le pedían algo a Neb según dos lecturas independientes, y 29 seguían sin atender del todo; de los 23 cambios de Neb ligados a la plataforma que trae este archivo, 19 tenían su renglón en el changelog de Claude Code y ninguno se detectó leyéndolo. La mediana fue de 147 días, y de 37 en los nueve que leer cada versión habría mostrado a tiempo.
+>
+> **Cambio de fuerza normativa** declarado (`methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+>
+> - **Relaja, con activación del adoptante**: dentro de una adecuación, Claude edita el núcleo sin plan aprobado y publica sin OK las correcciones de hechos en `.md` y, si la línea que la activa lo dice, las de código. La revisión del cambio ya hecho y un piso de diez condiciones, que comprueba un programa, ocupan el lugar del plan-review y de los gates de Fase 4 y de Fase 7. Sin la línea, la corrida no empieza.
+> - **No relaja**: un cambio de regla, o adoptar algo que la plataforma ya trae, espera OK, también con la línea. Lo mismo el código que un `git revert` no deshace (migraciones y lo que escribe `neb.db`, el `settings.json` o el repo de cada quien, salvo `/neb-usage`, que en el segundo solo apaga un plugin, con OK, y en un repo solo escribe el bloque de uso de un Change MD), el que juzga un cambio, el de este mecanismo, lo que carga el arranque y lo que decide qué se distribuye.
+> - **Límite**: el changelog no lo dice todo. Un cambio que Claude Code no publica, o que un lector y el editor descartan los dos, no se ve. La máquina que publica comprueba el cambio, no quién lo revisó: una sesión engañada por el changelog podría falsificar los veredictos. Un defecto que nada de esto ve llega al equipo y se deshace con un `git revert`. GitHub no promete la hora de la corrida.
+> - **Adoptantes**: quien no mantiene el núcleo recibe antes esas correcciones; en lo demás, nada cambia. No hay migración, y el plugin no carga los dos agentes nuevos.
+
+### Added
+- **`profiles/self-applied/platform-adaptation.md`**: la norma. Activación, cuándo un renglón del changelog tiene efecto en Neb y qué destino lleva (hecho, código o decisión), los seis pasos de la corrida, el piso que sustituye al OK, qué queda en cada falla, el montaje en GitHub Actions y cómo se deshace.
+- **`bootstrap/platform-adaptation.py`**: abre la sesión de cada día, prepara el lote o la corrección de código en su propio worktree, comprueba el piso (en el código, con la suite completa y una sesión real), publica con un solo push y es el guardia de los dos agentes. Hasta qué versión se analizó sale de los trailers de los commits y, tras un lote sin cambios, que no publica nada, de una marca en la rama de estado.
+- **`.github/workflows/platform-adaptation.yml`** y **`bootstrap/platform-adaptation-ci.py`**: la corrida, de lunes a viernes. La sesión, que lee texto ajeno, trabaja en una máquina que no puede escribir en GitHub; otras dos vuelven a probar una corrección de código en Ubuntu y macOS, y otra, sin Claude, comprueba cada commit y lo sube a `main`. Los pendientes y el registro de cada corrida quedan en la rama `adecuacion-estado`, y el mantenedor los trae a su `neb.db` con `collect`.
+- **`bootstrap/platform-adaptation.js`**: el workflow. Lectores baratos marcan renglones, un editor los coteja contra el repo y corrige, y `qa-process-engineer` y `context-completeness-reviewer` revisan el cambio; el segundo, también los descartes. Una corrección de código la revisa además `code-reviewer`.
+- **`.claude/agents/platform-reader.md`** y **`platform-editor.md`**: agentes del repo, con un hook que les niega toda orden y toda ruta fuera de su encargo. El changelog es texto de un tercero.
+- **`hooks/tests/test_platform_adaptation.py`**, **`test_platform_adaptation_code.py`** y **`test_platform_adaptation_ci.py`**: el programa, el guardia, el workflow, el lanzador y lo que rodea a la sesión en GitHub contra un repo de juguete con los verificadores, el pre-push y el CLI de pendientes reales; el workflow, en Node y con agentes de mentira, y las sesiones, con un `claude` de mentira.
+- **`methodology/platform-assumptions.md`**: supuestos R47 a R49, los comportamientos de Claude Code de los que depende este mecanismo.
+- **`methodology/vocabulary.md`**: término «Adecuación a la plataforma».
+
+### Changed
+- **`process/phase-transitions.md`** § "Implementación: propuesta aprobada antes de editar": nombra la excepción. En § "Conflictos y vacíos normativos" se acorta la mención de las excepciones que el núcleo define, sin cambio de conducta, para que el arranque quepa en su tope.
+- **`process/planning.md`**, **`methodology/principles.md`**, **`methodology/promises.md`**, **`docs/how-it-works.md`** y **`CONTRIBUTING.md`**: nombran la misma excepción.
+- **`process/change-control-gate.md`** § "Autorización de la confirmación del cambio (Fase 4)" y **`process/version-control.md`** § "Push": la adecuación como excepción aparte de la confirmación y la integración autónomas.
+- **`process/delivery.md`**, **`process/version-control.md`** y **`profiles/self-applied/deployment.md`**: la adecuación no abre registro ni recorre estados, declara sus commits con `Sin-req:` y no hace la pregunta de cierre.
+- **`methodology/platform-assumptions.md`** § "Mantenimiento": quién coteja la tabla contra cada versión nueva de Claude Code.
+- **`hooks/README.md`** § "Agregar un hook nuevo": el guardia de esos agentes es la excepción que falla cerrado.
+- **`process/roles-invocation.md`**, **`profiles/self-applied/roles.md`**, **`profiles/self-applied/index.md`** y **`CLAUDE.md`**: registro de los dos agentes y dónde va un agente que solo mantiene este repo. `.github/workflows/` cuenta como código al decidir si va `code-reviewer`.
+- **`.gitignore`** (`.claude/worktrees/`) y **`.gitattributes`** (`.claude/agents/*.md` en LF).
+
+### Notas
+- Probado sin nadie enfrente en copias del repo: dieciocho corridas en Windows 10 (Claude Code 2.1.356), de una versión anterior del montaje, y la corrida completa en GitHub Actions (2.1.358), en un repo aparte y con una llave del API: dio por visto un lote sin efecto y publicó una corrección de código, probada en Windows, Ubuntu y macOS. También ahí, un día sin nada que hacer y un commit que nadie revisó, que no pasó. Después de la corrida completa cambió lo que rodea a la sesión; con eso se repitieron allá la publicación, sin Claude, y el rechazo de ese commit. El horario lanzó una corrida, ocho horas tarde y sin nada que hacer: terminó sin abrir sesión. Sin probar: que una lanzada por el horario abra la sesión, publicar un lote de hechos con la sesión en GitHub, un token de un año, la sesión en macOS y Linux, y qué hace GitHub con el horario tras 60 días sin actividad.
+
 ## [8.38.0] - 2026-12-30
 
 > **Minor**: con el OK dado, ejecuta Claude. El gate decide si una acción se hace, no quién la hace; al dev le llega solo el paso que le reserva una decisión o una regla, o el que Claude no puede hacer. Viene de una sesión en la que Claude le pasó al dev crear una llave y probar un asistente porque el encargo de la sesión anterior se los asignaba, sin citar una decisión suya, y no ofreció otra vía que conocía.

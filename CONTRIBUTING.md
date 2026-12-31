@@ -4,7 +4,7 @@ Gracias por tu interés en mejorar **Neb**. Hay dos canales de contribución: **
 
 ## Cómo se mantiene Neb
 
-Neb se gobierna con sus propias reglas (profile `self-applied`): cada cambio a la metodología pasa por las fases y gates de la propia metodología, con revisión de roles. El equipo mantenedor publica con push directo al repo. El versionado SemVer, el `CHANGELOG.md` fragmentado y los incrementos de versión son **ceremonia interna del mantenedor**: no los necesitas para contribuir, ni por issue ni por pull request.
+Neb se gobierna con sus propias reglas (profile `self-applied`): cada cambio a la metodología pasa por las fases y gates de la propia metodología, con revisión de roles. La excepción es la puesta al día con cada versión de Claude Code, que corre sin supervisión y publica correcciones de hechos y de código ya probadas y revisadas; un cambio de regla no ([`platform-adaptation.md`](profiles/self-applied/platform-adaptation.md)). El equipo mantenedor publica con push directo al repo. El versionado SemVer, el `CHANGELOG.md` fragmentado y los incrementos de versión son **ceremonia interna del mantenedor**: no los necesitas para contribuir, ni por issue ni por pull request.
 
 ## Qué canal usar
 

@@ -30,6 +30,8 @@ No hay servidor QA ni producción tradicional.
 
 **Modelo de integración.** El mantenedor integra directo a la rama principal, sin pull request. El pull request es la vía de quien no tiene permiso de escritura, y su contenido se incorpora según § "Incorporar un PR".
 
+**Sin supervisión.** La adecuación a la plataforma ([platform-adaptation.md](platform-adaptation.md)) publica por su propia vía las correcciones de hechos y, si el adoptante lo activó, las de código: no hace la pregunta de esta sección, y su piso ocupa el lugar de los gates de Fase 4 y de Fase 7.
+
 **Ignorados regenerables.** Para [`../../process/version-control.md`](../../process/version-control.md) § "Worktree de un REQ cerrado" (condición 2), en este profile son regenerables `__pycache__/` y `*.pyc`.
 
 ## Ambiente único: prueba = producción

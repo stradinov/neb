@@ -1,6 +1,7 @@
 # Settings locales
 .claude/settings.local.json
 .claude/personal.md
+.claude/worktrees/
 
 # Editor / OS
 .idea/
