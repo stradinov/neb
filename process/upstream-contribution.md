@@ -26,7 +26,7 @@ El aporte es parte de la Fase 9 del REQ que lo originó (o de la instalación, v
 1. **Repo del núcleo.** Claude toma la URL del campo `repository` del `.claude-plugin/plugin.json` del núcleo en uso (la raíz que nombra el arranque; sin arranque en la sesión, el del plugin instalado); `<owner>/<repo>` es la ruta de esa URL. No la toma del remoto del marketplace, que puede ser el repo del overlay del adoptante.
 2. **Clon de trabajo.** `git clone <url>` en la ruta que el dev elija; Claude la anota en «Directorio de repos locales» de `personal/<usuario>.md`; sin espacio de trabajo (instalación antes de `/wakeup`), no se anota y la ruta va en la línea «Clon» del reporte final de `INSTALL.md`. Si el clon ya existe, `git fetch origin`. Nunca se edita el caché del plugin: no es un repositorio y cada actualización instala una copia nueva (supuesto R27 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)).
 3. **Vigencia.** Si `origin/main` ya resuelve la mejora, no hay aporte: Claude lo informa y sugiere actualizar el plugin.
-4. **Rama e identidad.** Rama `mejora/<slug>` desde `origin/main` recién traído; el slug no lleva nombres de cliente ni de proyecto. En el clon: `git config --local user.email "<id>+<login>@users.noreply.github.com"` (ambos de `gh api user --jq '.id, .login'`; sin `gh`, el dev lo copia de la configuración de correos de su cuenta de GitHub) y `git config --local user.name "<login>"`.
+4. **Rama e identidad.** Rama `mejora/<slug>` desde `origin/main` recién traído; el slug no lleva nombres de cliente ni de proyecto. En el clon: `git config --local user.email "<id>+<login>@users.noreply.github.com"` (ambos de `gh api user --jq '.id, .login'`; sin `gh`, el `id` sale de `https://api.github.com/users/<login>`, con el login que dé el dev) y `git config --local user.name "<login>"`.
 5. **Línea base.** Antes de la primera edición: `PY bootstrap/check-references.py --no-overlay --save-baseline <archivo fuera del clon>`.
 6. **Edición.** Solo el delta aprobado. Los mensajes de commit describen el cambio en términos del núcleo, sin referencias al REQ de origen.
 7. **Verificación**, desde la raíz del clon:
@@ -58,7 +58,7 @@ El aporte es parte de la Fase 9 del REQ que lo originó (o de la instalación, v
     gh pr create --repo <owner>/<repo> --base main --head <login>:mejora/<slug> --title "<título>" --body-file <archivo del paso 8> --no-maintainer-edit
     ```
 
-    El fork vive en la cuenta personal del dev. Si el remoto `fork` ya existe (`git remote get-url fork` termina en 0), se omite `gh repo fork`. Si `gh repo fork` termina con error, Claude lo reporta y no sigue con el push.
+    El fork vive en la cuenta personal del dev. Si el remoto `fork` ya existe (`git remote get-url fork` termina en 0), se omite `gh repo fork`. Si `gh repo fork` termina con error, Claude lo reporta y, creado el fork y agregado el remoto por § "Sin `gh`", sigue con el push y `gh pr create`.
 11. **Seguimiento.** Claude da de alta un pendiente con la URL del PR («revisar la respuesta del mantenedor») y, si el Change MD del REQ de origen sigue abierto, anota ahí la URL. No hace un commit adicional en el proyecto de origen solo para anotarla. Sin `neb.db` (instalación sin espacio de trabajo), Claude entrega la URL al dev al publicar, para que él dé seguimiento a la respuesta del mantenedor ([`../INSTALL.md`](../INSTALL.md) § "8. Reporte final").
 
 ## Cuerpo del PR
@@ -83,8 +83,10 @@ Cuando el mantenedor pide cambios, el trabajo parte del pendiente del paso 11, s
 
 ## Abrir un issue
 
-Para la opción «Abrir un issue» del menú. Claude redacta el título y el cuerpo con los campos de la plantilla que aplica (defecto o propuesta de mejora, [`../CONTRIBUTING.md`](../CONTRIBUTING.md)) y guarda el cuerpo en un archivo fuera de cualquier clon. El saneamiento del paso 9 se aplica a esos dos textos. Con el OK explícito del dev: `gh issue create --repo <owner>/<repo> --title "<título>" --body-file <archivo>`; sin `gh`, el dev lo pega en la web con la plantilla. El seguimiento es el del paso 11.
+Para la opción «Abrir un issue» del menú. Claude redacta el título y el cuerpo con los campos de la plantilla que aplica (defecto o propuesta de mejora, [`../CONTRIBUTING.md`](../CONTRIBUTING.md)) y guarda el cuerpo en un archivo fuera de cualquier clon. El saneamiento del paso 9 se aplica a esos dos textos. Con el OK explícito del dev: `gh issue create --repo <owner>/<repo> --title "<título>" --body-file <archivo>`; sin `gh`, lo pega en la web, con la plantilla, el dev o Claude (§ "Sin `gh`"). El seguimiento es el del paso 11.
 
 ## Sin `gh`
 
-El dev crea el fork en la web de GitHub; Claude agrega el remoto (`git remote add fork <url del fork>`), hace el push con el mismo OK del paso 10 y entrega la URL `https://github.com/<owner>/<repo>/compare/main...<login>:mejora/<slug>?quick_pull=1` para que el dev abra el PR y pegue el cuerpo. Para responder a una revisión, Claude hace el push con el OK del dev y le entrega el comentario saneado para que lo pegue en la página del PR.
+El fork se crea en la web de GitHub; Claude agrega el remoto (`git remote add fork <url del fork>`) y hace el push con el mismo OK del paso 10; el PR se abre en `https://github.com/<owner>/<repo>/compare/main...<login>:mejora/<slug>?quick_pull=1`, con el cuerpo pegado. Para responder a una revisión, Claude hace el push con el OK del dev y el comentario saneado se pega en la página del PR.
+
+Los pasos en la web, también pegar un issue o suplir un comando de `gh` que falle, los hace Claude, con los mismos OK, si tiene a su alcance un navegador con la sesión de GitHub del dev; si no, los hace el dev, con la URL y el texto que Claude le entrega.

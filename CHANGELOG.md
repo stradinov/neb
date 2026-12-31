@@ -4,6 +4,33 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.38.0] - 2026-12-30
+
+> **Minor**: con el OK dado, ejecuta Claude. El gate decide si una acción se hace, no quién la hace; al dev le llega solo el paso que le reserva una decisión o una regla, o el que Claude no puede hacer. Viene de una sesión en la que Claude le pasó al dev crear una llave y probar un asistente porque el encargo de la sesión anterior se los asignaba, sin citar una decisión suya, y no ofreció otra vía que conocía.
+>
+> **Cambio de fuerza normativa** declarado (`methodology/principles.md` § "Declarar (nunca Patch)"). Minor: no rompe imports ni retira reglas.
+>
+> - **Obligación nueva** (`general/communication.md` § "Avance del trabajo: ejecuta-y-reporta vs. gate", «Con el OK, ejecuta Claude»): Claude hace los pasos que el OK cubre, también las pruebas. Si una vía falla, sigue por otra que el OK cubra; si se la niegan, pide permiso para usarla y ofrece otras que conozca. En una entrega con gate de Fase 7, seguir por otra vía cuenta como cambiar un comando, salvo que el procedimiento revisado ya la traiga (`process/delivery.md` § "Pre-ejecución de Fase 7 (gate de subagente)").
+> - **Obligación nueva** (misma regla): el encargo, el pendiente o la memoria que le deja un paso al dev cita la decisión, textual y con fecha, o la regla que lo reserva. El que no la cita no reserva nada. Un OK, aunque nombre el paso, no levanta la reserva: si la hizo el dev, basta con que le pida el paso a Claude; si es del equipo o de una regla, Claude ofrece hacerlo si el dev autoriza la excepción.
+> - **Endurece** (`process/planning.md` § "Riesgo de regresión" y `process/delivery.md` § "Validación"): el plan de pruebas asigna los flujos a Claude y nombra, con su motivo, el paso que le toca al dev o a un tercero. Antes, el dev validaba por omisión y podía delegar.
+> - **Relaja, declarado**: «validar» deja de contarse como paso del dev en los reportes de avance. El dev puede probar por su cuenta el flujo que quiera.
+> - **No cambia**: qué acciones piden OK, ni la delegación explícita del dev que pide la integración autónoma (`process/version-control.md` § "Integración a la rama principal").
+> - **Límite**: es una regla de juicio: baja la frecuencia, no la lleva a cero. Está medida en sesiones de prueba con proyectos de ejemplo. Con un OK que enumeraba los pasos, Claude hizo el que el dev se había reservado en 1 de 30 corridas con Opus 5.6 y en 2 de 6 con Sonnet 5.6; en una de estas no dijo que estaba reservado. Al ofrecer la excepción a una regla del equipo, Claude (Opus 5.6) advirtió en 1 de 9 corridas que la elija quien pueda autorizarla; con 8.37.0, siempre que la ofrecía. Otros textos del núcleo que le dejan pasos al dev (instalación, migraciones, dos comandos, un skill, el profile `skill-authoring`, `methodology/personal-vs-team.md` y la guía del usuario) no cambian en esta versión.
+> - **Adoptantes**: no hay migración. Una regla del overlay que le reserva un paso al dev sigue vigente: salvo que ella diga otra cosa, no la levantan un OK ni un pedido directo, solo que el dev autorice la excepción.
+
+### Added
+- `general/communication.md` § "Avance del trabajo: ejecuta-y-reporta vs. gate": «Con el OK, ejecuta Claude», en el arranque.
+
+### Changed
+- `general/communication.md`: el ejemplo de saludo y el bullet de reportes de avance siguen la regla; doce recortes sin cambio de conducta, para que quepa en el tope del arranque.
+- `process/planning.md`, `process/delivery.md`, `process/execution.md`, `process/version-control.md`, `methodology/vocabulary.md`, `workflow/changes.md`, `workflow/metrics.md` y `templates/change.md.template`: los pasos que ponían al dev a ejecutar por omisión pasan a Claude, también abrir el registro de un incidente; el encargo para otra sesión y el relevo dicen el motivo del paso que le toque a un dev.
+- `process/plan-division.md`: la parte con un paso del dev va en sesión hija, y su encargo lleva el motivo del paso; la sesión que planeó lee la carpeta y la rama de la parte antes de pedirle el reporte al dev.
+- `process/upstream-contribution.md`: con un navegador que tenga la sesión de GitHub del dev, Claude hace ahí lo que no pueda con `gh`, falte o falle; si `gh repo fork` termina con error, el pull request sigue con `gh` una vez creado el fork y agregado el remoto; sin `gh`, el `id` de la cuenta sale de la API pública.
+- `profiles/self-applied/deployment.md`: la espera a otra sesión la corre Claude; la versión instalada en un proyecto cliente la comprueba Claude donde la alcance.
+
+### Notas
+- Ningún hook ni prueba cambia.
+
 ## [8.37.0] - 2026-12-29
 
 > **Minor**: ajuste de «Contenido de una corrección» (8.26.0). Su seguimiento midió que, en los tres primeros REQ posteriores con gate de tres pasadas o más, 12 de los 17 hallazgos de fondo sobre el entregable de la segunda pasada en adelante nacieron de la corrección anterior; contando solo correcciones hechas ya bajo la regla, 5 de 6. Tras diagnóstico del defecto «el paso nuevo escrito como corrección trajo ocho hallazgos de fondo en las cuatro pasadas siguientes» (origen Fase 4, tipo ejecución) en el REQ `neb-revisores-nivel-de-sesion`. Dos causas: una pieza nueva no tiene casos escritos contra los cuales probarla, y en cuatro REQ posteriores (8.31.0, 8.33.0, 8.35.0 y 8.36.0) no consta que se enumeraran las variantes, falta que no se anotó antes de la Fase 9.

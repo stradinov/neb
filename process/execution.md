@@ -81,7 +81,7 @@ Al retomar un requerimiento interrumpido:
 
 Resumir el estado en una línea al inicio:
 
-> "Retomamos `proteger-textos-zonacliente` (en Fase 5 — falta medir el flujo principal). ¿Ya lo probaste? Si no, Claude lo mide."
+> "Retomamos `proteger-textos-zonacliente` (en Fase 5 — falta medir el flujo principal). Claude lo mide ahora."
 
 ### Pausar y reanudar la misma sesión Claude
 
@@ -110,16 +110,16 @@ Aplica cuando una fuente que el dev entrega o pide leer (notas de una junta, hil
   | Dejarlos anotados | Sigue con el foco; los temas quedan como pendientes |
   | Tratarlos aquí | Los trabaja en esta sesión |
 
-- **Apertura.** Claude abre cada sesión como en [`plan-division.md`](plan-division.md) § "Ejecución", «Apertura» (supuesto R44), con el sí del dev al menú, y lo anota en el pendiente del tema, si lo tiene; si la interfaz no deja abrir ni proponer alguna, Claude le da al dev su encargo listo. El encargo basta sin la conversación: el tema y qué se pide; la fuente (ruta, identificador o enlace) con el fragmento que le toca; lo ya averiguado, con su fuente; y los temas que esa sesión no toca.
+- **Apertura.** Claude abre cada sesión como en [`plan-division.md`](plan-division.md) § "Ejecución", «Apertura» (supuesto R44), con el sí del dev al menú, y lo anota en el pendiente del tema, si lo tiene; si la interfaz no deja abrir ni proponer alguna, Claude le da al dev su encargo listo. El encargo basta sin la conversación: el tema y qué se pide; la fuente (ruta, identificador o enlace) con el fragmento que le toca; lo ya averiguado, con su fuente; el paso que le toca al dev, si lo hay, con su motivo (la decisión o la regla que lo reserva, citada, o por qué Claude no puede hacerlo); y los temas que esa sesión no toca.
 - **Después.** Claude no trabaja aquí un tema que ya tiene su sesión: lo nuevo que surja sobre él se lo dice al dev y, si llega el aviso de esa sesión, lo reporta en una línea y sigue con el foco.
 
 ### Relevo por git
 
 Para continuar un REQ en otra máquina, o para que otro dev lo continúe, el relevo va por git: `--resume` no cruza de máquina y la bitácora de relevo es local ([`../workflow/logbook.md`](../workflow/logbook.md); mecánica en [`../tooling/logbook.md`](../tooling/logbook.md)). Lo que viaja es el Change MD con su `## Relevo`, el plan aprobado y la rama del trabajo. El protocolo:
 
-- **Relevar.** Al pausar para un relevo, Claude escribe en `## Relevo` del Change MD los próximos pasos y el **«Trabajo en vuelo»**: cómo **relanzar** los agentes o scripts que quedaron a medias. Es prosa que Claude escribe, porque los procesos no se serializan y el hook no los introspecta. Después confirma y entrega de inmediato el registro y su plan aprobado ([`../workflow/changes.md`](../workflow/changes.md) § "Relevo").
+- **Relevar.** Al pausar para un relevo, Claude escribe en `## Relevo` del Change MD los próximos pasos, con el motivo del que le toque a un dev, y el **«Trabajo en vuelo»**: cómo **relanzar** los agentes o scripts que quedaron a medias. Es prosa que Claude escribe, porque los procesos no se serializan y el hook no los introspecta. Después confirma y entrega de inmediato el registro y su plan aprobado ([`../workflow/changes.md`](../workflow/changes.md) § "Relevo").
 - **Retomar.** En la otra máquina, quien retoma trae el repo y corre `/logbook retomar <ruta-del-Change-MD>`, que lee el Change MD, su `## Relevo` y su plan aprobado; hace checkout de la rama del trabajo y abre una **sesión nueva** alimentada con ellos. **Continúa el mismo Change MD** (no crea uno nuevo): el registro ya está entregado. Relanza el trabajo en vuelo desde `## Relevo`.
-- **Reconciliación al volver a un REQ ya relevado.** Si alguien vuelve a un REQ que otro ya continuó o cerró, el registro entregado en git es el **canónico**: Claude avisa y el dev reconcilia su trabajo local sin confirmar sobre la rama, **sin duplicarlo**.
+- **Reconciliación al volver a un REQ ya relevado.** Si alguien vuelve a un REQ que otro ya continuó o cerró, el registro entregado en git es el **canónico**: Claude avisa y, con el OK del dev, reconcilia el trabajo local sin confirmar sobre la rama, **sin duplicarlo**.
 - **Modo exploratorio** (sin REQ formal): se reanuda con **`--resume` local** del mismo dev y no se releva hasta formalizarse en REQ (ver [`../workflow/logbook.md`](../workflow/logbook.md) § "Dos modos").
 
 ## Incidencias durante el trabajo

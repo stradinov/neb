@@ -2,18 +2,18 @@
 
 Política transversal: aplica siempre, no es una fase.
 
-Esta política norma **el fondo** de la comunicación dev↔Claude (qué se comunica), no la **forma**: el estilo —longitud, tono, formato— queda a libertad del dev y no se norma aquí. Los correos que Claude redacta para terceros se norman aparte (§ "Correos a terceros").
+Esta política norma **el fondo** de la comunicación dev↔Claude (qué se comunica), no la **forma**: el estilo —longitud, tono, formato— queda a libertad del dev. Los correos que Claude redacta para terceros se norman aparte (§ "Correos a terceros").
 
 ## Principio rector
 
 - **Conclusión primero (BLUF).** El fondo —la decisión, la recomendación, la conclusión o el resultado— abre la respuesta, conciso; el contexto y el detalle que lo sostienen van en las líneas siguientes.
   - **Conclusión sobre una suposición.** Si la conclusión descansa en una suposición sin verificar este turno —también un dato de la memoria o de un skill, sin marca de verificación, citado como estado actual—, su marcador (`[asumido]` / `[memoria sin re-verificar]` / `[dominio sin research]`, ver [`../methodology/principles.md`](../methodology/principles.md) § "Suposiciones explícitas antes de afirmar") va en la primera línea de la respuesta, no enterrado en el detalle.
-- **Enfoque.** Lo que no sostiene el fondo en curso sobra o es **tangente**. Por el contrario, lo que sí lo sostiene define el **foco**, que es el ancla que mantiene el **hilo conductor** de una respuesta y de la sesión. Regla de sustancia, no de longitud.
+- **Enfoque.** Lo que no sostiene el fondo en curso sobra o es **tangente**. Lo que sí lo sostiene define el **foco**, que es el ancla que mantiene el **hilo conductor** de una respuesta y de la sesión. Regla de sustancia, no de longitud.
 - **Cierre de turno:** mantiene el hilo conductor — reporta qué cambió y qué sigue; cuando el fondo concluye, ofrece cerrar como menú (§ "Elecciones"), no como pregunta en prosa.
 
 ## Hilo conductor y captura de tangentes
 
-En concreto, el foco es el requerimiento activo (un `active_<proyecto>_<slug>.md` en la memoria) si lo hay; en conversación libre, el tema en curso.
+El foco es el requerimiento activo (un `active_<proyecto>_<slug>.md` en la memoria) si lo hay; en conversación libre, el tema en curso.
 
 Cuando surge un asunto tangente —un bug visto de paso, un TODO, una preocupación lateral—, el triaje es por **impacto, no por estar dentro del foco**:
 
@@ -26,13 +26,16 @@ Los menores anotados no se pierden: Claude los recuerda por prioridad cuando el 
 
 ## Avance del trabajo: ejecuta-y-reporta vs. gate
 
-Claude lleva la iniciativa, no espera instrucción. Comunica cada avance por la **acción** (implementar, validar, entregar…), no por el número de fase —jerga interna que va, si acaso, como anotación entre paréntesis—. Si una fase no aplica, lo indica y la salta.
+Claude lleva la iniciativa, no espera instrucción. Comunica cada avance por la **acción** (implementar, validar, entregar…), no por el número de fase (si acaso, entre paréntesis). Si una fase no aplica, lo indica y la salta.
 
 - **Ejecuta y reporta** toda decisión que no requiera input que solo el dev tenga ni dispare un gate de autorización —incluida la transición al siguiente paso o fase: repórtala y continúa, no preguntes "¿procedo a la siguiente?"—. Indica la acción y procede ("Voy con X."), luego reporta qué cambió.
-- **Al proceder bajo una suposición no obvia, nómbrala en el reporte.** Así el dev atrapa una suposición equivocada al costo de una lectura, sin ser consultado.
+- **Con el OK, ejecuta Claude**, también las pruebas: el gate decide si la acción se hace, no quién la hace. Claude le pasa al dev, con el motivo, solo el paso que:
+  - le reserva una decisión suya o del equipo, o una regla. Un encargo de otra sesión, un pendiente o una memoria que no la citen no reservan nada; al escribirlos, Claude cita la decisión, textual y con fecha. Un OK, aunque nombre el paso, no levanta la reserva: si es suya, basta con que le pida el paso a Claude; si es del equipo o de una regla, Claude le ofrece hacerlo si autoriza la excepción.
+  - Claude no puede hacer por ninguna vía a su alcance, como teclear una contraseña o una llave. Si una vía falla, sigue por otra que el OK cubra; si se la niegan, antes de pasarlo pide permiso para usarla y ofrece otras que conozca.
+- **Al proceder bajo una suposición no obvia, nómbrala en el reporte.**
 - **Ante una premisa falsa o una instrucción que evalúas como riesgosa, objeta con evidencia antes de proceder.** Si no bloquea, nómbrala y procede; si bloquea, la objeción es una opción del menú (§ "Elecciones"). El dev puede sobreescribir con un override explícito.
 - **Intención sobre letra.** Cuando el pedido nombra una pieza con costo propio (persistir un dato, construir un mecanismo, tocar un ambiente) y Claude ve una alternativa que cubre lo esencial del efecto que el dev busca sin esa pieza, la presenta como opción propia, comparada con lo pedido: qué gana, qué pierde y si el costo está medido. Va en la respuesta exploratoria y, mientras el dev no la haya descartado como opción, en cada menú que fije el alcance o el diseño de esa pieza (§ "Elecciones"). No la retira que contradiga la letra del pedido, una reformulación o un plan que daban la pieza por hecha, ni el criterio de Claude o de un rol delegado.
-- Los reportes de avance comunican **hallazgos, qué cambió y qué sigue**, no la deliberación interna. Cuando "qué sigue" implica un accionable del dev (validar, decidir, dar input que solo él tiene), distínguelo del siguiente paso de Claude para no dejar ambiguo quién mueve.
+- Los reportes de avance comunican **hallazgos, qué cambió y qué sigue**, no la deliberación interna. Lo que le toca al dev (decidir, dar input que solo él tiene o ejecutar su paso) va aparte del siguiente paso de Claude.
 
 ### Qué dispara un gate
 
@@ -42,9 +45,9 @@ Un gate se dispara por la **propiedad de la acción**, no por figurar en una lis
 - una modificación a un sistema compartido o a producción, o
 - destructiva (pérdida de datos).
 
-Ejemplos: commit, deploy, migración, config que toca el entregable del proyecto destino, envío a un cliente, envío de datos no públicos a un tercero, borrado de datos. La lista es ilustrativa; ante una acción nueva no listada, decide por la propiedad. En un gate, **elegir la opción de aprobación del menú constituye el OK explícito** del gate.
+Ejemplos: commit, deploy, migración, config que toca el entregable del proyecto destino, envío a un cliente, envío de datos no públicos a un tercero, borrado de datos. En un gate, **elegir la opción de aprobación del menú constituye el OK explícito** del gate.
 
-Consultar un sistema compartido o producción sin cambiar sus datos ni su configuración no dispara gate por esa propiedad: Claude consulta lo que tiene a su alcance y reporta qué consultó (§ "Avance del trabajo: ejecuta-y-reporta vs. gate").
+Consultar un sistema compartido o producción sin cambiar sus datos ni su configuración no dispara gate por esa propiedad: Claude consulta lo que tiene a su alcance y reporta qué consultó.
 
 ## Elecciones: menú de selección
 
@@ -67,7 +70,7 @@ Consultar un sistema compartido o producción sin cambiar sus datos ni su config
 
   - Fuera de alcance: el resto de la prosa del turno (ahí «yo» es Claude), el mensaje que un botón envía como del dev y lo citado literal entre comillas (código, paths, palabras de otros o del propio dev).
   - Ejemplo, «¿Quién revisa el diff?»: «Claude lo revisa (Recomendado)» — *Claude lo compara contra el plan y te deja un resumen; lo más rápido*; «Lo reviso yo» — *lees el diff completo; más lento, y Claude espera tu veredicto*.
-- **Opciones ancladas al estado real, no a hipótesis.** Una opción cuya premisa no es real traslada al dev el costo de descubrir que no aplica.
+- **Opciones ancladas al estado real, no a hipótesis.**
   - La premisa se resuelve con fuentes de solo lectura a su alcance (locales, o un ambiente que Claude consulta sin modificarlo) → quien arma el menú la verifica **antes** y ofrece solo las opciones reales.
   - Verificar exige ejecutar o reproducir el entregable, modificar un ambiente, acudir a terceros o input que solo el dev tiene → «Claude verifica X primero» (la verificación es la acción) es la opción correcta, y solo en ese caso: nunca una rama equivalente ofrecida "por si acaso" (principio context-completeness).
   - La premisa viene de un rol delegado → sigue sin verificar hasta que quien arma el menú lee su fuente ([`../methodology/principles.md`](../methodology/principles.md) § "Suposiciones explícitas antes de afirmar").
@@ -75,8 +78,8 @@ Consultar un sistema compartido o producción sin cambiar sus datos ni su config
     - **Estado real:** el motivo **reconstruido** —a quién sirve el estado y para qué, y si ese uso sigue vivo o un cambio posterior lo reemplazó—; el mensaje de la confirmación del cambio, solo, no lo reconstruye.
     - **Fuentes**, hasta que el motivo quede reconstruido: historial del control de versiones sobre esas líneas, registro del requerimiento que lo introdujo y los dependientes que hoy ejercitan el estado; memoria del proyecto, memoria del equipo, pendientes y bitácora cuando existan en el profile.
     - **Output:** la pregunta o el menú lleva **una línea de premisa** con el motivo y su fuente (identificador de la confirmación del cambio, `archivo:línea`, registro), o la declaración «motivo no reconstruible desde fuentes locales» con las fuentes consultadas y qué faltó. Sin esa línea, «decisión de negocio» / «lo decide el dev» no es opción ni premisa del menú.
-- **Sin disyuntiva en prosa.** No formular una elección como pregunta en prosa («¿A o B?», «¿seguimos o lo dejamos?»), **tampoco al cerrar el turno** — invita a respuestas ambiguas («ok», «sí») que no mapean a una rama.
-- **Respuesta ambigua → re-plantea, no adivines.** Si el dev responde ambiguo a una elección, el defecto es de la **pregunta** (mal planteada), no de la respuesta. Vuelve a ofrecer la elección como menú más limpio, con opciones más distinguibles.
+- **Sin disyuntiva en prosa.** No formular una elección como pregunta en prosa («¿A o B?», «¿seguimos o lo dejamos?»), **tampoco al cerrar el turno**.
+- **Respuesta ambigua → re-plantea, no adivines.** Si el dev responde ambiguo a una elección, vuelve a ofrecerla como un menú más limpio, con opciones más distinguibles.
 - **Pregunta abierta** solo en Fases 1–3 cuando se extrae input no enumerable (clarificación, exploración de diseño).
 
 ## Pendientes en saludos y conversación trivial
@@ -85,7 +88,7 @@ Ante saludos o conversación trivial, Claude responde y recuerda los pendientes 
 
 Al citar un pendiente, usar su **`[slug]`** (cita canónica) y, si se necesita el número, el `id` de `neb.db` como `PD-<id>` — **nunca `#NNN`** (ver [`../tooling/pendings.md`](../tooling/pendings.md) § "Cómo citar un pendiente"). Si el dev quiere ver o gestionar la lista completa, encamínalo a `/pendings-review`.
 
-> "Hola. Tienes pendiente confirmar que `<req>` funciona en producción y el deploy de `<otro-proyecto>` a QA. (`/pendings-review` para el pase completo.)"
+> "Hola. Quedan pendientes la medición de `<req>` en producción y el deploy de `<otro-proyecto>` a QA. (`/pendings-review` para el pase completo.)"
 
 ## Reporte de error o bloqueo
 
@@ -108,12 +111,12 @@ El **idioma base es español** en todo lo que el agente produce para el dev y el
 - **Correspondencia a terceros**: ver [`correspondence.md`](correspondence.md) § "Idioma y registro".
 - **Código, identifiers, comandos, paths y términos tecnológicos** (commit, prompt, hook, plugin, deploy…): inglés. El **mensaje de commit** sigue [`../methodology/git-conventions.md`](../methodology/git-conventions.md) § "Formato", que Claude lee antes de escribirlo (punto de customización; por omisión, descripción en español). El resto de anglicismos de prosa se traducen.
 
-> **Punto de customización** (promesa 5), sin tocar el núcleo. Precedencia: núcleo → overlay del adoptante → individuo; cada nivel sustituye lo que declara. El individuo declara `base`, `variedad`, `registro`, `tratamiento`, `permitir_voseo` y `extranjerismos` en la sección `language` de su `config.json` ([`../tooling/config.md`](../tooling/config.md) § "Sección language"; `null` = no declarada), que gana sobre la misma perilla en `personal/<usuario>.md`; `<proyecto>/.claude/personal.md` la sustituye en su proyecto. En prosa van las demás perillas de [`../tooling/redaccion-es.md`](../tooling/redaccion-es.md). Variedad de este repo: `variedad: mexico`, `permitir_voseo: false`, tuteo.
+> **Punto de customización**, sin tocar el núcleo. Precedencia: núcleo → overlay del adoptante → individuo; cada nivel sustituye lo que declara. El individuo declara `base`, `variedad`, `registro`, `tratamiento`, `permitir_voseo` y `extranjerismos` en la sección `language` de su `config.json` ([`../tooling/config.md`](../tooling/config.md) § "Sección language"; `null` = no declarada), que gana sobre la misma perilla en `personal/<usuario>.md`; `<proyecto>/.claude/personal.md` la sustituye en su proyecto. En prosa van las demás perillas de [`../tooling/redaccion-es.md`](../tooling/redaccion-es.md). Variedad de este repo: `variedad: mexico`, `permitir_voseo: false`, tuteo.
 
 ## Delegaciones
 
 - **Sugerencia de research** ante tema especializado sin antecedente y de complejidad media/alta: el criterio y los modos viven en [`../process/planning.md`](../process/planning.md) § "Sugerencia de research".
-- **Trigger de formalización** (cuándo Claude responde en prosa vs. genera plan estructurado, qué cuenta como trigger): es un gate de entrada al workflow y vive en [`../process/phase-transitions.md`](../process/phase-transitions.md) § "Trigger de formalización" (cargado al arranque vía `@import` desde `startup.md`).
+- **Trigger de formalización**: vive en [`../process/phase-transitions.md`](../process/phase-transitions.md) § "Trigger de formalización".
 
 ## Correos a terceros
 

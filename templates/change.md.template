@@ -49,7 +49,7 @@
 | 2 | `[crítico]` <flujo> |       |
 
 **Fecha:** YYYY-MM-DD
-**Validador:** dev (default; nombrar solo si fue Claude o validación delegada)
+**Validador:** Claude | dev | <tercero> (quién midió; si el dev delegó la validación en Claude, sus palabras y la fecha)
 **SHA validado:** `<hash>` (commit cuyo contenido se probó; lo usa la integración autónoma, ver `process/version-control.md` § "Integración a la rama principal")
 
 Cualquier ❌ bloquea cierre — fix + revalidar, o la aceptación del dev, que la deja en ⚠️ (ver [done-criteria.md](../methodology/done-criteria.md) § "Obligatorios (bloquean el cierre)", «Fila aceptada sin cumplir»). El criterio de un flujo no se cambia después de su primera medición.
@@ -77,7 +77,7 @@ Cualquier ❌ bloquea cierre — fix + revalidar, o la aceptación del dev, que 
 ## Relevo
 
 <!-- Solo al relevar por git (otro dev u otra máquina continúa desde el repo); sin relevo, se omite la sección.
-     Próximos pasos · Trabajo en vuelo (cómo relanzar lo que quedó a medias) · «relevado por <dev>, <fecha>».
+     Próximos pasos, con el motivo del que le toque a un dev · Trabajo en vuelo (cómo relanzar lo que quedó a medias) · «relevado por <dev>, <fecha>».
      Al escribirla, el registro y su plan aprobado se entregan de inmediato (workflow/changes.md § "Relevo"). -->
 
 ## Entregas

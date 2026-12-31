@@ -54,7 +54,7 @@ El draft lo actualiza Claude en cada fase mayor completada (tabla de arriba); ni
 
 Al pausar para que otro dev u otra máquina continúe, Claude escribe en `## Relevo` del Change MD:
 
-- los próximos pasos;
+- los próximos pasos y, si uno le toca a un dev, a cuál y por qué: su decisión (textual y con fecha), la regla que lo reserva o por qué Claude no puede hacerlo;
 - el «Trabajo en vuelo»: cómo relanzar lo que quedó a medias (agentes, scripts);
 - la línea «relevado por <dev>, <fecha>».
 
@@ -67,7 +67,7 @@ Después confirma y entrega de inmediato el registro y su plan aprobado (§ "Cic
 Variante del Change MD para incidentes detectados post-entrega final: registro reactivo del REQ correctivo, con su propia cardinalidad 1↔1. Comparte carpeta y naturaleza (artefacto versionado en `changes/`). El protocolo reactivo (severidad P1/P2, respuesta, postmortem) vive en [`../general/incidents.md`](../general/incidents.md); aquí el ciclo de vida del artefacto.
 
 - **Path**: `<proyecto>/changes/<YYYY-MM-DD>-incident-<slug>.md`, desde [`templates/incident.md.template`](../templates/incident.md.template).
-- **Apertura**: el dev lo crea y lo notifica explícitamente a Claude.
+- **Apertura**: Claude lo crea al detectar el incidente o cuando el dev se lo reporta, y se lo dice al dev.
 - **Cierre**: marcar `Estado: Cerrado` cuando (1) la mitigación está verificada en producción y (2) hubo 7 días sin recurrencia del síntoma; confirmar el cambio según el mecanismo del profile.
 - **Cross-link al requerimiento que lo originó**: si el incidente es atribuible a un deploy identificable, anotar en el INCIDENT MD `**Originado por:** changes/<fecha>-<req>.md (confirmación <ref>)` y la referencia inversa en el Change MD original ([`templates/change.md.template`](../templates/change.md.template) § "Resultado post-entrega"). Alimenta la métrica de re-entregas y los análisis de Fase 9. Modelo completo: [traceability.md](traceability.md).
 

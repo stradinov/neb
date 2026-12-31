@@ -146,13 +146,13 @@ El registro de una incorporación es el commit, el fragmento del CHANGELOG y el 
 
 ## Cuando el dev pausa esperando otra sesión paralela
 
-Cuando el dev declara que pausa el REQ esperando que otra sesión cierre (commit + push), el turno de Claude incluye el siguiente comando listo para correr:
+Cuando el dev declara que pausa el REQ esperando que otra sesión cierre (commit + push), Claude corre en segundo plano el siguiente comando:
 
 ```sh
-bash bootstrap/wait-for-other-session.sh &
+bash bootstrap/wait-for-other-session.sh
 ```
 
-> En Windows requiere Git Bash o WSL2 (no PowerShell nativo). Claude usa el parámetro `run_in_background` del Bash tool al correrlo; el `&` aplica si el dev lo corre directo en su terminal.
+> En Windows requiere Git Bash o WSL2 (no PowerShell nativo).
 
 El script polea `git fetch` + working dir limpio cada 60 s. Al detectar que la condición se cumple (exit 0), Claude notifica al dev y presenta el estado del REQ pausado para que el dev confirme la reanudación. El push de la otra sesión no implica que el REQ activo de esta sesión esté listo para continuar automáticamente — siempre requiere OK explícito del dev.
 
@@ -170,4 +170,4 @@ El dev reporta inline en sesión ("este lineamiento estorba en X" / "no quedó c
 ## Lo que NO hace Claude
 
 - Cerrar el REQ sin la validación al entregar (roles + coherencia; ejecutable si toca código).
-- Asumir que un proyecto cliente ya recibió la versión publicada — el dev confirma el deploy real.
+- Asumir que un proyecto cliente ya recibió la versión publicada: Claude lo comprueba en esa instalación o, si no la alcanza, se lo pregunta al dev.

@@ -6,7 +6,9 @@ Validación, entrega, cierre. (Entrega específica por profile: ver `profiles/<p
 
 Los 4 tipos de validación (con ambiente de revisión, con ciclo de revisión cliente, sin ambiente pero con artefactos, sin artefactos) viven en [`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Tipos de validación". El profile determina cuál aplica; los profiles de proceso (`self-applied` y overlays) validan con el mecanismo verificable de su entregable (ver la nota en esa sección).
 
-Si algo falla: usuario describe error → Claude diagnostica → fix → revalidar. La otra salida, que el dev acepte la fila sin cumplir, va en la pregunta del paso 4 de § "Cierre del requerimiento". El usuario puede delegar la validación a Claude cuando hay artefactos. Una corrección en la misma sesión **no vuelve a clarificación** salvo que el alcance cambie.
+Salvo lo que valida un tercero, Claude corre los flujos del plan de pruebas y al dev le pide solo el paso que le toca, con el motivo ([`../general/communication.md`](../general/communication.md) § "Avance del trabajo: ejecuta-y-reporta vs. gate", «Con el OK, ejecuta Claude»). El dev puede probar por su cuenta el que quiera.
+
+Si algo falla: quien lo probó describe el error → Claude diagnostica → fix → revalidar. La otra salida, que el dev acepte la fila sin cumplir, va en la pregunta del paso 4 de § "Cierre del requerimiento". Una corrección en la misma sesión **no vuelve a clarificación** salvo que el alcance cambie.
 
 ## Transiciones especiales de estado
 
@@ -44,7 +46,7 @@ Antes de ejecutar la entrega final (deploy a prod, `git push` cuando es la entre
 **Corrección menor**: no pide por sí sola otra pasada de este gate ni OK del dev la corrección que cumple las tres condiciones de [`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)", «Corrección menor», ni la de lo que acompaña a la entrega sin ser parte del entregable:
 
 - el borrador de un menú o de una pregunta al dev;
-- el procedimiento de entrega (los pasos y comandos con que Claude entregará), si la corrección no cambia un comando, el orden de los pasos ni una autorización que toque el destino. Si cambia alguno, el hallazgo cuenta como de fondo sobre el artefacto final y su ambiente destino. El mensaje de un commit no cuenta como parte del comando: su corrección sigue las tres condiciones.
+- el procedimiento de entrega (los pasos y comandos con que Claude entregará), si la corrección no cambia un comando, el orden de los pasos ni una autorización que toque el destino. Si cambia alguno, el hallazgo cuenta como de fondo sobre el artefacto final y su ambiente destino. Seguir por otra vía porque la primera falló o se la negaron a Claude cuenta como cambiar un comando, salvo que el procedimiento revisado ya la traiga. El mensaje de un commit no cuenta como parte del comando: su corrección sigue las tres condiciones.
 
 El rol principal la anota en el registro como aplicada sin re-revisión y la nombra en el reporte de la entrega. Si llega después del OK del dev y cambia un dato que la pregunta dice, como el asunto de un commit, pide otro OK; corregir el contenido de un archivo que la pregunta solo nombra, no. Una fila sin resolver del `context-completeness-reviewer` conserva su bloqueo también sobre el menú y el procedimiento («Adicional transversal», abajo).
 
@@ -74,7 +76,7 @@ El gate de § "Pre-ejecución de Fase 7 (gate de subagente)" queda cerrado antes
 4. Si no queda nada por entregar ni tarea abierta (o el dev decide no continuar) → preguntar:
    > "¿El requerimiento se da por terminado? Evidencia: <flujo del plan de pruebas → dato medido>. Al confirmarlo, Claude pasa a Documentación (Fase 8)."
    - La línea «Evidencia» lleva lo que Claude midió de los flujos del plan de pruebas; en profiles de proceso, el resultado del mecanismo verificable de su profile; en ciclo de revisión con el cliente, la aprobación del receptor; en validación implícita, el cambio que el dev revisa en contexto ([`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Tipos de validación").
-   - Si falta medir un flujo, Claude no pregunta por el cierre: dice cuál falta y lo mide, o pide al dev que lo pruebe.
+   - Si falta medir un flujo, Claude no pregunta por el cierre: dice cuál falta y lo mide, le pide al dev el paso que le toca o dice a qué tercero espera (§ "Validación").
    - **Fila que no cumple.** Lo normal es corregir y revalidar (§ "Validación"). Si la fila no admite corrección, corregirla excede el alcance aprobado o el dev pide seguir así, la pregunta lleva lo que pide [`../methodology/done-criteria.md`](../methodology/done-criteria.md) § "Obligatorios (bloquean el cierre)", «Fila aceptada sin cumplir», y ofrece como opciones corregir y revalidar o aceptarla.
      - Si la fila corre antes de la entrega final, va en la pregunta que la autoriza, también en complejidad alta; si esa entrega es autónoma, Claude pregunta antes de entregar. Si no, va en la de cierre.
      - Un OK a una pregunta que no nombró la fila no la acepta, y la aprobación del receptor no lo sustituye.

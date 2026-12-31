@@ -117,7 +117,7 @@ Una señal debe pasar todos los criterios para entrar con interpretación sugeri
 
 La revisión agregada ([`improvement.md`](../process/improvement.md) § "Revisión agregada") incluye como sub-análisis adicional:
 
-- **Evolución por modelo**: comparar cost-per-REQ a complejidad constante entre versiones de Claude. Si el costo baja manteniendo calidad → Claude mejoró. Si sube → el dev debe investigar (¿el REQ era comparable? ¿cambió la metodología?).
+- **Evolución por modelo**: comparar cost-per-REQ a complejidad constante entre versiones de Claude. Si el costo baja manteniendo calidad → Claude mejoró. Si sube → Claude investiga la causa (¿el REQ era comparable? ¿cambió la metodología?) y la reporta.
 - **Calibración de complejidad**: si REQs de complejidad "baja" tienen tokens consistentemente en el rango de "media", el criterio de estimación requiere ajuste (ver REQ futuro de calibración automática — requiere corpus N ≥ 20 por nivel).
 
 ## Handoff entre sesiones

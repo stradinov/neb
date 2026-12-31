@@ -38,8 +38,8 @@ Una parte se separa solo si cumple las cuatro condiciones, y el plan se divide s
 
 | Aislamiento | Cuándo | Quién confirma | Quién le pregunta al dev |
 |---|---|---|---|
-| Subagente | La parte no necesita decisiones del dev, no tiene gate propio y termina antes de que la sesión que planeó acabe lo que no es parte acotada | La sesión que planeó; el subagente no confirma ni abre sesiones | Nadie: lo que el subagente no puede decidir lo devuelve en su reporte |
-| Sesión hija | La parte necesita decisiones del dev, tiene un gate propio que no es la entrega final, o sigue después de que la sesión que planeó acabe lo que no es parte acotada | La hija, según [`change-control-gate.md`](change-control-gate.md); el OK de un gate no pasa de una sesión a otra | La hija |
+| Subagente | La parte no necesita decisiones ni pasos del dev, no tiene gate propio y termina antes de que la sesión que planeó acabe lo que no es parte acotada | La sesión que planeó; el subagente no confirma ni abre sesiones | Nadie: lo que el subagente no puede decidir lo devuelve en su reporte |
+| Sesión hija | La parte necesita decisiones o pasos del dev, tiene un gate propio que no es la entrega final, o sigue después de que la sesión que planeó acabe lo que no es parte acotada | La hija, según [`change-control-gate.md`](change-control-gate.md); el OK de un gate no pasa de una sesión a otra | La hija |
 
 La **sesión hija** es otra sesión de Claude Code, con contexto propio, que la sesión que planeó abre para una parte. La sesión que planeó hace lo que no es parte acotada, junta las partes, valida el conjunto y cierra el REQ. Si nada queda fuera de las partes, la duración no decide: deciden las otras dos condiciones de cada fila. La sesión que retoma el REQ en su lugar ([`execution.md`](execution.md) § "Gestión de sesiones (handoff)") hereda ese papel: lee en el registro las partes anotadas y sigue con las abiertas.
 
@@ -57,6 +57,7 @@ Mecanismo vigente y qué recibe cada uno: supuesto R44 (sesión hija) y supuesto
 El encargo de cada parte basta sin la conversación. Lleva:
 
 - el REQ, la ruta de su registro y la de su plan aprobado, y la fila de la parte en `## División`;
+- el paso que le toca al dev, si lo hay, con su motivo: la decisión o la regla que lo reserva, citada, o por qué Claude no puede hacerlo;
 - lo que la parte no toca;
 - qué devuelve: sus cambios y un reporte con lo que hizo, lo que validó y lo que quedó abierto.
 
@@ -81,6 +82,6 @@ Tras la aprobación del plan:
 - **Apertura.** La sesión que planeó abre cada parte con contexto nuevo, no con una copia de la conversación, por el mecanismo vigente de la interfaz (supuesto R44), sin pedir otro OK, y lo reporta. Si la interfaz solo permite proponer la sesión, la propone y sigue con lo suyo; si no trae mecanismo, le da al dev el encargo listo para abrirla.
 - **Anotación.** Al abrir cada parte, la sesión que planeó anota en «Avances realizados» del registro del REQ la parte, su aislamiento, su carpeta y rama y, cuando la interfaz lo dé, el identificador de su sesión: en la app, el de Claude Code llega en la nota de su primer fin de turno (supuesto R44); si la nota no lo trae, se toma de «Sesiones del REQ» de `/neb-usage --req <nombre>`. Al recibirla anota su resultado. Una parte sin resultado anotado está abierta. `**Rama:**` conserva la rama del REQ: la carpeta y la rama propias de una parte van solo en esa anotación, como excepción a [`version-control.md`](version-control.md) § "Worktree de un REQ cerrado", que manda anotar ahí el worktree y la rama que Claude crea para el REQ.
 - **Escritura.** Cada parte edita solo los archivos de su fila. Por omisión trabaja en la carpeta y la rama del REQ y, si confirma, confirma solo esos archivos. Trabaja en carpeta y rama propias cuando corre builds o pruebas que los cambios a medias de otra parte romperían, o cuando va en otro repo.
-- **Retorno.** La parte devuelve sus cambios y su reporte. El reporte de una hija llega por el aviso de la interfaz, si lo da; si no, la sesión que planeó se lo pide al dev o lee la carpeta y la rama anotadas. El reporte no es evidencia: la sesión que planeó revisa el diff de la parte antes de anotar su resultado.
+- **Retorno.** La parte devuelve sus cambios y su reporte. El reporte de una hija llega por el aviso de la interfaz, si lo da; si no, la sesión que planeó lee la carpeta y la rama anotadas y, si no le basta, se lo pide al dev. El reporte no es evidencia: la sesión que planeó revisa el diff de la parte antes de anotar su resultado.
 - **Parte que no puede cumplir su encargo** (necesita otro archivo, o el resultado de otra parte): se detiene y lo devuelve en su reporte. La sesión que planeó lo trata como incidencia ([`execution.md`](execution.md) § "Incidencias durante el trabajo") o, si cambia el plan, vuelve a Fase 3.
 - **Juntar y cerrar.** La sesión que planeó junta en la rama del REQ la rama propia de cada parte del mismo REQ, corre el gate de cierre de Fase 4 sobre el diff entero ([`execution.md`](execution.md) § "Cierre de Fase 4 (gate de subagente)"), valida el conjunto y cierra. Un conflicto al juntar es una incidencia. No cierra el REQ con una parte del mismo REQ abierta. Al cerrar, la carpeta y la rama propias de una parte no entran en el retiro sin OK de [`version-control.md`](version-control.md) § "Worktree de un REQ cerrado": quitarlas pide OK.
