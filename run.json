@@ -1,0 +1,21 @@
+{
+ "clase": "codigo",
+ "pendiente": 1,
+ "slug": "neb-plataforma-hooks-compactacion-2-1-323",
+ "pieza": "hooks compactacion",
+ "versiones": "2.1.323",
+ "intento": 1,
+ "estado": "publicada",
+ "inicio": "2026-12-31T18:20:49",
+ "corrida": ".claude/worktrees/platform-adaptation/run",
+ "arbol": ".claude/worktrees/platform-adaptation/tree",
+ "base": "0a18f3a6db9071075fac1befb72f8349e502384f",
+ "version": "8.40.2",
+ "fecha": "2026-12-31",
+ "programa": "bootstrap/platform-adaptation.py",
+ "pasadas": 3,
+ "certificado": "0a18f3a6db9071075fac1befb72f8349e502384f c255f55a0945",
+ "diff": ".claude/worktrees/platform-adaptation/run/diff-c255f55a0945.patch",
+ "sha": "880c7f6c41667ef64d7858cba10a32aa12ba4129",
+ "huella": "c255f55a0945"
+}

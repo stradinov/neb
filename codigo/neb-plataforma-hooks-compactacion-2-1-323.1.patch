@@ -1,0 +1,426 @@
+diff --git a/bootstrap/neb-bootstrap-context.py b/bootstrap/neb-bootstrap-context.py
+index 522c216..f4c2e23 100644
+--- a/bootstrap/neb-bootstrap-context.py
++++ b/bootstrap/neb-bootstrap-context.py
+@@ -26,6 +26,9 @@ Variables de entorno (provistas por Claude Code / el usuario):
+   NEB_WORKSPACE                workspace del adoptante (overlay/ + personal/ + changes/).
+   CLAUDE_PLUGIN_OPTION_USERNAME nombre de usuario (de userConfig) para personal/<username>.md.
+ 
++Entrada (stdin): con --part lee el JSON del evento, solo para callar cuando el que compacta es un subagente
++(_subagent_compaction). Sin --part y con --check-size no lee stdin.
++
+ Defensivo: sin NEB_WORKSPACE emite el arranque del nucleo mas una guia a /wakeup, y un overlay o una configuracion
+ personal ausentes se omiten; nunca aborta. Ante una excepcion no atrapada (p. ej., sin assemble-startup.py), `run`
+ sale con 0 (salvo --check-size) y la parte 1 avisa que el arranque no se inyecto: la cadena de interpretes de
+@@ -642,6 +645,20 @@ def _parse(argv):
+     return opts
+ 
+ 
++def _subagent_compaction():
++    """True si el evento es la compactación de un subagente: no recibe el arranque al nacer (supuesto R12) y tampoco al
++    compactar. Un `fork` sí: nace con la conversación del padre, arranque incluido, y al compactar lo recupera.
++    `agent_type` sin `agent_id` es el hilo principal abierto con `--agent`. Sin stdin, desde una terminal, o con un JSON
++    vacío o ilegible, el arranque se emite."""
++    try:
++        if sys.stdin.isatty():
++            return False
++        event = json.loads(getattr(sys.stdin, 'buffer', sys.stdin).read())
++        return event.get('source') == 'compact' and bool(event.get('agent_id')) and event.get('agent_type') != 'fork'
++    except Exception:  # noqa: BLE001 — ante la duda, la sesión recibe su arranque
++        return False
++
++
+ def main(argv=None):
+     opts = _parse(argv or [])
+     if opts['check']:
+@@ -653,6 +670,9 @@ def main(argv=None):
+     if is_internal_subsession():
+         return 0
+ 
++    if opts['part'] is not None and _subagent_compaction():
++        return 0
++
+     _utf8_stdout()
+ 
+     # neb: skip — si el proyecto activo lo declara en su CLAUDE.md, no inyectar nada (D2).
+diff --git a/changelog.d/8.40.2.md b/changelog.d/8.40.2.md
+new file mode 100644
+index 0000000..7a814ad
+--- /dev/null
++++ b/changelog.d/8.40.2.md
+@@ -0,0 +1,16 @@
++## [8.40.2] - 2026-12-31
++
++> **Patch**: un subagente que compacta ya no recibe el arranque de Neb ni mueve la bitácora de la sesión. Claude Code corre los hooks de compactación también en los subagentes y, desde 2.1.323, el evento lo dice (renglón 2.1.323#140 de su changelog). Ninguna regla cambia.
++
++### Fixed
++- **`bootstrap/neb-bootstrap-context.py`**: con `--part`, lee el JSON del evento y no emite nada si el que compacta es un subagente. Antes recibía el arranque completo, que son reglas del hilo principal (menús, gates, iniciativa), aunque al nacer no lo recibe. El `fork` lo sigue recibiendo: nació con él. Con stdin vacío o ilegible, el arranque sale como siempre.
++- **`hooks/neb-hook.py`**, **`hooks/logbook-sync.sh`** y **`hooks/logbook-sync.ps1`**: el `PreCompact` de un subagente no se captura. Si el subagente trabajaba en otro worktree, la entrada de la sesión quedaba con la rama y el commit de ese worktree, y con su ruta si era una exploratoria nueva.
++
++### Changed
++- **`methodology/platform-assumptions.md`**: R1, R4 y R12, con lo medido en 2.1.358.
++- **`hooks/README.md`**, **`tooling/logbook.md`** y **`workflow/logbook.md`**: qué lee el arranque por stdin y qué `PreCompact` se captura.
++- **`hooks/tests/`**: pruebas de los dos cambios en `test_bootstrap_context.py`, `test_neb_hook.py` y `test_logbook_migracion_team.py`. Las que corren el guion con `--part` le dan un stdin vacío, también en `test_hooks_json.py` y `test_workspace_sync.py`.
++
++### Notas
++- Con un Claude Code anterior a 2.1.323, el evento no dice quién compacta y nada cambia.
++- `--part` corrido a mano desde un proceso que deja su stdin abierto espera a que se cierre: va con `< /dev/null`.
+diff --git a/hooks/README.md b/hooks/README.md
+index b682cca..182c51c 100644
+--- a/hooks/README.md
++++ b/hooks/README.md
+@@ -49,7 +49,7 @@ No es un hook: es el CLI `hooks/lib/usage-tracker.py` (`report`, `plugins` y `ap
+ - **Requiere**: Python 3 (`py` / `python` / `python3`) con `sqlite3` (stdlib) 3.35.5 o superior. Los wrappers requieren además `NEB_HOME`, que ubica el módulo; el esquema sale siempre del árbol del módulo, no del 5.º argumento ([`tooling/migrations.md`](../tooling/migrations.md) § "Esquema con el módulo").
+ - **`SessionEnd` al salir**: Claude Code da 1.5 s a los hooks de `SessionEnd`, y el `timeout` de un hook de plugin no amplía ese presupuesto. La captura de `Stop` y `PreCompact` ya cubre el último turno.
+ - **REQ vinculado**: en `Stop` y `PreCompact`, después del commit de la captura, liga la sesión a los REQ vinculados cuyo Change MD escribió, o sobre los que corrió `vincular` (`link <ruta>`), y registra los nuevos ([`workflow/logbook.md`](../workflow/logbook.md) § "REQ vinculado"). Tiene un límite de 4 s, nunca corre `git log` y no corre en `SessionEnd`. Nunca bloquea la captura: corre cuando la captura ya está confirmada, y un fallo suyo se descarta.
+-- **Input**: JSON por stdin (`session_id`, `cwd`, `transcript_path`, `hook_event_name`). Si falta cualquiera de los cuatro o viene vacío, la entrada sale con `exit 0` sin capturar ni escribir en stdout.
++- **Input**: JSON por stdin (`session_id`, `cwd`, `transcript_path`, `hook_event_name`). Si falta cualquiera de los cuatro o viene vacío, la entrada sale con `exit 0` sin capturar ni escribir en stdout. Lo mismo si es un `PreCompact` con `agent_id`, la compactación de un subagente ([`tooling/logbook.md`](../tooling/logbook.md) § "Captura (hook `logbook-sync`)").
+ - **Windows, entrada de settings con clon**: declarar `"shell": "powershell"` con `logbook-sync.ps1` (ver § "Filosofía").
+ - **Defensivo**: ante cualquier falla (DB inaccesible, sin REQ activo) `exit 0`. Sin Python, la entrada del plugin sale con 1, un error que no bloquea (§ "Filosofía"; supuesto R37), y los wrappers de settings con 0; ninguno bloquea el turno ni la compactación. Con la base sin mudar (todavía en `~/.claude`) no captura hasta mudarla; el inicio de sesión corre la migración guiada que la muda ([`tooling/logbook.md`](../tooling/logbook.md) § "Base sin mudar").
+ - **Base que no se puede operar, o paso de base detenido**: el wrapper también descarta ese `stderr`. La captura no escribe, salvo si el paso detenido y todos los posteriores tienen `espera`: entonces la base sigue operando en su versión. Un respaldo fallido o un error al aplicar el paso dejan su motivo en la base (`schema_step_error`); el de un `precheck` se recalcula. Los muestran el aviso de migración del inicio de sesión y `bootstrap/neb-migrate.py status` ([`tooling/migrations.md`](../tooling/migrations.md)).
+@@ -165,7 +165,7 @@ Cuando Neb se instala como **plugin** de Claude Code, su `hooks/hooks.json` regi
+   - Si el arranque no cabe en las 12 partes, la parte 12 termina con un aviso: qué bloques faltan y de qué archivo leerlos.
+   - Si el arranque falla con una excepción, el guion, una vez cargado, sale con 0, para que la cadena de intérpretes no lo vuelva a correr con el siguiente, y deja una línea en stderr, que Claude no ve con salida 0 (supuesto R37). La parte 1, fuera de la subsesión interna del corrector, emite en su lugar un aviso de entorno con el tipo y el mensaje de la excepción: el arranque no se inyectó y Claude se lo dice al dev en su primera respuesta. Si el guion falla al cargar sus imports, sale con 1 sin aviso y corre el lado siguiente (§ "Filosofía", «Cross-OS»). `--check-size` conserva su salida de error.
+   - Costo: cada sesión carga el arranque completo (el núcleo mide unos 38 mil caracteres, 10–11 k tokens estimados; el overlay y la configuración personal se suman), y las 12 entradas suman entre 0.6 y 1 s al iniciar.
+-  - No consume stdin.
++  - Con `--part`, lee el JSON del evento por stdin y solo mira si el que compacta es un subagente (`source` «compact» con `agent_id`): ahí no emite nada, porque el arranque es para el hilo principal y un subagente tampoco lo recibe al nacer (supuesto R12). Un `fork` se exceptúa: nace con la conversación del padre, arranque incluido, y al compactar lo recupera. Con stdin vacío o ilegible, emite como siempre. Corrido a mano con `--part`, va con `< /dev/null`.
+   - Las partes no abren la base (desde 7.5.0).
+ - **La entrada de migración** (`bootstrap/neb-migrate.py al-iniciar`): una entrada más, tras las partes en los matchers `startup` y `clear`, con `timeout` 60. Corre lo que la migración guiada puede hacer sola, con un candado entre corridas, y emite su propio aviso, que no es una parte del arranque ([`tooling/migrations.md`](../tooling/migrations.md) § "Dónde corre"). El guion, una vez cargado, sale siempre con 0; si falla al cargar sus imports sale con 1 y corre el lado siguiente (§ "Filosofía", «Cross-OS»). Sin pendientes tarda lo que la detección (unos 0.2 s); la sesión espera a que termine (supuesto R31). Comprueba además los requisitos del intérprete y, si no alcanzan, el aviso encarga ofrecer instalar Python ([`tooling/migrations.md`](../tooling/migrations.md) § "Requisitos del intérprete").
+ - **La entrada del espacio de trabajo** (`bootstrap/neb-workspace-sync.py al-iniciar`, desde 8.18.0): una entrada más, después de la de migración en los matchers `startup` y `clear`, con `timeout` 15. No toca la red: emite sus avisos, que no son una parte del arranque, y lanza un proceso desacoplado que hace `git fetch` y `git merge --ff-only` sobre el clon del espacio de trabajo (`NEB_WORKSPACE`) y sobrevive a la entrada y a la sesión (supuesto R40 de [`methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)). El guion, una vez cargado, sale siempre con 0. Viene encendida y se apaga con `workspace.sync.enabled: false` en `config.json`: [`tooling/workspace-sync.md`](../tooling/workspace-sync.md).
+diff --git a/hooks/logbook-sync.ps1 b/hooks/logbook-sync.ps1
+index e41b57e..06365e4 100644
+--- a/hooks/logbook-sync.ps1
++++ b/hooks/logbook-sync.ps1
+@@ -19,6 +19,9 @@ $ev  = $j.hook_event_name
+ # y los leería como un subcomando del CLI, con su respuesta en el stdout del hook.
+ if (-not $sid -or -not $cwd -or -not $tx -or -not $ev) { exit 0 }
+ 
++# Compactación de un subagente: no se captura (mismo criterio que hooks/neb-hook.py).
++if ($ev -eq 'PreCompact' -and $j.agent_id) { exit 0 }
++
+ $guide = if ($env:NEB_HOME) { $env:NEB_HOME } else { "$env:USERPROFILE\.claude\neb" }
+ 
+ $py = $null
+diff --git a/hooks/logbook-sync.sh b/hooks/logbook-sync.sh
+index 9699817..eec80c9 100644
+--- a/hooks/logbook-sync.sh
++++ b/hooks/logbook-sync.sh
+@@ -13,10 +13,14 @@ SESSION_ID=$(echo "$INPUT" | jq -r '.session_id // ""')
+ CWD=$(echo "$INPUT"        | jq -r '.cwd // ""')
+ TRANSCRIPT=$(echo "$INPUT" | jq -r '.transcript_path // ""')
+ EVENT=$(echo "$INPUT"      | jq -r '.hook_event_name // ""')
++AGENT_ID=$(echo "$INPUT"   | jq -r '.agent_id // ""')
+ 
+ # Sin evento, logbook.py leería el session_id como subcomando del CLI y respondería en el stdout del hook.
+ [ -z "$SESSION_ID" ] || [ -z "$CWD" ] || [ -z "$TRANSCRIPT" ] || [ -z "$EVENT" ] && exit 0
+ 
++# Compactación de un subagente: no se captura (mismo criterio que hooks/neb-hook.py).
++if [ "$EVENT" = "PreCompact" ] && [ -n "$AGENT_ID" ]; then exit 0; fi
++
+ GUIDE="${NEB_HOME:-$HOME/.claude/neb}"
+ PYTHON_CMD=""
+ for cmd in py python python3; do
+diff --git a/hooks/neb-hook.py b/hooks/neb-hook.py
+index 8187e49..3dd9899 100644
+--- a/hooks/neb-hook.py
++++ b/hooks/neb-hook.py
+@@ -100,7 +100,9 @@ def dispatch(hook, payload, event, home):
+     py = sys.executable
+     if hook == "logbook-sync":
+         args = [event.get(k) or "" for k in ("session_id", "cwd", "transcript_path", "hook_event_name")]
+-        if all(args):
++        # La compactación de un subagente no es un punto de captura de la sesión: su `cwd` es el del subagente, que puede
++        # ser otro worktree. Los demás eventos se capturan aunque traigan `agent_id`.
++        if all(args) and not (args[3] == "PreCompact" and event.get("agent_id")):
+             _run(hook, [py, os.path.join(LIB, "logbook.py")] + args + [ROOT, home], payload,
+                  stderr=subprocess.DEVNULL)
+     elif hook == "save-approved-plan":
+diff --git a/hooks/tests/test_bootstrap_context.py b/hooks/tests/test_bootstrap_context.py
+index 5bd9750..26013a3 100644
+--- a/hooks/tests/test_bootstrap_context.py
++++ b/hooks/tests/test_bootstrap_context.py
+@@ -6,7 +6,7 @@ LIMIT unidades UTF-16 o menos, una por entrada de hooks/hooks.json:
+   • split_parts: sin pérdida, cada parte con su cabecera dentro de LIMIT, sin cortar un bloque de código,
+     corte duro de una línea larga, caracteres fuera del BMP, desbordamiento con lugar para el aviso
+   • el script como lo corre el hook: --part k reconstruye la salida completa con la misma huella y sin CR;
+-    parte fuera de rango, `neb: skip` y la subsesión interna no emiten nada; un CLAUDE.md que no está en UTF-8
++    parte fuera de rango, `neb: skip`, la subsesión interna y la compactación de un subagente no emiten nada; un CLAUDE.md que no está en UTF-8
+     (8.11.0); el aviso va en la última
+   • --check-size (gate 6 del pre-push): pasa sobre el repo y falla con un núcleo inflado, en partes o en caracteres
+   • main() dentro del proceso, con un stdout sin `.buffer`
+@@ -133,12 +133,12 @@ class TestPartesDelArranque(unittest.TestCase):
+         self.addCleanup(shutil.rmtree, self.tmp, True)
+         self.home_env = _tmp_home(self)
+ 
+-    def _run(self, *args, **env):
++    def _run(self, *args, entrada=b"", **env):
+         e = {k: v for k, v in os.environ.items() if k not in CLEAN}
+         e["NEB_HOME"] = NEB
+         e.update(self.home_env)
+         e.update(env)
+-        r = subprocess.run([sys.executable, SCRIPT] + [str(a) for a in args], env=e,
++        r = subprocess.run([sys.executable, SCRIPT] + [str(a) for a in args], env=e, input=entrada,
+                            capture_output=True, timeout=60)
+         return r.returncode, r.stdout.decode("utf-8"), r.stderr.decode("utf-8")
+ 
+@@ -150,6 +150,42 @@ class TestPartesDelArranque(unittest.TestCase):
+     def _partes(self, **env):
+         return [self._out("--part", k, **env) for k in range(1, nb.MAX_PARTS + 1)]
+ 
++    def _evento(self, **campos):
++        return json.dumps(dict({"session_id": "s", "cwd": self.tmp, "hook_event_name": "SessionStart",
++                                "source": "compact"}, **campos)).encode("utf-8")
++
++    def test_critico_la_compactacion_de_un_subagente_no_recibe_el_arranque(self):
++        for tipo in ("general-purpose", "neb:code-reviewer", ""):
++            for parte in (1, 2):
++                with self.subTest(tipo=tipo, parte=parte):
++                    entrada = self._evento(agent_id="a1", agent_type=tipo)
++                    self.assertEqual(self._run("--part", parte, entrada=entrada), (0, "", ""))
++        self.assertEqual(self._run("--part", 1, entrada=self._evento(agent_id="a1")), (0, "", ""))
++
++    def test_las_demas_entradas_reciben_el_arranque(self):
++        # Guarda de regresión: ninguna de estas es la compactación de un subagente que nació sin arranque.
++        completo = self._out("--part", 1)
++        self.assertIsNotNone(HEADER_RE.match(completo))
++        for nombre, entrada in (("compacta el hilo principal", self._evento()),
++                                ("hilo principal abierto con --agent", self._evento(agent_type="general-purpose")),
++                                ("agent_id nulo", self._evento(agent_id=None)),
++                                ("compacta un fork", self._evento(agent_id="a1", agent_type="fork")),
++                                ("agent_id en otro origen", self._evento(source="startup", agent_id="a1")),
++                                ("JSON ilegible", b"no es json"), ("JSON que no es objeto", b'["lista"]'),
++                                ("bytes que no son UTF-8", b"\xff\xfe{")):
++            with self.subTest(nombre):
++                self.assertEqual(self._out("--part", 1, entrada=entrada), completo)
++
++    def test_sin_parte_no_lee_stdin(self):
++        # La salida completa es para diagnóstico: corrida a mano, un stdin abierto no la deja esperando.
++        r, w = os.pipe()
++        self.addCleanup(os.close, w)
++        self.addCleanup(os.close, r)
++        e = {k: v for k, v in os.environ.items() if k not in CLEAN}
++        e.update(self.home_env, NEB_HOME=NEB)
++        p = subprocess.run([sys.executable, SCRIPT], env=e, stdin=r, capture_output=True, timeout=60)
++        self.assertIn("# Arranque", p.stdout.decode("utf-8"))
++
+     def test_las_partes_reconstruyen_el_arranque(self):
+         full = self._out()
+         outs = self._partes()
+@@ -276,7 +312,8 @@ class TestMainEnProceso(unittest.TestCase):
+         buf, old = io.StringIO(), sys.stdout
+         sys.stdout = buf
+         try:
+-            nb.main(argv)
++            with mock.patch.object(sys, "stdin", io.StringIO("")):  # con --part, main lee stdin: no el de quien corre la suite
++                nb.main(argv)
+         finally:
+             sys.stdout = old
+         return buf.getvalue()
+@@ -285,6 +322,14 @@ class TestMainEnProceso(unittest.TestCase):
+         self.assertIn("Arranque de Neb (inyectado por el plugin)", self._main())
+         self.assertIsNotNone(HEADER_RE.match(self._main(["--part", "1"])))
+ 
++    def test_sin_stdin_o_desde_una_terminal_sale_el_arranque(self):
++        # Guarda de regresión: pythonw deja sys.stdin en None, y una terminal nunca manda el fin de la entrada.
++        terminal = mock.Mock(**{"isatty.return_value": True, "buffer.read.return_value": b""})
++        for stdin in (None, terminal):
++            with self.subTest(stdin=stdin), mock.patch.object(sys, "stdin", stdin):
++                self.assertFalse(nb._subagent_compaction())
++        terminal.buffer.read.assert_not_called()
++
+ 
+ class TestAvisoActualizacion(unittest.TestCase):
+     """La oferta de actualización automática: el script corre desde un caché de plugins simulado, que es
+@@ -330,7 +375,7 @@ class TestAvisoActualizacion(unittest.TestCase):
+         e.update(self.home_env)
+         e.update(env)
+         r = subprocess.run([sys.executable, script or self.script] + [str(a) for a in args], env=e,
+-                           capture_output=True, timeout=60)
++                           stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+         self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8"))
+         return r.stdout.decode("utf-8")
+ 
+diff --git a/hooks/tests/test_hooks_json.py b/hooks/tests/test_hooks_json.py
+index c3d502f..e82efee 100644
+--- a/hooks/tests/test_hooks_json.py
++++ b/hooks/tests/test_hooks_json.py
+@@ -407,6 +407,12 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
+ 
+     AVISO = "**Aviso de Neb (entorno):** el arranque de Neb falló en esta sesión (RuntimeError: error inyectado)"
+ 
++    def setUp(self):
++        # Con --part, el guion lee stdin: aquí corre en este proceso y no debe esperar el de quien corre la suite.
++        entrada = mock.patch.object(sys, "stdin", io.StringIO(""))
++        entrada.start()
++        self.addCleanup(entrada.stop)
++
+     def _entrada(self):
+         return getattr(nb, "run", nb.main)      # antes de 8.11.0 el __main__ llamaba a main
+ 
+@@ -467,7 +473,7 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
+             "CLAUDE_PREPROCESS_RECURSION")}
+         e["PYTHONIOENCODING"] = "utf-8"
+         r = subprocess.run([sys.executable, os.path.join(raiz, "bootstrap", "neb-bootstrap-context.py"), "--part", "1"],
+-                           env=e, capture_output=True, timeout=60)
++                           env=e, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+         return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
+ 
+     def test_critico_el_guion_sale_con_0_ante_una_excepcion(self):
+diff --git a/hooks/tests/test_logbook_migracion_team.py b/hooks/tests/test_logbook_migracion_team.py
+index 6ffc8ce..3b8c875 100644
+--- a/hooks/tests/test_logbook_migracion_team.py
++++ b/hooks/tests/test_logbook_migracion_team.py
+@@ -531,16 +531,18 @@ class TestGuardaPuntaAPunta(unittest.TestCase):
+ class TestHookSinDatoEnSilencio(unittest.TestCase):
+     """Entrada real del hook con un payload sin transcript_path o sin hook_event_name (ausente o vacío):
+     stdout vacío, rc 0, sin captura y sin base. En PowerShell 5.1 un argumento vacío se descarta y logbook.py
+-    leería el session_id como subcomando del CLI, con su respuesta en el stdout del hook."""
++    leería el session_id como subcomando del CLI, con su respuesta en el stdout del hook.
++    Lo mismo con la compactación de un subagente (`PreCompact` con `agent_id`); con `agent_id` en otro evento, o sin
++    él, sí captura."""
+ 
+     FALTANTES = (("sin transcript_path", "transcript_path", None), ("transcript_path vacío", "transcript_path", ""),
+                  ("sin hook_event_name", "hook_event_name", None), ("hook_event_name vacío", "hook_event_name", ""))
+ 
+-    def _payload(self, home, campo=None, valor=None):
++    def _payload(self, home, campo=None, valor=None, **mas):
+         cwd = os.path.join(home, "repo")
+         os.makedirs(cwd, exist_ok=True)
+-        ev = {"session_id": "S-e2e", "cwd": cwd, "transcript_path": _jsonl(os.path.join(home, "S-e2e.jsonl")),
+-              "hook_event_name": "Stop"}
++        ev = dict({"session_id": "S-e2e", "cwd": cwd, "transcript_path": _jsonl(os.path.join(home, "S-e2e.jsonl")),
++                   "hook_event_name": "Stop"}, **mas)
+         if campo:
+             if valor is None:
+                 del ev[campo]
+@@ -562,25 +564,28 @@ class TestHookSinDatoEnSilencio(unittest.TestCase):
+                               env=_child_env(home, NEB_HOME=NEB_ROOT), timeout=60)
+ 
+     def _check_silencio(self, runner):
+-        for nombre, campo, valor in self.FALTANTES:
++        subagente = ("compacta un subagente", None, None, {"hook_event_name": "PreCompact", "agent_id": "a1"})
++        for nombre, campo, valor, mas in [f + ({},) for f in self.FALTANTES] + [subagente]:
+             with self.subTest(caso=nombre):
+                 home = _home()
+-                r = runner(home, self._payload(home, campo, valor))
++                r = runner(home, self._payload(home, campo, valor, **mas))
+                 self.assertEqual(r.stdout, b"")
+                 self.assertEqual(r.returncode, 0)
+                 self.assertFalse(os.path.exists(_db_shared.resolve_db_path(home)))
+                 self.assertFalse(os.path.exists(os.path.join(home, ".claude", "neb.db")))
+ 
+     def _check_control(self, runner):
+-        home = _home()
+-        r = runner(home, self._payload(home))
+-        self.assertEqual(r.stdout, b"")
+-        self.assertEqual(r.returncode, 0)
+-        c = sqlite3.connect(_db_shared.resolve_db_path(home))
+-        try:
+-            self.assertEqual(c.execute("SELECT claude_session_id FROM work").fetchall(), [("S-e2e",)])
+-        finally:
+-            c.close()
++        for mas in ({}, {"agent_id": "a1"}, {"hook_event_name": "PreCompact", "agent_type": "general-purpose"}):
++            with self.subTest(mas=mas):
++                home = _home()
++                r = runner(home, self._payload(home, **mas))
++                self.assertEqual(r.stdout, b"")
++                self.assertEqual(r.returncode, 0)
++                c = sqlite3.connect(_db_shared.resolve_db_path(home))
++                try:
++                    self.assertEqual(c.execute("SELECT claude_session_id FROM work").fetchall(), [("S-e2e",)])
++                finally:
++                    c.close()
+ 
+     def test_critico_neb_hook_sin_dato_en_silencio(self):
+         self._check_silencio(self._neb_hook)
+diff --git a/hooks/tests/test_neb_hook.py b/hooks/tests/test_neb_hook.py
+index 2d9fcd6..c78e356 100644
+--- a/hooks/tests/test_neb_hook.py
++++ b/hooks/tests/test_neb_hook.py
+@@ -147,6 +147,22 @@ class TestDispatch(unittest.TestCase):
+                     run, _, _ = self._dispatch("logbook-sync", event=event)
+                     run.assert_not_called()
+ 
++    def test_critico_logbook_sync_no_captura_la_compactacion_de_un_subagente(self):
++        for tipo in ("general-purpose", "fork", None):
++            with self.subTest(tipo=tipo):
++                event = dict(self.EVENT, hook_event_name="PreCompact", agent_id="a1", agent_type=tipo)
++                run, _, _ = self._dispatch("logbook-sync", event=event)
++                run.assert_not_called()
++
++    def test_logbook_sync_captura_lo_demas(self):
++        # Guarda de regresión: solo calla el PreCompact con agent_id.
++        for evento, campos in (("PreCompact", {}), ("PreCompact", {"agent_type": "general-purpose"}),
++                               ("PreCompact", {"agent_id": None}), ("Stop", {"agent_id": "a1"}),
++                               ("SessionEnd", {"agent_id": "a1"})):
++            with self.subTest(evento=evento, campos=campos):
++                run, _, _ = self._dispatch("logbook-sync", event=dict(self.EVENT, hook_event_name=evento, **campos))
++                self.assertEqual(run.call_args[0][0][5], evento)
++
+     STOP = {"enabled": True, "wav": "C:\\x\\neb-chime.wav", "reason": None, "min_seconds": 3,
+             "max_chimes": 7, "scaling": "fixed"}
+ 
+diff --git a/hooks/tests/test_workspace_sync.py b/hooks/tests/test_workspace_sync.py
+index fa67f26..fbde2bd 100644
+--- a/hooks/tests/test_workspace_sync.py
++++ b/hooks/tests/test_workspace_sync.py
+@@ -789,7 +789,7 @@ class TestCli(Base):
+                 % os.path.join(ROOT, "hooks", "lib"))
+         propia = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, timeout=60)
+         parte = subprocess.run([sys.executable, os.path.join(ROOT, "bootstrap", "neb-bootstrap-context.py"),
+-                                "--part", "1"], env=env, capture_output=True, timeout=60)
++                                "--part", "1"], env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+         huella = re.search(r"huella ([0-9a-f]{8})", parte.stdout.decode("utf-8"))
+         self.assertIsNotNone(huella, parte.stderr.decode("utf-8", "replace"))
+         self.assertEqual(propia.stdout.decode("utf-8").strip(), huella.group(1))
+diff --git a/methodology/platform-assumptions.md b/methodology/platform-assumptions.md
+index 456d550..608a8ee 100644
+--- a/methodology/platform-assumptions.md
++++ b/methodology/platform-assumptions.md
+@@ -8,16 +8,16 @@ Cada versión de Claude Code se coteja contra esta tabla, y contra el resto de N
+ 
+ | ID | Supuesto | Consumidores (grep) | Verificado (versión · interfaz · fecha · fuente) | Cómo probarlo |
+ |---|---|---|---|---|
+-| R1 | El hook `SessionStart` del plugin entrega el arranque completo en hasta 12 salidas, una por entrada de `hooks/hooks.json` (12 entradas de partes en cada matcher: `startup`, `clear` y `compact`; `startup` y `clear` traen además la entrada de migración de R31 y la del espacio de trabajo de R40, que no son partes), y no entrega nada si el proyecto declara `neb: skip`. La plataforma topa cada salida en 10,000 caracteres, medida por separado aunque corran varias en el mismo evento; la que pasa el tope entra como un adelanto de 2,000 caracteres más la ruta de un archivo que Claude no está obligado a leer. Las salidas llegan en el orden en que terminan, no en el de `hooks/hooks.json` | `hooks/hooks.json`, `bootstrap/neb-bootstrap-context.py`, `hooks/pre-push-changelog`, `hooks/README.md`, `general/startup.md`, `general/index.md`, `general/profile-detection.md`, `methodology/promises.md`, `profiles/self-applied/deployment.md` (`SessionStart`, `R1`) | Arranque en 9 partes completas, con la misma huella y en desorden, y 16 salidas de 9,500 caracteres (152,000 en total) completas: 2.1.318 · CLI y 2.1.309 · motor de la app (`-p`) · 2026-11-04 · Change MD del REQ `neb-arranque-en-partes`, sección "Evidencia". Con `neb: skip`, ninguna entrada del arranque: 2.1.309 · motor de la app (`-p`) · 2026-11-04 · misma fuente. Al iniciar y al compactar en sesiones interactivas, las 9 partes completas con la misma huella (3 arranques y 4 compactaciones): 2.1.317 · app · 2026-11-05 · Change MD del REQ `neb-arranque-en-partes`, sección "Evidencia". Una sola salida de 58.2 KB llegó como adelanto (2.1.309 · app · S24). `clear` y un agregado mayor de 152,000 caracteres: sin verificar | Correr `claude -p` con `--plugin-dir` a una copia del núcleo (montaje: [`../profiles/self-applied/deployment.md`](../profiles/self-applied/deployment.md) § "Sesión desechable") y leer en el transcript las entradas `hook_success` de `SessionStart`: llegan las partes 1 a n, todas con la misma huella y ninguna con `<persisted-output>`; repetir en un proyecto con `neb: skip`. La compactación corre en `-p` (manual: R22 y R37, con `claude -p "/compact" --resume <id>` y, en Git Bash, `MSYS2_ARG_CONV_EXCL=/compact` como en la receta de R37; automática: R23), pero no está verificado que ahí dispare el `SessionStart` con matcher `compact`, ni `/clear` en `-p`: mientras tanto, `clear` y `compact` se leen en el transcript de una sesión interactiva |
++| R1 | El hook `SessionStart` del plugin entrega el arranque completo en hasta 12 salidas, una por entrada de `hooks/hooks.json` (12 entradas de partes en cada matcher: `startup`, `clear` y `compact`; `startup` y `clear` traen además la entrada de migración de R31 y la del espacio de trabajo de R40, que no son partes), y no entrega nada si el proyecto declara `neb: skip` ni cuando compacta un subagente que no es un `fork` (R12). La plataforma topa cada salida en 10,000 caracteres, medida por separado aunque corran varias en el mismo evento; la que pasa el tope entra como un adelanto de 2,000 caracteres más la ruta de un archivo que Claude no está obligado a leer. Las salidas llegan en el orden en que terminan, no en el de `hooks/hooks.json` | `hooks/hooks.json`, `bootstrap/neb-bootstrap-context.py`, `hooks/pre-push-changelog`, `hooks/README.md`, `general/startup.md`, `general/index.md`, `general/profile-detection.md`, `methodology/promises.md`, `profiles/self-applied/deployment.md` (`SessionStart`, `R1`) | Arranque en 9 partes completas, con la misma huella y en desorden, y 16 salidas de 9,500 caracteres (152,000 en total) completas: 2.1.318 · CLI y 2.1.309 · motor de la app (`-p`) · 2026-11-04 · Change MD del REQ `neb-arranque-en-partes`, sección "Evidencia". Con `neb: skip`, ninguna entrada del arranque: 2.1.309 · motor de la app (`-p`) · 2026-11-04 · misma fuente. Al iniciar y al compactar en sesiones interactivas, las 9 partes completas con la misma huella (3 arranques y 4 compactaciones): 2.1.317 · app · 2026-11-05 · Change MD del REQ `neb-arranque-en-partes`, sección "Evidencia". Una sola salida de 58.2 KB llegó como adelanto (2.1.309 · app · S24). Al compactar solo (automática) el hilo principal de `claude -p`, las 6 partes en cada compactación: 2.1.358 · CLI no interactiva en Windows, núcleo por `--plugin-dir` · 2026-12-31 · transcripts de dos sesiones desechables. `clear` y un agregado mayor de 152,000 caracteres: sin verificar | Correr `claude -p` con `--plugin-dir` a una copia del núcleo (montaje: [`../profiles/self-applied/deployment.md`](../profiles/self-applied/deployment.md) § "Sesión desechable") y leer en el transcript las entradas `hook_success` de `SessionStart`: llegan las partes 1 a n, todas con la misma huella y ninguna con `<persisted-output>`; repetir en un proyecto con `neb: skip`. La compactación corre en `-p` (manual: R22 y R37, con `claude -p "/compact" --resume <id>` y, en Git Bash, `MSYS2_ARG_CONV_EXCL=/compact` como en la receta de R37; automática: R23, con `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en 100000), y la automática dispara ahí el `SessionStart` con matcher `compact`. No está verificado que lo dispare la manual, ni `/clear` en `-p`: mientras tanto, `clear` se lee en el transcript de una sesión interactiva |
+ | R2 | Con los hooks opcionales activados, `PostToolUse` con matcher `ExitPlanMode` ejecuta `save-approved-plan`, y el hook termina de escribir el archivo antes de que Claude siga con el turno | `workflow/approved-plans.md`, `workflow/traceability.md`, `process/planning.md`, `process/execution.md` § "Plan mode" (`save-approved-plan`) | Sin verificar: el 2026-11-04 (2.1.309 · app) los hooks opcionales no estaban activados y no hubo copia | Activar el hook, aprobar un plan y, en el mismo turno, justo después de `ExitPlanMode`, comprobar que el archivo nuevo ya existe en `<datos>/approved-plans/` (el lugar de caída, en la carpeta de datos de Neb, convencionalmente `~/.neb`: [`../tooling/config.md`](../tooling/config.md); después Claude lo mueve a `changes/plans/` del repo) |
+-| R4 | Los hooks `Stop`, `SessionEnd` y `PreCompact` capturan la bitácora de relevo | `tooling/logbook.md` § "Captura (hook `logbook-sync`)", `workflow/logbook.md`, `hooks/lib/logbook.py`: `_after_capture` lee `event_name`, que llega de `hook_event_name` (`SessionEnd`, `hook_event_name`) | Parcial · 2.1.323 · `claude -p` del motor de la app de escritorio (`entrypoint: claude-desktop`), no interactivo, entrada de `settings.json` más hook de volcado por `--settings` · 2026-11-19 · Change MD del REQ `neb-trazabilidad-indice-commits` (fila 16a). `Stop` por la ruta del plugin (`hooks/hooks.json`): 2.1.356 · `claude -p` con `--plugin-dir` y `NEB_HOOKS=logbook-sync` en el `env` de `--settings`, lanzado desde el Bash tool de una sesión de la app · 2026-12-23 · dos sesiones desechables, cada una con su fila en `session_sync` y su entrada en la base temporal (Change MD del REQ `neb-uso-y-bitacora-de-sesiones-hijas`). `PreCompact`, `SessionEnd` por la ruta del plugin: sin verificar. `Stop` en una sesión interactiva de la app: 2.1.358 · 2026-12-28 · por la entrada de `settings.json`, la entrada de la sesión con la rama del directorio en que terminó el turno (mismo Change MD); por la ruta del plugin en la app, sin verificar | Terminar un turno con un REQ activo y revisar su entrada en la bitácora. Un `Write` a un Change MD en el último turno deja la fila en `req_session` tras el `Stop` |
++| R4 | Los hooks `Stop`, `SessionEnd` y `PreCompact` capturan la bitácora de relevo. `PreCompact` corre también cuando compacta un subagente: desde 2.1.323 el evento trae entonces `agent_id` y `agent_type`, con el `transcript_path` de la sesión y el `cwd` del subagente, y Neb no lo captura | `tooling/logbook.md` § "Captura (hook `logbook-sync`)", `workflow/logbook.md`, `hooks/lib/logbook.py`: `_after_capture` lee `event_name`, que llega de `hook_event_name` (`SessionEnd`, `hook_event_name`); `hooks/neb-hook.py`, `hooks/logbook-sync.sh` y `hooks/logbook-sync.ps1` (`agent_id`) | Parcial · 2.1.323 · `claude -p` del motor de la app de escritorio (`entrypoint: claude-desktop`), no interactivo, entrada de `settings.json` más hook de volcado por `--settings` · 2026-11-19 · Change MD del REQ `neb-trazabilidad-indice-commits` (fila 16a). `Stop` por la ruta del plugin (`hooks/hooks.json`): 2.1.356 · `claude -p` con `--plugin-dir` y `NEB_HOOKS=logbook-sync` en el `env` de `--settings`, lanzado desde el Bash tool de una sesión de la app · 2026-12-23 · dos sesiones desechables, cada una con su fila en `session_sync` y su entrada en la base temporal (Change MD del REQ `neb-uso-y-bitacora-de-sesiones-hijas`). `PreCompact`, `SessionEnd` por la ruta del plugin: sin verificar. `Stop` en una sesión interactiva de la app: 2.1.358 · 2026-12-28 · por la entrada de `settings.json`, la entrada de la sesión con la rama del directorio en que terminó el turno (mismo Change MD); por la ruta del plugin en la app, sin verificar. `PreCompact` de un subagente: `agent_id`, `agent_type` y `transcript_path`, 2.1.358 · CLI no interactiva en Windows · 2026-12-31 · hook de volcado en una sesión desechable; el `cwd` del subagente, 2.1.356 · 2026-12-30 · sesiones desechables; que el campo llega desde 2.1.323, solo changelog | Terminar un turno con un REQ activo y revisar su entrada en la bitácora. Un `Write` a un Change MD en el último turno deja la fila en `req_session` tras el `Stop` |
+ | R5 | Los hooks `UserPromptSubmit` y `Notification` disparan el preprocesado de prompts y los avisos | `hooks/hooks.json`, `tooling/prompt-preprocessing.md` (`UserPromptSubmit`) | Sin verificar | Activar cada hook y observar su efecto |
+ | R6 | AskUserQuestion solo existe en el hilo principal: no la reciben los subagentes ni los agentes de workflow | `general/communication.md` § "Elecciones", `process/plan-division.md` § "Aislamiento de cada parte" (`R6`, `AskUserQuestion`) | 2.1.309 · app · 2026-11-04 · S11, S22. Subagente `general-purpose`, sin AskUserQuestion entre sus herramientas ni sus diferidas: 2.1.352 · app · 2026-12-23 · evidencia de R44 | Lanzar sin `tools:` (p. ej., `general-purpose`) un subagente y un agente de workflow y buscar `AskUserQuestion` en el transcript de cada uno, entre las herramientas y las diferidas que recibe (§ "Mantenimiento" → «Lo que recibe un agente») |
+ | R7 | Plan mode es el modo de permisos `plan`: su instrucción lo limita a solo lectura más la edición del archivo de plan, y el plan se aprueba con `ExitPlanMode`. Claude entra con `EnterPlanMode`, y en auto mode esa entrada no le avisa al dev | `process/execution.md` § "Plan mode", `process/planning.md` (`ExitPlanMode`, `EnterPlanMode`, `Sugerencia de plan mode`) | Modo y aprobación: 2.1.309 · app · 2026-11-04 · S25. Entrada sin aviso en auto mode: 2.1.309 · app · 2026-11-04 · S25 (`permissionDecision.source: config`). Que la plataforma bloquee una edición fuera del archivo de plan: sin verificar (es la instrucción del modo; no se intentó) | Entrar en plan mode, intentar una edición y aprobar un plan; con la sesión en auto, entrar con `EnterPlanMode` y ver si el dev recibe aviso |
+ | R9 | En auto mode, un clasificador decide las llamadas que no cubre una regla; las reglas `ask` se aplican antes y alcanzan a subagentes y agentes de workflow. Una regla por prefijo no cubre formas equivalentes del comando (`git -C <ruta> commit`). Con `defaultMode: auto`, la sesión descarta al arrancar las reglas `allow` amplias (`Bash(*)`, `PowerShell(*)`) y el clasificador decide esas llamadas. La documentación dice lo mismo de la entrada a auto mode a media sesión | `process/phase-transitions.md`, `process/change-control-gate.md`, `process/version-control.md` § "Integración" (`auto mode`, `clasificador`) | 2.1.309 · app · 2026-11-04 · S14–S17, S21. Allow amplias al arrancar: 2.1.355 · CLI no interactiva (`claude -p`) · 2026-12-22 · settings de usuario (ambas reglas), y archivo pasado con `--settings` (solo `Bash(*)`) · log de depuración (descarte de las reglas) y `permissionDecision` del transcript (el clasificador decide, en una llamada de `Bash` y en una de `PowerShell`) · registro del REQ `neb-cierre-un-solo-ok`. Entrada a media sesión: solo documentación, sin verificar. App de escritorio: sin verificar | Poner una regla `ask`, ejecutar el comando desde el hilo principal, un subagente y un workflow, y leer `permissionDecision` en los transcripts. Para las allow amplias: sesión desechable con `--debug-file`; buscar «Ignoring dangerous permission» en el log y `reasonType` en el `permissionDecision` del transcript |
+ | R10 | Las sesiones se nombran con `claude -n <nombre>` o con `/rename <nombre>` y se reanudan con `claude --resume <nombre>`. `/rename` lo procesa la CLI sin turno del modelo, y la CLI no interactiva no le da a Claude una herramienta que titule la sesión. Tras un `/rename`, en la CLI no interactiva, el nombre anterior deja de resolver. En la CLI no interactiva, un proceso `claude -p --resume <id> "/rename <b>"` renombra también una sesión en curso, pero deja en su transcript la llamada en curso como interrumpida | `process/execution.md` § "Gestión de sesiones", `general/communication.md`, `workflow/pendings.md`, `workflow/metrics.md` (`--resume`, `/rename`) | 2.1.356 · CLI no interactiva (`claude -p --safe-mode`, Haiku 5.5) en Windows, lanzada desde una sesión de la app de escritorio (`entrypoint` heredado) · 2026-12-22 · registro del REQ `neb-redaccion-arranque-tanda-1`. Primera prueba: `-n` crea la sesión con ese nombre; `--resume <nombre>` reanuda el mismo `session_id`, antes y después del `/rename`; `/rename` responde con `num_turns: 0`; ninguna herramienta del transcript titula la sesión (`shape.tools`, 15 herramientas más `DeferredToolPlaceholder`; `deferred_tools_delta`, 12 diferidas; ninguna de un servidor MCP); con el nombre anterior, `--resume` falla («does not match any session title»). Segunda prueba: una sesión corre con Bash `claude -p --safe-mode --resume <su id> "/rename <b>"`; el título cambia y `--resume <b>` reanuda el mismo `session_id`, pero el transcript recibe para esa llamada un resultado de error («Tool call interrupted: the session ended before this call's result was recorded…») antes del resultado real, y al reanudarla el modelo se desdijo de su respuesta. Sin verificar: la sesión interactiva de la CLI (el `/rename` que teclea el dev; renombrarla desde otro proceso; qué hace `--resume <nombre>` si ninguna sesión lleva ese nombre; que `claude --resume` sin nombre lista las sesiones, la salida que da `process/execution.md`); y la app de escritorio, donde Claude recibe una herramienta que titula la sesión (`mcp__ccd_session_mgmt__set_session_title`, vista entre las diferidas de la sesión de la app que trabajó este REQ, 2026-12-22) y no se probó si `--resume` encuentra ese título (observado, sin probar: el transcript de esa sesión lleva su título en entradas `custom-title`, con las claves `customTitle` y `sessionId`, el tipo que escribe `/rename`) | En un directorio de prueba: `claude -p -n <a> "…"`; `claude -p --resume <a> "…"` (mismo `session_id`); `claude -p --resume <a> "/rename <b>"` (en Git Bash, con `MSYS_NO_PATHCONV=1`); después `--resume <b>` reanuda y `--resume <a>` falla. Segunda prueba: `claude -p --session-id <uuid> --allowedTools Bash "…"`, con ese `/rename` sobre su propio id como encargo. Las herramientas y el efecto se leen en el transcript de cada sesión |
+ | R11 | La herramienta Agent lanza subagentes por tipo (`subagent_type`), varios en paralelo, cada uno en su propio contexto, sin la conversación del padre, salvo esto: si la sesión que lo lanza está en auto mode (R9) o en plan mode (R7), el subagente puede recibir antes de su briefing, como fondo y no como instrucción, las entradas del dev en esa sesión posteriores a su última compactación (mensajes tecleados, respuestas a menús y, en `claude -p`, el prompt) y a veces, con ellas o solo, un aviso de la plataforma; mientras corre, puede recibir también las posteriores (visto en 2.1.352). Depende de la versión y de las herramientas del subagente: en 2.1.346 y anteriores, ninguno las recibe; de 2.1.347 a 2.1.353, en auto mode, puede recibirlas el que solo tiene `Read`, `Grep` y `Glob` (visto en 2.1.352, igual que en los que tienen otras herramientas; el inicio y el fin, solo para los de solo lectura, documentados en el changelog de 2.1.354, que lo corrige como regresión, sin probar); de 2.1.356 a 2.1.358, ese no las recibe, y sí el que tiene además `Bash`, `Write`, `Edit` o `WebFetch`. Un agente de workflow también puede recibirlas; en qué condiciones, sin verificar. Una sesión desechable lanzada desde otra no las reenvía mientras herede `CLAUDECODE` o `CLAUDE_CODE_CHILD_SESSION` (R36) | `process/plan-review.md` § "Flujo", `process/execution.md` § "Cierre de Fase 4", `methodology/roles-catalog.md`, `general/correspondence.md` § "Verificación de los hechos", `process/plan-division.md` § "Aislamiento de cada parte", `process/delivery.md` § "Pre-ejecución de Fase 7 (gate de subagente)", `agents/correspondence-fact-checker.md` (`R11`, `subagent_type`) | 2.1.309 · app · 2026-11-04 · spike T1–T8. Cuatro subagentes, cada uno con transcript propio: 2.1.352 · app · 2026-12-23 · evidencia de R44. En los cuatro, antes del briefing (la primera entrada `user`) van tres adjuntos `queued_command` con `forwardedIntent`: entradas del dev en la sesión que los lanzó (dos mensajes tecleados y una respuesta a un menú), que la app copia al primer pedido del subagente como fondo, no como instrucción. De qué depende: 2.1.358 y anteriores · app (barrido de transcripts); 2.1.352 y de 2.1.356 a 2.1.358 · `claude -p --setting-sources ""` lanzado desde una sesión de la app · 2026-12-23 y 2026-12-28 · registro del REQ `neb-salvedad-de-r11-en-consumidores`. Herramientas: en 2.1.356 y 2.1.358, una sesión desechable con once tipos de subagente (integrados, de `--agents` y de plugin): no las recibieron los dos que solo tienen `Read`, `Grep` y `Glob`, y sí los otros nueve, en auto mode (las dos versiones) y en plan mode (2.1.358). App en auto mode, 2.1.357 y 2.1.358: ninguno de 140 subagentes de solo lectura, 47 de ellos lanzados con esas entradas, y sí los dos `general-purpose` lanzados con ellas. App en auto mode, 2.1.352: de 256 subagentes, 107 abren con entradas del dev (93, de solo lectura) y 7 solo con un aviso de la plataforma; ninguno de los 149 que no traen entradas del dev se lanzó con entradas posteriores a la última compactación de su sesión, en 102 de los 107 el número de adjuntos es el de esas entradas (13 traen además un aviso), y cuatro recibieron a media corrida respuestas a menús. En 2.1.347 y anteriores, ninguno de 1,390 subagentes (1,386 de la app, tres de la CLI interactiva y uno de `claude -p`) ni de 10,069 agentes de workflow; de 2.1.348 a 2.1.351 no hay transcripts, ni de sesiones reales de la app de 2.1.353 a 2.1.356. El changelog de 2.1.354, leído el 2026-12-31, pone el inicio de la regresión de los de solo lectura en 2.1.347, donde el barrido no la vio. Sesiones desechables con `general-purpose`: en auto mode, sí (2.1.352 y de 2.1.356 a 2.1.358); en plan mode, sí (2.1.357 y 2.1.358); en el modo por omisión y en `acceptEdits`, no (2.1.357). En ellas, con `CLAUDECODE=1` o con `CLAUDE_CODE_CHILD_SESSION=1`, cada una por separado, no (2.1.357 y 2.1.358); con el entorno heredado menos esas dos, sí (2.1.357 y 2.1.358). No lo cambian el modelo ni `CLAUDE_CODE_ENTRYPOINT`. Agentes de workflow: en la app, 2.1.352, 51 de 835 abren con entradas del dev (dos sesiones) y 44 solo con un aviso; en una sesión desechable en auto mode (2.1.357), el agente no las recibió. Sin verificar: la app en plan mode, `bypassPermissions` desde 2.1.352, la CLI interactiva y otras herramientas (p. ej., las de un conector) | Lanzar dos subagentes en paralelo, revisar sus transcripts y buscar adjuntos `queued_command` antes del briefing. Para el reenvío: una sesión `claude -p` en auto mode cuyo prompt pida lanzar un subagente con `Bash` y otro que solo tenga `Read`, `Grep` y `Glob`; si se lanza desde otra sesión, quitar antes del entorno `CLAUDECODE` y `CLAUDE_CODE_CHILD_SESSION` (R36). El prompt aparece como adjunto en el transcript del subagente que lo recibe (R21) |
+-| R12 | El subagente —lanzado con Agent o desde un workflow— recibe su briefing, las instrucciones de `CLAUDE.md` y la memoria automática (`MEMORY.md`), pero no la conversación del padre, salvo las entradas del dev que la plataforma le reenvíe como fondo (R11), ni el arranque que inyecta `SessionStart`; según la referencia de workflows de la versión, los built-in Explore y Plan no reciben los `CLAUDE.md` | `methodology/roles-catalog.md` § "Implementación de roles" y § "Limitaciones", `process/execution.md` § "Cierre de Fase 4", `process/plan-review.md` § "Plantilla de briefing para subagentes", `general/correspondence.md` § "Formato del cuerpo (HTML)" y § "Verificación de los hechos", `process/plan-division.md` § "Encargo", `agents/correspondence-fact-checker.md` (`R12`, `contexto de arranque`) | Briefing, `CLAUDE.md`, memoria y ausencia del arranque: 2.1.309 · app · 2026-11-04 · S23; y 2.1.352 · app · 2026-12-23 · subagente `general-purpose`, con `CLAUDE.md` y `MEMORY.md` en su adjunto `instructions` y ninguna línea con la huella del arranque (evidencia de R44). Explore y Plan: sin verificar | Buscar en el transcript del subagente una frase del `CLAUDE.md` y una del arranque |
++| R12 | El subagente —lanzado con Agent o desde un workflow— recibe su briefing, las instrucciones de `CLAUDE.md` y la memoria automática (`MEMORY.md`), pero no la conversación del padre, salvo las entradas del dev que la plataforma le reenvíe como fondo (R11), ni el arranque que inyecta `SessionStart`. Cuando compacta, la plataforma corre también el `SessionStart` con matcher `compact`, cuyo evento trae `agent_id` y `agent_type` desde 2.1.323, y ahí Neb no emite nada. La excepción es el `fork` (`agent_type` «fork»), que nace con la conversación del padre, arranque incluido, y al compactar lo recibe de nuevo. Según la referencia de workflows de la versión, los built-in Explore y Plan no reciben los `CLAUDE.md` | `methodology/roles-catalog.md` § "Implementación de roles" y § "Limitaciones", `process/execution.md` § "Cierre de Fase 4", `process/plan-review.md` § "Plantilla de briefing para subagentes", `general/correspondence.md` § "Formato del cuerpo (HTML)" y § "Verificación de los hechos", `process/plan-division.md` § "Encargo", `agents/correspondence-fact-checker.md` (`R12`, `contexto de arranque`), `bootstrap/neb-bootstrap-context.py` (`_subagent_compaction`), `hooks/README.md` § "Bajo el plugin de Neb" | Briefing, `CLAUDE.md`, memoria y ausencia del arranque: 2.1.309 · app · 2026-11-04 · S23; y 2.1.352 · app · 2026-12-23 · subagente `general-purpose`, con `CLAUDE.md` y `MEMORY.md` en su adjunto `instructions` y ninguna línea con la huella del arranque (evidencia de R44). Al compactar: 2.1.358 · CLI no interactiva en Windows, Haiku 5.5, núcleo por `--plugin-dir` · 2026-12-31 · dos sesiones desechables, una con el núcleo 8.40.1 y otra con 8.40.2: en la primera, `general-purpose` recibió las 6 partes en cada compactación; en la segunda, ninguna en tres; el `fork` las recibió en las dos. Que `agent_id` llega desde 2.1.323: solo changelog. Al compactar un agente de workflow, o un subagente en la app de escritorio: sin verificar. Explore y Plan: sin verificar | Buscar en el transcript del subagente una frase del `CLAUDE.md` y una del arranque. Al compactar: sesión desechable con `CLAUDE_CODE_AUTO_COMPACT_WINDOW` en 100000 y un subagente que lea unos 150 mil tokens; tras cada `compact_boundary` de su transcript, buscar los `hook_success` de `SessionStart` |
+ | R13 | Un subagente lanzado con Agent puede lanzar subagentes; un agente de workflow no recibe Agent, Workflow ni AskUserQuestion | `methodology/roles-catalog.md`, `process/roles-invocation.md`, `process/plan-review.md` (`R13`) | 2.1.309 · app · 2026-11-04 · S10, S11 | Pedirle a un subagente que lance otro y leer `spawnDepth` en el `.meta.json` del lanzado; en el transcript de un agente de workflow sin `tools:` (p. ej., `general-purpose`), buscar Agent, Workflow y AskUserQuestion entre las herramientas y las diferidas que recibe (§ "Mantenimiento" → «Lo que recibe un agente») |
+ | R14 | En el frontmatter de un agente, `tools:` y `model:` se respetan, y los nombres de herramienta que no existen se descartan sin aviso | `agents/*.md` (`tools:`) | 2.1.309 · app · 2026-11-04 · S4, S7, S19 | Leer en el transcript del agente las herramientas que recibe y `message.model` (§ "Mantenimiento" → «Lo que recibe un agente») |
+ | R15 | Los agentes, skills y comandos del plugin se descubren solos con el prefijo `neb:`; las definiciones se cargan al iniciar la sesión, y `/reload-plugins` recarga las de plugins | `general/agents.md`, `methodology/roles-catalog.md`, `skills/README.md` (`R15`, `reload-plugins`, `auto-descub`, `auto-carg`) | Prefijo y carga al inicio: 2.1.309 · app · 2026-11-04 · S13 y la lista de agentes de la sesión. `/reload-plugins`: sin verificar. Agente nuevo de un plugin cargado con `--plugin-dir`: 2.1.337 · `claude -p` con `--setting-sources ""` · 2026-12-10 · `neb:code-reviewer` en la lista `agents` del `init` y lanzado con ese `subagent_type` (REQ `neb-revisor-de-codigo-propio`) | Crear un agente a mitad de sesión e intentar lanzarlo; repetir tras `/reload-plugins` |
+diff --git a/tooling/logbook.md b/tooling/logbook.md
+index 75365a3..aee0961 100644
+--- a/tooling/logbook.md
++++ b/tooling/logbook.md
+@@ -8,7 +8,8 @@ SQLite en `<datos>/neb.db`, la misma base de los pendientes. `<datos>` es la car
+ 
+ ## Captura (hook `logbook-sync`)
+ 
+-- Eventos: **`Stop`** (cada turno) + **`SessionEnd`** (cierre graceful) + **`PreCompact`** (antes de compactar).
++- Eventos: **`Stop`** (cada turno) + **`SessionEnd`** (cierre graceful) + **`PreCompact`** (antes de compactar el hilo principal).
++  - El `PreCompact` de un subagente, también el de un `fork`, no se captura: trae `agent_id` y el directorio de trabajo del subagente, que puede ser otro worktree, y la entrada de la sesión quedaría con la rama y el commit de ese worktree, y con su ruta si es una exploratoria que se da de alta ahí (supuesto R4 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)).
+ - Deriva el estado del **REQ activo** de la memoria del proyecto (`find_active_reqs` de `hooks/lib/_db_shared.py`); si no hay REQ → registra **sesión exploratoria** liviana (para `--resume` local). Atiende los REQ activos de dos directorios de memoria: el del directorio de trabajo vigente y el de la carpeta de proyecto donde nació la sesión, que difieren cuando la sesión cambió de directorio (supuesto R21 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)). Un REQ que está en los dos queda con el dato de su `active_*.md` y, entre varios, con el del más reciente. No lee:
+   - la memoria de una sesión que nació en un worktree, que es la de la carpeta del repo principal: sin otro REQ activo a la vista, la sesión queda como exploratoria;
+   - el `autoMemoryDirectory` que fija el settings del proyecto donde nació la sesión, si cambió de directorio: solo lee el del directorio vigente, que si existe vale para los dos, y el del usuario.
+diff --git a/workflow/logbook.md b/workflow/logbook.md
+index e50bf48..e2c041f 100644
+--- a/workflow/logbook.md
++++ b/workflow/logbook.md
+@@ -57,7 +57,7 @@ El esquema es el esquema inicial de [`../hooks/logbook-schema.sql`](../hooks/log
+ 
+ | Momento | Acción |
+ |---|---|
+-| Sesión en curso | El hook registra o actualiza la entrada en cada `Stop`, `SessionEnd` y `PreCompact` (ver [`../tooling/logbook.md`](../tooling/logbook.md)) |
++| Sesión en curso | El hook registra o actualiza la entrada en cada `Stop`, `SessionEnd` y `PreCompact`, salvo el `PreCompact` de un subagente (ver [`../tooling/logbook.md`](../tooling/logbook.md)) |
+ | Relevo | Claude escribe `## Relevo` en el Change MD y entrega de inmediato el registro y su plan aprobado; en la otra máquina, o quien continúa, corre `/logbook retomar <ruta-del-Change-MD>` en una sesión nueva (protocolo en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)") |
+ | Cierre del REQ | El `work` se marca `archived` (`/logbook archivar <id>`). Los pendientes abiertos ligados a ese work por `pending.work_ref` pasan a obsoletos con una nota (alcance actual: [`../tooling/pendings.md`](../tooling/pendings.md) § "Traducción de enums (DB inglés → presentación español)"). **Se preserva, no se borra**: ningún verbo lo borra. Archivarlo no altera el estado canónico del REQ ([`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Estados del requerimiento"). Los pendientes que el REQ resolvió se archivan con el OK al cierre ([`../process/delivery.md`](../process/delivery.md) § "Cierre del requerimiento", paso 4) |
+ 
