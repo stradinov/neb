@@ -57,7 +57,7 @@ El esquema es el esquema inicial de [`../hooks/logbook-schema.sql`](../hooks/log
 
 | Momento | Acción |
 |---|---|
-| Sesión en curso | El hook registra o actualiza la entrada en cada `Stop`, `SessionEnd` y `PreCompact` (ver [`../tooling/logbook.md`](../tooling/logbook.md)) |
+| Sesión en curso | El hook registra o actualiza la entrada en cada `Stop`, `SessionEnd` y `PreCompact`, salvo el `PreCompact` de un subagente (ver [`../tooling/logbook.md`](../tooling/logbook.md)) |
 | Relevo | Claude escribe `## Relevo` en el Change MD y entrega de inmediato el registro y su plan aprobado; en la otra máquina, o quien continúa, corre `/logbook retomar <ruta-del-Change-MD>` en una sesión nueva (protocolo en [`../process/execution.md`](../process/execution.md) § "Gestión de sesiones (handoff)") |
 | Cierre del REQ | El `work` se marca `archived` (`/logbook archivar <id>`). Los pendientes abiertos ligados a ese work por `pending.work_ref` pasan a obsoletos con una nota (alcance actual: [`../tooling/pendings.md`](../tooling/pendings.md) § "Traducción de enums (DB inglés → presentación español)"). **Se preserva, no se borra**: ningún verbo lo borra. Archivarlo no altera el estado canónico del REQ ([`../methodology/vocabulary.md`](../methodology/vocabulary.md) § "Estados del requerimiento"). Los pendientes que el REQ resolvió se archivan con el OK al cierre ([`../process/delivery.md`](../process/delivery.md) § "Cierre del requerimiento", paso 4) |
 

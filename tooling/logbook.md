@@ -8,7 +8,8 @@ SQLite en `<datos>/neb.db`, la misma base de los pendientes. `<datos>` es la car
 
 ## Captura (hook `logbook-sync`)
 
-- Eventos: **`Stop`** (cada turno) + **`SessionEnd`** (cierre graceful) + **`PreCompact`** (antes de compactar).
+- Eventos: **`Stop`** (cada turno) + **`SessionEnd`** (cierre graceful) + **`PreCompact`** (antes de compactar el hilo principal).
+  - El `PreCompact` de un subagente, también el de un `fork`, no se captura: trae `agent_id` y el directorio de trabajo del subagente, que puede ser otro worktree, y la entrada de la sesión quedaría con la rama y el commit de ese worktree, y con su ruta si es una exploratoria que se da de alta ahí (supuesto R4 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)).
 - Deriva el estado del **REQ activo** de la memoria del proyecto (`find_active_reqs` de `hooks/lib/_db_shared.py`); si no hay REQ → registra **sesión exploratoria** liviana (para `--resume` local). Atiende los REQ activos de dos directorios de memoria: el del directorio de trabajo vigente y el de la carpeta de proyecto donde nació la sesión, que difieren cuando la sesión cambió de directorio (supuesto R21 de [`../methodology/platform-assumptions.md`](../methodology/platform-assumptions.md)). Un REQ que está en los dos queda con el dato de su `active_*.md` y, entre varios, con el del más reciente. No lee:
   - la memoria de una sesión que nació en un worktree, que es la de la carpeta del repo principal: sin otro REQ activo a la vista, la sesión queda como exploratoria;
   - el `autoMemoryDirectory` que fija el settings del proyecto donde nació la sesión, si cambió de directorio: solo lee el del directorio vigente, que si existe vale para los dos, y el del usuario.

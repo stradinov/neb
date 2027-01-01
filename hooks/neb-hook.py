@@ -100,7 +100,9 @@ def dispatch(hook, payload, event, home):
     py = sys.executable
     if hook == "logbook-sync":
         args = [event.get(k) or "" for k in ("session_id", "cwd", "transcript_path", "hook_event_name")]
-        if all(args):
+        # La compactación de un subagente no es un punto de captura de la sesión: su `cwd` es el del subagente, que puede
+        # ser otro worktree. Los demás eventos se capturan aunque traigan `agent_id`.
+        if all(args) and not (args[3] == "PreCompact" and event.get("agent_id")):
             _run(hook, [py, os.path.join(LIB, "logbook.py")] + args + [ROOT, home], payload,
                  stderr=subprocess.DEVNULL)
     elif hook == "save-approved-plan":

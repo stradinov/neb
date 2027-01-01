@@ -13,9 +13,13 @@ SESSION_ID=$(echo "$INPUT" | jq -r '.session_id // ""')
 CWD=$(echo "$INPUT"        | jq -r '.cwd // ""')
 TRANSCRIPT=$(echo "$INPUT" | jq -r '.transcript_path // ""')
 EVENT=$(echo "$INPUT"      | jq -r '.hook_event_name // ""')
+AGENT_ID=$(echo "$INPUT"   | jq -r '.agent_id // ""')
 
 # Sin evento, logbook.py leería el session_id como subcomando del CLI y respondería en el stdout del hook.
 [ -z "$SESSION_ID" ] || [ -z "$CWD" ] || [ -z "$TRANSCRIPT" ] || [ -z "$EVENT" ] && exit 0
+
+# Compactación de un subagente: no se captura (mismo criterio que hooks/neb-hook.py).
+if [ "$EVENT" = "PreCompact" ] && [ -n "$AGENT_ID" ]; then exit 0; fi
 
 GUIDE="${NEB_HOME:-$HOME/.claude/neb}"
 PYTHON_CMD=""

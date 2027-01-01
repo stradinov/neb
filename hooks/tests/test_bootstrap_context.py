@@ -6,7 +6,7 @@ LIMIT unidades UTF-16 o menos, una por entrada de hooks/hooks.json:
   • split_parts: sin pérdida, cada parte con su cabecera dentro de LIMIT, sin cortar un bloque de código,
     corte duro de una línea larga, caracteres fuera del BMP, desbordamiento con lugar para el aviso
   • el script como lo corre el hook: --part k reconstruye la salida completa con la misma huella y sin CR;
-    parte fuera de rango, `neb: skip` y la subsesión interna no emiten nada; un CLAUDE.md que no está en UTF-8
+    parte fuera de rango, `neb: skip`, la subsesión interna y la compactación de un subagente no emiten nada; un CLAUDE.md que no está en UTF-8
     (8.11.0); el aviso va en la última
   • --check-size (gate 6 del pre-push): pasa sobre el repo y falla con un núcleo inflado, en partes o en caracteres
   • main() dentro del proceso, con un stdout sin `.buffer`
@@ -135,12 +135,12 @@ class TestPartesDelArranque(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.home_env = _tmp_home(self)
 
-    def _run(self, *args, **env):
+    def _run(self, *args, entrada=b"", **env):
         e = {k: v for k, v in os.environ.items() if k not in CLEAN}
         e["NEB_HOME"] = NEB
         e.update(self.home_env)
         e.update(env)
-        r = subprocess.run([sys.executable, SCRIPT] + [str(a) for a in args], env=e,
+        r = subprocess.run([sys.executable, SCRIPT] + [str(a) for a in args], env=e, input=entrada,
                            capture_output=True, timeout=60)
         return r.returncode, r.stdout.decode("utf-8"), r.stderr.decode("utf-8")
 
@@ -151,6 +151,42 @@ class TestPartesDelArranque(unittest.TestCase):
 
     def _partes(self, **env):
         return [self._out("--part", k, **env) for k in range(1, nb.MAX_PARTS + 1)]
+
+    def _evento(self, **campos):
+        return json.dumps(dict({"session_id": "s", "cwd": self.tmp, "hook_event_name": "SessionStart",
+                                "source": "compact"}, **campos)).encode("utf-8")
+
+    def test_critico_la_compactacion_de_un_subagente_no_recibe_el_arranque(self):
+        for tipo in ("general-purpose", "neb:code-reviewer", ""):
+            for parte in (1, 2):
+                with self.subTest(tipo=tipo, parte=parte):
+                    entrada = self._evento(agent_id="a1", agent_type=tipo)
+                    self.assertEqual(self._run("--part", parte, entrada=entrada), (0, "", ""))
+        self.assertEqual(self._run("--part", 1, entrada=self._evento(agent_id="a1")), (0, "", ""))
+
+    def test_las_demas_entradas_reciben_el_arranque(self):
+        # Guarda de regresión: ninguna de estas es la compactación de un subagente que nació sin arranque.
+        completo = self._out("--part", 1)
+        self.assertIsNotNone(HEADER_RE.match(completo))
+        for nombre, entrada in (("compacta el hilo principal", self._evento()),
+                                ("hilo principal abierto con --agent", self._evento(agent_type="general-purpose")),
+                                ("agent_id nulo", self._evento(agent_id=None)),
+                                ("compacta un fork", self._evento(agent_id="a1", agent_type="fork")),
+                                ("agent_id en otro origen", self._evento(source="startup", agent_id="a1")),
+                                ("JSON ilegible", b"no es json"), ("JSON que no es objeto", b'["lista"]'),
+                                ("bytes que no son UTF-8", b"\xff\xfe{")):
+            with self.subTest(nombre):
+                self.assertEqual(self._out("--part", 1, entrada=entrada), completo)
+
+    def test_sin_parte_no_lee_stdin(self):
+        # La salida completa es para diagnóstico: corrida a mano, un stdin abierto no la deja esperando.
+        r, w = os.pipe()
+        self.addCleanup(os.close, w)
+        self.addCleanup(os.close, r)
+        e = {k: v for k, v in os.environ.items() if k not in CLEAN}
+        e.update(self.home_env, NEB_HOME=NEB)
+        p = subprocess.run([sys.executable, SCRIPT], env=e, stdin=r, capture_output=True, timeout=60)
+        self.assertIn("# Arranque", p.stdout.decode("utf-8"))
 
     def test_las_partes_reconstruyen_el_arranque(self):
         full = self._out()
@@ -278,7 +314,8 @@ class TestMainEnProceso(unittest.TestCase):
         buf, old = io.StringIO(), sys.stdout
         sys.stdout = buf
         try:
-            nb.main(argv)
+            with mock.patch.object(sys, "stdin", io.StringIO("")):  # con --part, main lee stdin: no el de quien corre la suite
+                nb.main(argv)
         finally:
             sys.stdout = old
         return buf.getvalue()
@@ -286,6 +323,14 @@ class TestMainEnProceso(unittest.TestCase):
     def test_sin_argumentos_y_con_parte(self):
         self.assertIn("Arranque de Neb (inyectado por el plugin)", self._main())
         self.assertIsNotNone(HEADER_RE.match(self._main(["--part", "1"])))
+
+    def test_sin_stdin_o_desde_una_terminal_sale_el_arranque(self):
+        # Guarda de regresión: pythonw deja sys.stdin en None, y una terminal nunca manda el fin de la entrada.
+        terminal = mock.Mock(**{"isatty.return_value": True, "buffer.read.return_value": b""})
+        for stdin in (None, terminal):
+            with self.subTest(stdin=stdin), mock.patch.object(sys, "stdin", stdin):
+                self.assertFalse(nb._subagent_compaction())
+        terminal.buffer.read.assert_not_called()
 
 
 class TestAvisoActualizacion(unittest.TestCase):
@@ -332,7 +377,7 @@ class TestAvisoActualizacion(unittest.TestCase):
         e.update(self.home_env)
         e.update(env)
         r = subprocess.run([sys.executable, script or self.script] + [str(a) for a in args], env=e,
-                           capture_output=True, timeout=60)
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8"))
         return r.stdout.decode("utf-8")
 

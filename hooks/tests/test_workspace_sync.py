@@ -789,7 +789,7 @@ class TestCli(Base):
                 % os.path.join(ROOT, "hooks", "lib"))
         propia = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, timeout=60)
         parte = subprocess.run([sys.executable, os.path.join(ROOT, "bootstrap", "neb-bootstrap-context.py"),
-                                "--part", "1"], env=env, capture_output=True, timeout=60)
+                                "--part", "1"], env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         huella = re.search(r"huella ([0-9a-f]{8})", parte.stdout.decode("utf-8"))
         self.assertIsNotNone(huella, parte.stderr.decode("utf-8", "replace"))
         self.assertEqual(propia.stdout.decode("utf-8").strip(), huella.group(1))

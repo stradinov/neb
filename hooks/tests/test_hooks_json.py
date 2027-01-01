@@ -407,6 +407,12 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
 
     AVISO = "**Aviso de Neb (entorno):** el arranque de Neb falló en esta sesión (RuntimeError: error inyectado)"
 
+    def setUp(self):
+        # Con --part, el guion lee stdin: aquí corre en este proceso y no debe esperar el de quien corre la suite.
+        entrada = mock.patch.object(sys, "stdin", io.StringIO(""))
+        entrada.start()
+        self.addCleanup(entrada.stop)
+
     def _entrada(self):
         return getattr(nb, "run", nb.main)      # antes de 8.11.0 el __main__ llamaba a main
 
@@ -467,7 +473,7 @@ class TestPuntoDeEntradaDelArranque(unittest.TestCase):
             "CLAUDE_PREPROCESS_RECURSION")}
         e["PYTHONIOENCODING"] = "utf-8"
         r = subprocess.run([sys.executable, os.path.join(raiz, "bootstrap", "neb-bootstrap-context.py"), "--part", "1"],
-                           env=e, capture_output=True, timeout=60)
+                           env=e, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
 
     def test_critico_el_guion_sale_con_0_ante_una_excepcion(self):

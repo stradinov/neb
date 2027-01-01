@@ -19,6 +19,9 @@ $ev  = $j.hook_event_name
 # y los leería como un subcomando del CLI, con su respuesta en el stdout del hook.
 if (-not $sid -or -not $cwd -or -not $tx -or -not $ev) { exit 0 }
 
+# Compactación de un subagente: no se captura (mismo criterio que hooks/neb-hook.py).
+if ($ev -eq 'PreCompact' -and $j.agent_id) { exit 0 }
+
 $guide = if ($env:NEB_HOME) { $env:NEB_HOME } else { "$env:USERPROFILE\.claude\neb" }
 
 $py = $null

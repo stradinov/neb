@@ -147,6 +147,22 @@ class TestDispatch(unittest.TestCase):
                     run, _, _ = self._dispatch("logbook-sync", event=event)
                     run.assert_not_called()
 
+    def test_critico_logbook_sync_no_captura_la_compactacion_de_un_subagente(self):
+        for tipo in ("general-purpose", "fork", None):
+            with self.subTest(tipo=tipo):
+                event = dict(self.EVENT, hook_event_name="PreCompact", agent_id="a1", agent_type=tipo)
+                run, _, _ = self._dispatch("logbook-sync", event=event)
+                run.assert_not_called()
+
+    def test_logbook_sync_captura_lo_demas(self):
+        # Guarda de regresión: solo calla el PreCompact con agent_id.
+        for evento, campos in (("PreCompact", {}), ("PreCompact", {"agent_type": "general-purpose"}),
+                               ("PreCompact", {"agent_id": None}), ("Stop", {"agent_id": "a1"}),
+                               ("SessionEnd", {"agent_id": "a1"})):
+            with self.subTest(evento=evento, campos=campos):
+                run, _, _ = self._dispatch("logbook-sync", event=dict(self.EVENT, hook_event_name=evento, **campos))
+                self.assertEqual(run.call_args[0][0][5], evento)
+
     STOP = {"enabled": True, "wav": "C:\\x\\neb-chime.wav", "reason": None, "min_seconds": 3,
             "max_chimes": 7, "scaling": "fixed"}
 

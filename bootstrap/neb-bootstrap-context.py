@@ -26,6 +26,9 @@ Variables de entorno (provistas por Claude Code / el usuario):
   NEB_WORKSPACE                workspace del adoptante (overlay/ + personal/ + changes/).
   CLAUDE_PLUGIN_OPTION_USERNAME nombre de usuario (de userConfig) para personal/<username>.md.
 
+Entrada (stdin): con --part lee el JSON del evento, solo para callar cuando el que compacta es un subagente
+(_subagent_compaction). Sin --part y con --check-size no lee stdin.
+
 Defensivo: sin NEB_WORKSPACE emite el arranque del nucleo mas una guia a /wakeup, y un overlay o una configuracion
 personal ausentes se omiten; nunca aborta. Ante una excepcion no atrapada (p. ej., sin assemble-startup.py), `run`
 sale con 0 (salvo --check-size) y la parte 1 avisa que el arranque no se inyecto: la cadena de interpretes de
@@ -773,6 +776,20 @@ def _parse(argv):
     return opts
 
 
+def _subagent_compaction():
+    """True si el evento es la compactación de un subagente: no recibe el arranque al nacer (supuesto R12) y tampoco al
+    compactar. Un `fork` sí: nace con la conversación del padre, arranque incluido, y al compactar lo recupera.
+    `agent_type` sin `agent_id` es el hilo principal abierto con `--agent`. Sin stdin, desde una terminal, o con un JSON
+    vacío o ilegible, el arranque se emite."""
+    try:
+        if sys.stdin.isatty():
+            return False
+        event = json.loads(getattr(sys.stdin, 'buffer', sys.stdin).read())
+        return event.get('source') == 'compact' and bool(event.get('agent_id')) and event.get('agent_type') != 'fork'
+    except Exception:  # noqa: BLE001 — ante la duda, la sesión recibe su arranque
+        return False
+
+
 def main(argv=None):
     opts = _parse(argv or [])
     if opts['check']:
@@ -782,6 +799,9 @@ def main(argv=None):
     # arranque — evita que el Haiku corrector reciba instrucciones de asistente +
     # pendientes y responda la pregunta en vez de corregir ortografía.
     if is_internal_subsession():
+        return 0
+
+    if opts['part'] is not None and _subagent_compaction():
         return 0
 
     _utf8_stdout()

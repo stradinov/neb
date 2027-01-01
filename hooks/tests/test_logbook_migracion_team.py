@@ -531,16 +531,18 @@ class TestGuardaPuntaAPunta(unittest.TestCase):
 class TestHookSinDatoEnSilencio(unittest.TestCase):
     """Entrada real del hook con un payload sin transcript_path o sin hook_event_name (ausente o vacío):
     stdout vacío, rc 0, sin captura y sin base. En PowerShell 5.1 un argumento vacío se descarta y logbook.py
-    leería el session_id como subcomando del CLI, con su respuesta en el stdout del hook."""
+    leería el session_id como subcomando del CLI, con su respuesta en el stdout del hook.
+    Lo mismo con la compactación de un subagente (`PreCompact` con `agent_id`); con `agent_id` en otro evento, o sin
+    él, sí captura."""
 
     FALTANTES = (("sin transcript_path", "transcript_path", None), ("transcript_path vacío", "transcript_path", ""),
                  ("sin hook_event_name", "hook_event_name", None), ("hook_event_name vacío", "hook_event_name", ""))
 
-    def _payload(self, home, campo=None, valor=None):
+    def _payload(self, home, campo=None, valor=None, **mas):
         cwd = os.path.join(home, "repo")
         os.makedirs(cwd, exist_ok=True)
-        ev = {"session_id": "S-e2e", "cwd": cwd, "transcript_path": _jsonl(os.path.join(home, "S-e2e.jsonl")),
-              "hook_event_name": "Stop"}
+        ev = dict({"session_id": "S-e2e", "cwd": cwd, "transcript_path": _jsonl(os.path.join(home, "S-e2e.jsonl")),
+                   "hook_event_name": "Stop"}, **mas)
         if campo:
             if valor is None:
                 del ev[campo]
@@ -562,25 +564,28 @@ class TestHookSinDatoEnSilencio(unittest.TestCase):
                               env=_child_env(home, NEB_HOME=NEB_ROOT), timeout=60)
 
     def _check_silencio(self, runner):
-        for nombre, campo, valor in self.FALTANTES:
+        subagente = ("compacta un subagente", None, None, {"hook_event_name": "PreCompact", "agent_id": "a1"})
+        for nombre, campo, valor, mas in [f + ({},) for f in self.FALTANTES] + [subagente]:
             with self.subTest(caso=nombre):
                 home = _home()
-                r = runner(home, self._payload(home, campo, valor))
+                r = runner(home, self._payload(home, campo, valor, **mas))
                 self.assertEqual(r.stdout, b"")
                 self.assertEqual(r.returncode, 0)
                 self.assertFalse(os.path.exists(_db_shared.resolve_db_path(home)))
                 self.assertFalse(os.path.exists(os.path.join(home, ".claude", "neb.db")))
 
     def _check_control(self, runner):
-        home = _home()
-        r = runner(home, self._payload(home))
-        self.assertEqual(r.stdout, b"")
-        self.assertEqual(r.returncode, 0)
-        c = sqlite3.connect(_db_shared.resolve_db_path(home))
-        try:
-            self.assertEqual(c.execute("SELECT claude_session_id FROM work").fetchall(), [("S-e2e",)])
-        finally:
-            c.close()
+        for mas in ({}, {"agent_id": "a1"}, {"hook_event_name": "PreCompact", "agent_type": "general-purpose"}):
+            with self.subTest(mas=mas):
+                home = _home()
+                r = runner(home, self._payload(home, **mas))
+                self.assertEqual(r.stdout, b"")
+                self.assertEqual(r.returncode, 0)
+                c = sqlite3.connect(_db_shared.resolve_db_path(home))
+                try:
+                    self.assertEqual(c.execute("SELECT claude_session_id FROM work").fetchall(), [("S-e2e",)])
+                finally:
+                    c.close()
 
     def test_critico_neb_hook_sin_dato_en_silencio(self):
         self._check_silencio(self._neb_hook)
