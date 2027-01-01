@@ -10,6 +10,8 @@ marcador FAIL_G<n>; la compuerta 5 falla si VERSION y plugin.json no coinciden. 
   • gate 3 por ref: fragmento ausente, en el commit o solo en la copia; dos refs al mismo SHA
   • ref nueva, borrado, stdin vacío, varias refs, tag anotado, remote sha desconocido, push a una URL
   • higiene: el temporal se borra y la copia y su índice quedan intactos
+  • sin Python (ni py ni python3): bloquea antes del primer gate (el 9) y el bypass nombra la autorización
+    del dev
   • gate 7 (forma única): bloquea, y se omite si el árbol no trae el linter
   • envoltura (hooks/pre-push-wrapper): corre el hook del clon principal, también desde un worktree
   • gate 8 (versión publicada, solo hacia refs/heads/main): VERSION contra changelog.d/ y contra el remoto,
@@ -104,6 +106,16 @@ FAKE_GIT_FIRMA = """git() {
 FAKE_GIT_SIN_REV_LIST = """git() {
   case "${1:-}" in rev-list) return 1 ;; esac
   command git "$@"
+}
+"""
+
+# Sin Python: `command -v py` y `command -v python3` fallan; lo demás va al builtin. Entra por BASH_ENV,
+# como FAKE_GIT: quitar Python del PATH no basta en el bash de Git para Windows.
+SIN_PYTHON = """command() {
+  if [ "${1:-}" = "-v" ]; then
+    case "${2:-}" in py|python3) return 1 ;; esac
+  fi
+  builtin command "$@"
 }
 """
 
@@ -227,6 +239,20 @@ class PrePushTest(unittest.TestCase):
 
     def assertPasses(self, r):
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    # ── sin Python: bloquea antes del gate 9 y no invita a saltarse el hook sin autorización ──
+    def test_sin_python_bloquea_y_el_bypass_nombra_la_autorizacion(self):
+        falso = os.path.join(self.tmp, "sin-python.sh")
+        self._write(falso, SIN_PYTHON)
+        # sin trailer: si el hook siguiera de largo, el gate 9, que no usa Python y corre primero, bloquearía
+        # con el prefijo de la ref, que antepone todo fail()
+        self.commit({"a.md": "x\n"}, "sin trailer", fragment="1.1.0", trailer=None)
+        self.env = dict(self.env, BASH_ENV=fwd(falso))
+        r = self.run_hook([self.line()])
+        self.assertBlocks(r, "Python no encontrado")
+        self.assertIn("Verifica tu instalación. Bypass (requiere autorización explícita del dev): git push --no-verify",
+                      r.stderr)
+        self.assertNotIn("refs/heads/main @", r.stderr)
 
     # ── 1 y 2: se valida el commit, no la copia ───────────────────────────────
     def test_commit_sano_copia_sucia_pasa(self):

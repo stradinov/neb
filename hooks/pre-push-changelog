@@ -79,7 +79,7 @@ elif command -v python3 >/dev/null 2>&1; then
   PY=python3
 else
   echo >&2 "[pre-push] Python no encontrado (py / python3)."
-  echo >&2 "           Verifica tu instalación o usa: git push --no-verify"
+  echo >&2 "           Verifica tu instalación. Bypass (requiere autorización explícita del dev): git push --no-verify"
   exit 1
 fi
 
