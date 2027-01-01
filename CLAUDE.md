@@ -14,7 +14,7 @@ Meta-instrucciones para Claude cuando edita la metodología misma.
 - **Versionado SemVer**:
   - Patch (1.0.0 → 1.0.1): redacción, typos, aclaraciones.
   - Minor (1.0.x → 1.1.0): nuevos lineamientos, profiles, hooks.
-  - Major (1.x.y → 2.0.0): rupturas de imports (renombrar archivos importados), cambios incompatibles.
+  - Major (1.x.y → 2.0.0): rupturas de imports (renombrar archivos importados), cambios incompatibles, quitar una característica de `methodology/principles.md` § "Características".
 
 ## Convenciones internas
 

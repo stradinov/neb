@@ -1,6 +1,6 @@
 # Profile: profile-authoring
 
-Autoría, mantenimiento y distribución de profiles de la metodología. Materializa la [promesa 6 (Expandible)](../../methodology/promises.md) — el mecanismo por el que el adoptante agrega profiles propios a la metodología sin modificar el núcleo.
+Autoría, mantenimiento y distribución de profiles de la metodología. Materializa la [promesa «Expandible»](../../methodology/promises.md) — el mecanismo por el que el adoptante agrega profiles propios a la metodología sin modificar el núcleo.
 
 ## Cuándo aplica este profile
 

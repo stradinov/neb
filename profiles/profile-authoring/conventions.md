@@ -41,7 +41,7 @@ La heurística vive en `profiles/index.md` (fuente única); `general/profile-det
 | Tipo de referencia | Cómo escribirla |
 |---|---|
 | Archivo dentro del repo de metodología | Path relativo: `../methodology/profiles.md`, `../../process/delivery.md` |
-| Import desde CLAUDE.md de un proyecto cliente | `@~/.claude/neb/profiles/<profile>/index.md` (ruta absoluta convencional) |
+| Import desde CLAUDE.md de un proyecto cliente | `@<ruta del profile>/index.md`: la carpeta del profile, que para el del adoptante vive en su overlay |
 | Archivo en otro repo | Nombre + repo: "`server-config.md` en `tu-org/infra-scripts`" |
 
 No usar paths absolutos de la máquina del dev dentro de los MDs del profile (solo en `personal/<usuario>.md`).

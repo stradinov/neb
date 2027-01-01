@@ -1,12 +1,12 @@
 # Personal vs equipo
 
-## Punto de extensión (promesa 5 — Customizable)
+## Punto de extensión
 
-Este archivo define el contrato de customización de Neb. Para adaptar defaults y reglas a tu contexto sin forkear el núcleo, crea `personal/<usuario>.md` a partir de [`templates/personal.md.template`](../templates/personal.md.template).
+Este archivo define el contrato de customización de Neb (característica «Personalizable», [principles.md](principles.md) § "Características"). Para adaptar defaults y reglas a tu contexto sin forkear el núcleo, crea `personal/<usuario>.md` a partir de [`templates/personal.md.template`](../templates/personal.md.template).
 
 Pasos:
 
-1. Importa el archivo al final de tu `~/CLAUDE.md` — ver § "Orden de carga".
+1. Guárdalo en `personal/` de tu espacio de trabajo con tu nombre de usuario del sistema (`/wakeup` lo crea así): se carga con el arranque, sin importarlo — ver § "Orden de carga".
 2. Cada override en `personal/<usuario>.md` estrecha o agrega sobre `general/`; nunca lo relaja — ver § "Regla central".
 3. Puntos de customización preconfigurados —con bloque listo; subconjunto materializado de [principles.md](principles.md) § "Puntos de customización"—: [coding-standards.md](coding-standards.md), [git-conventions.md](git-conventions.md), [done-criteria.md](done-criteria.md), [communication.md](../general/communication.md) § "Idioma", [correspondence.md](../general/correspondence.md), [`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo" (la declara solo el overlay del adoptante; lo personal solo la estrecha o agrega).
 
@@ -59,15 +59,7 @@ Si el conflicto es recurrente, proponer cambio a la regla general (loop de refin
 
 ## Orden de carga
 
-En el `~/CLAUDE.md` del dev:
-
-```
-@~/.claude/neb/general/startup.md
-@~/.claude/neb/workflow/index.md
-@~/.claude/neb/personal/<usuario>.md   ← último
-```
-
-`~/.claude/neb` es la ruta convencional; ajustar al directorio real del clon.
+El arranque se arma en este orden: el núcleo y, si existen en el espacio de trabajo (`NEB_WORKSPACE`), el overlay del adoptante y `personal/<usuario>.md`. Sus partes pueden llegar en otro orden (supuesto R1 de [platform-assumptions.md](platform-assumptions.md)). Ninguno se importa en el `~/CLAUDE.md` del dev: hoy los inyecta el plugin.
 
 Override solo para un proyecto: `<proyecto>/.claude/personal.md` (ignorada por Git, importado al final del `CLAUDE.md` del proyecto).
 

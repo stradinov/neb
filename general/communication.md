@@ -106,7 +106,7 @@ Antes de nombrar o registrar la sesión, y antes de retomar un requerimiento int
 
 ## Idioma
 
-El **idioma base es español** en todo lo que el agente produce para el dev y el repo. En la conversación con el dev, **idioma, variedad regional, registro, tratamiento y tolerancia a extranjerismos** son punto de customización (promesa 5), no baseline del núcleo; hoy solo el español tiene lineamientos.
+El **idioma base es español** en todo lo que el agente produce para el dev y el repo. En la conversación con el dev, **idioma, variedad regional, registro, tratamiento y tolerancia a extranjerismos** son punto de customización, no baseline del núcleo; hoy solo el español tiene lineamientos.
 
 - **Conversación dev↔Claude** y **mensajes de error Claude→dev**: según el punto de customización (por omisión, español).
 - **Prosa de los `.md`**: español; la variedad la fija la convención del repo/adoptante.

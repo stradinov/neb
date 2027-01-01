@@ -7,12 +7,12 @@ Qué características hacen útil a una metodología de trabajo con un agente de
 1. **Explícita** — vive en archivos versionados que el agente lee. No es conocimiento tácito.
 2. **Refinable** — tiene un loop de mejora declarado (ver [improvement](../process/improvement.md)).
 3. **Mensurable** — métricas concretas (turnos por fase, re-entregas, incidencias, complejidad estimada vs real).
-4. **Agnóstica del profile en su core** — `general/` no menciona paths, comandos ni servidores. Lo específico vive en `profiles/<profile>/`.
+4. **Agnóstica del profile en su core** — `general/` no menciona paths, comandos ni servidores. Lo específico vive en `profiles/<profile>/` o en el overlay del adoptante.
 5. **Personalizable sin romper el equipo** — `personal/<usuario>.md` puede estrechar o agregar, no relajar (ver [personal-vs-team](personal-vs-team.md)).
-6. **Importable** — los proyectos referencian al repo vía `@imports` estables sobre los `index.md`.
+6. **Importable** — los proyectos consumen Neb sin copiarlo: el arranque del núcleo llega a sus sesiones sin que el proyecto lo importe, y lo que su `CLAUDE.md` importa —hoy, archivos de su profile— lo toma con `@imports` estables; mover contenido interno no los rompe.
 7. **Reflexiva** — la metodología se aplica a sí misma: editarla es un requerimiento que sigue sus propias fases y gates (profile `self-applied`; la excepción es la [adecuación a la plataforma](../profiles/self-applied/platform-adaptation.md), con su propio piso), por lo que el repo es ejemplo vivo de su propio uso (dogfooding). `self-applied` no es un profile de dominio periférico sino parte integral del núcleo.
 
-> Estas características son las **promesas** que Neb ofrece al adoptante. Su enunciado de cara al usuario y los criterios de aceptación verificables viven en [promises.md](promises.md).
+> Neb promete al adoptante no reducir estas características: promesa «Principios que no se reducen», [promises.md](promises.md).
 
 ## Fases vs políticas
 
@@ -55,9 +55,9 @@ Algunos archivos mezclan capas **por cohesión de dominio** y NO se fragmentan: 
 
 ### Puntos de customización
 
-Archivos diseñados para que el adoptante los **sobreescriba** sin tocar el resto del núcleo (promesa "Customizable", ver [promises.md](promises.md)): [coding-standards.md](coding-standards.md), [git-conventions.md](git-conventions.md), [done-criteria.md](done-criteria.md), [`../general/communication.md`](../general/communication.md) (interacción), [`../general/correspondence.md`](../general/correspondence.md) (correos a terceros), [`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo" (los lugares de la memoria del equipo; los declara solo el overlay), [personal-vs-team.md](personal-vs-team.md). El contrato "el override estrecha o agrega, nunca relaja" los protege de romper el baseline.
+Archivos diseñados para que el adoptante los **sobreescriba** sin tocar el resto del núcleo (característica «Personalizable», § "Características"): [coding-standards.md](coding-standards.md), [git-conventions.md](git-conventions.md), [done-criteria.md](done-criteria.md), [`../general/communication.md`](../general/communication.md) (interacción), [`../general/correspondence.md`](../general/correspondence.md) (correos a terceros), [`../workflow/memory.md`](../workflow/memory.md) § "Memoria del equipo" (los lugares de la memoria del equipo; los declara solo el overlay), [personal-vs-team.md](personal-vs-team.md). El contrato "el override estrecha o agrega, nunca relaja" los protege de romper el baseline.
 
-Esta es la **lista canónica** (customizable **por diseño**), toda **materializada** —cada uno con su bloque `> Punto de customización`—: `coding-standards.md`, `git-conventions.md`, `done-criteria.md`, `communication.md`, `correspondence.md`, `workflow/memory.md` (§ "Memoria del equipo"). Las sedes que la enumeran —[promises.md](promises.md) (promesa 5, celda "Dónde se materializa") y [personal-vs-team.md](personal-vs-team.md) (preconfigurados)— la espejan. Al agregar un punto, o al materializar uno pendiente, sincroniza las sedes afectadas.
+Esta es la **lista canónica** (customizable **por diseño**), toda **materializada** —cada uno con su bloque `> Punto de customización`—: `coding-standards.md`, `git-conventions.md`, `done-criteria.md`, `communication.md`, `correspondence.md`, `workflow/memory.md` (§ "Memoria del equipo"). La sede que la enumera —[personal-vs-team.md](personal-vs-team.md) (preconfigurados)— la espeja. Al agregar un punto, o al materializar uno pendiente, sincroniza esa sede.
 
 ## Contexto especializado antes de inferir
 
