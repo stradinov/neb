@@ -1,7 +1,7 @@
 [
  {
   "texto": "[neb-plataforma-hooks-compactacion-2-1-323] Código: los hooks de compactación también corren cuando compacta un subagente (renglón 2.1.323#140 del changelog de Claude Code). Filas: R1, R4, R12. Archivos: bootstrap/neb-bootstrap-context.py, hooks/neb-hook.py, hooks/logbook-sync.sh, hooks/logbook-sync.ps1, hooks/README.md, tooling/logbook.md, workflow/logbook.md.\nDiagnóstico, medido en 2.1.356 con sesiones desechables (2026-12-30): PreCompact y SessionStart (matcher compact) de un subagente traen `agent_id` y `agent_type`; su `transcript_path` es el de la sesión y su `cwd`, el del subagente. (1) El subagente que compacta recibe el arranque completo de Neb, que son reglas del hilo principal (menús, gates, iniciativa), contra lo que dicen methodology/roles-catalog.md:54 y :60 y process/plan-division.md:66. En los transcripts de 75 días, lo recibieron 48 de los 49 subagentes que compactaron. (2) hooks/neb-hook.py, `dispatch()`, corre la captura de la bitácora en ese PreCompact: si el subagente trabaja en su propio worktree, la entrada de la sesión queda con la ruta de ese worktree.\nCambio propuesto: en neb-bootstrap-context.py, leer el JSON de stdin a la defensiva (sin stdin, vacío o ilegible, igual que hoy) y salir con 0 sin emitir solo si su `source` es «compact» y trae `agent_id`; en neb-hook.py y en los dos wrappers logbook-sync, no capturar solo un `PreCompact` con `agent_id`: callar todo evento que lo traiga abarcaría más que el defecto. `agent_type` sin `agent_id` es el hilo principal abierto con `--agent`. Pruebas con `agent_id`, sin él, con `agent_type` solo y con `agent_id` en otro evento. Las pruebas que llaman al guion con `--part` sin darle stdin (test_bootstrap_context.py, test_hooks_json.py y test_workspace_sync.py) heredarían el de quien las corre: darles uno vacío. También a las que llaman a `run` o a `main` en el mismo proceso, como tres de test_hooks_json.py: una orden de Bash que trae un heredoc deja abierto el stdin de lo que corre después (medido en 2.1.356), y ahí se quedarían esperando ellas y todo programa que lo herede. Corregir «No consume stdin» en hooks/README.md, qué captura el `PreCompact` en los dos logbook.md, y R1, R4 y R12 con lo medido, con la fecha y la página de lo que salga de la documentación. Antes de 2.1.323 el evento no trae el campo y nada cambia. Un `fork` se exceptúa: nace con la conversación del padre y con ella su arranque, y al compactar tiene que recuperarlo (medido en 2.1.356).",
-  "abierto": true,
+  "abierto": false,
   "compromiso": null,
   "notas": [
    {
@@ -11,6 +11,10 @@
    {
     "nota": "El intento 1 de 2 no se publicó: la corrección no pasó la suite en los demás sistemas (abandoned). Lo que quedó hecho: codigo/neb-plataforma-hooks-compactacion-2-1-323.1.patch, en la rama adecuacion-estado",
     "fecha": "2026-12-31T19:11:05"
+   },
+   {
+    "nota": "Publicada en a6bc6c3, Neb 8.43.3",
+    "fecha": "2027-01-01T15:39:40+00:00"
    }
   ]
  },
