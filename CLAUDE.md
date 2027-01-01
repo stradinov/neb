@@ -104,4 +104,4 @@ Cuándo toca y qué declara la versión: [`process/version-control.md`](process/
 
 ## Cambiar paths o nombres de archivos importados
 
-Rompe imports en los `CLAUDE.md` de todos los proyectos. Considerar alias o redirección antes de hacerlo; si no hay forma, justifica un major.
+Rompe lo que referencia a esos archivos por ruta desde fuera del árbol versionado, como el overlay del adoptante o lo que un `settings.json` o un `CLAUDE.md` tomen del clon. Considerar alias o redirección antes de hacerlo; si no hay forma, justifica un major.

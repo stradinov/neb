@@ -4,6 +4,21 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.43.2] - 2027-01-01
+
+> **Patch**: cinco textos con que Neb se describe dicen cómo llega hoy a la sesión y qué fuerza tiene. Ninguna regla cambia: el disparador del Major sigue siendo renombrar un archivo importado (`CLAUDE.md` § "Versionado SemVer").
+
+### Changed
+- `README.md`: sección nueva «Qué pone Neb y qué pone Claude Code». Neb son reglas que Claude sigue porque las lee; en la sesión Neb solo impone lo que revisa uno de sus hooks opcionales y la lista de herramientas de cada subagente que distribuye, y los demás frenos son de Claude Code.
+- `docs/how-it-works.md` § "Mecanismo de arranque": el hook inyecta el arranque en el contexto de Claude, sin «peso vinculante». El arranque pide la prioridad de un `CLAUDE.md` de proyecto; Claude lo sigue porque lo lee y la plataforma no lo impone.
+- `hooks/pre-push-changelog`: el mensaje cuando falta Python nombra la autorización explícita del dev para `git push --no-verify`, como el de los demás bloqueos.
+- `methodology/principles.md` § "No tocar" y `CLAUDE.md` § "Cambiar paths o nombres de archivos importados": renombrar un archivo rompe lo que lo referencia por ruta desde fuera del árbol versionado (como el overlay del adoptante o lo que un `settings.json` o un `CLAUDE.md` tomen del clon; `methodology/principles.md` nombra además el hook `pre-push` instalado en el clon del mantenedor), en vez de «imports en proyectos cliente» y de «imports en los `CLAUDE.md` de todos los proyectos».
+
+### Notas
+- Prueba nueva en `hooks/tests/test_pre_push.py` para el ramal sin Python.
+- Que la salida del hook `SessionStart` llega a Claude como contexto está medido (supuestos R1 y R37 de `methodology/platform-assumptions.md`). Que la plataforma no le da más fuerza que la de un texto se leyó en la documentación de hooks de Claude Code el 2027-01-01, sin prueba propia.
+- Que un hook `guard-*` niega la llamada y que `tools:` limita lo que recibe un subagente está medido (supuestos R42, R46 y R14 de `methodology/platform-assumptions.md`). R42 y R46 dejan sin verificar la sesión en `bypassPermissions`, la sesión interactiva de la app de escritorio, Linux y macOS, y el plugin instalado desde un marketplace.
+
 ## [8.43.1] - 2026-12-31
 
 > **Patch**: tres supuestos de plataforma al día con lo que cambió en Claude Code entre 2.1.326 y 2.1.354. Solo hechos; ninguna regla cambia.

@@ -197,7 +197,7 @@ El criterio tiene además un **piso inferior**: la suficiencia (§ "Claridad") �
 ### No tocar
 
 - Estructura de carpetas.
-- Nombres de archivos (renombrar rompe imports en proyectos cliente).
+- Nombres de archivos (renombrar rompe lo que los referencia por ruta desde fuera del árbol versionado, como el overlay del adoptante, el hook `pre-push` instalado en el clon del mantenedor o lo que un `settings.json` o un `CLAUDE.md` tomen del clon).
 - Idioma según convención: **español** en prosa (variedad de este repo: mexicano/tuteo — punto de customización, ver [`../general/communication.md`](../general/communication.md) § "Idioma"); inglés en identifiers/comandos/paths y términos tecnológicos; el mensaje de commit, según [git-conventions.md](git-conventions.md) § "Formato".
 - Enlaces que apunten a secciones eliminadas: redirigir al archivo o sección equivalente, no dejar enlace roto.
 

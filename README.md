@@ -48,6 +48,12 @@ Al final te pide abrir una sesión nueva para que el arranque de Neb se cargue y
 
 ---
 
+## Qué pone Neb y qué pone Claude Code
+
+Neb son reglas: qué se exige en cada paso y qué resultado debe quedar. Cómo se cumplen lo pone Claude Code con sus mecanismos de hoy (hooks, subagentes, herramientas de la interfaz). Claude las sigue porque las lee: las siempre activas al iniciar cada sesión y el resto cuando las necesita. En tu sesión, Neb solo impone dos cosas: lo que revisa uno de sus hooks opcionales y la lista de herramientas de cada subagente que distribuye, por la que ninguno puede editar. Los demás frenos, como los permisos, son de Claude Code. La definición completa está en [`methodology/principles.md`](methodology/principles.md) § "Reglas de proceso y mecanismos de plataforma".
+
+---
+
 Si Neb resulta útil, una [estrella en GitHub](https://github.com/stradinov/neb) ayuda a que otros desarrolladores lo encuentren.
 
 [Cómo funciona por dentro](docs/how-it-works.md) · [Guía del usuario](docs/user-guide.md) · [Contribuir](CONTRIBUTING.md) · [Licencia MIT](LICENSE)

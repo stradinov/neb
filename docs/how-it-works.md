@@ -88,11 +88,13 @@ de deploy. Aplican a todos los integrantes que utilicen el profile.
 ## Mecanismo de arranque
 
 Neb se instala como **plugin de Claude Code**. Al iniciar cada sesión, un hook
-`SessionStart` del plugin inyecta el arranque con **peso vinculante** (Claude lo
-respeta como un `CLAUDE.md` de proyecto): las reglas *always-on* —políticas de
-comunicación, detección de profile, transiciones de fase— ensambladas desde
-`general/startup.md`, más el overlay y la configuración personal del adoptante.
-El resto del contenido se carga on-demand según lo que el contexto requiera.
+`SessionStart` del plugin inyecta el arranque en el contexto de Claude: las
+reglas *always-on* —políticas de comunicación, detección de profile,
+transiciones de fase— ensambladas desde `general/startup.md`, más el overlay y
+la configuración personal del adoptante. El arranque le pide a Claude tratarlo
+con la prioridad de un `CLAUDE.md` de proyecto. Claude lo sigue porque lo lee;
+la plataforma no lo impone. El resto del contenido se carga on-demand según lo
+que el contexto requiera.
 
 La plataforma topa cada salida de hook en 10,000 caracteres; arriba de eso, Claude
 solo ve un adelanto. Por eso el plugin registra 12 entradas `SessionStart` para cada
