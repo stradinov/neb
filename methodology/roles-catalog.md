@@ -61,7 +61,7 @@ Un revisor definido como subagente declara `model: inherit` en su frontmatter y 
 - **Anidamiento según cómo se lanzan** — un subagente lanzado con Agent puede lanzar otros; un agente de workflow no (supuesto R13). Los flujos de Neb despachan a los revisores desde el hilo principal.
 - **Costo y latencia** — cada invocación es una llamada API completa; se acumula si hay N revisores por plan.
 - **Stateless** — no recuerdan invocaciones previas.
-- **Disponibilidad por sesión** — un agente agregado o editado durante una sesión no está disponible hasta la siguiente; si es del plugin, `/reload-plugins` lo recarga (supuesto R15; ver [`../general/agents.md`](../general/agents.md) § "Limitación de sesión (custom role agents)").
+- **Disponibilidad por sesión** — un agente de un plugin agregado o editado durante una sesión no está disponible hasta la siguiente o hasta `/reload-plugins` (supuesto R15; ver [`../general/agents.md`](../general/agents.md) § "Limitación de sesión (custom role agents)").
 
 ### Criterio para promover un rol de persona a subagente
 

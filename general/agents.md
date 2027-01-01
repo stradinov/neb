@@ -55,4 +55,4 @@ Revisión adversarial del plan          → Custom role agent (process/plan-revi
 
 ## Limitación de sesión (custom role agents)
 
-Los custom role agents del plugin de Neb se **auto-cargan** al inicio de la sesión — no se copian a `~/.claude/agents/`. Un agent agregado o editado durante una sesión **no está disponible hasta la siguiente** (el harness carga las definiciones al arranque); ejecutar `/reload-plugins` fuerza la recarga sin reiniciar la sesión.
+Los custom role agents del plugin de Neb se **auto-cargan** al inicio de la sesión — no se copian a `~/.claude/agents/`. Un agent del plugin agregado o editado durante una sesión **no está disponible hasta la siguiente** (las definiciones de un plugin se cargan al arranque; supuesto R15); ejecutar `/reload-plugins` fuerza la recarga sin reiniciar la sesión.

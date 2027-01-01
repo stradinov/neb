@@ -151,7 +151,7 @@ El hook **no reproduce** en los siguientes casos (`exit 0` silencioso):
 
 ### No alcances
 
-- **No** reemplaza notificaciones nativas del SO (toast Windows, NotificationCenter macOS, notify-send Linux). Se podrían sumar después; quedan fuera del scope inicial.
+- **No** reemplaza notificaciones nativas del SO (toast Windows, NotificationCenter macOS, notify-send Linux). Claude Code ya trae notificaciones de escritorio (el changelog de 2.1.353 cambia su contenido; no dice en qué interfaces salen) y, en la vista nueva de VS Code, avisos del sistema opcionales para cuando Claude necesita al dev y este está en otra ventana (`claudeCode.systemNotifications`, changelog de 2.1.354), sin prueba propia; Neb solo agrega el sonido.
 - **No** distingue tipo de turno (tool-heavy vs conversacional). El número de chimes solo refleja duración total.
 - **No** detecta si el dev ya está mirando la terminal. Suena igual.
 - **No** se silencia automáticamente en horarios nocturnos. El dev decide cuándo desactivar.
