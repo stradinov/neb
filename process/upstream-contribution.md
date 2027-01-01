@@ -32,12 +32,13 @@ El aporte es parte de la Fase 9 del REQ que lo originó (o de la instalación, v
 7. **Verificación**, desde la raíz del clon:
    - `git diff --name-only --no-renames origin/main...HEAD` no lista archivos reservados (con `--no-renames`, un archivo renombrado aparece también con su nombre anterior).
    - `git diff --summary origin/main...HEAD` no muestra `mode change` ni un archivo nuevo con modo distinto de `100644`, y `git diff --numstat origin/main...HEAD` da la misma salida con y sin `--ignore-cr-at-eol` (el cambio no reescribe fines de línea).
-   - Los cuatro comandos terminan en 0:
+   - Los cinco comandos terminan en 0:
 
      ```
      PY bootstrap/assemble-startup.py --check general/startup.md
      PY bootstrap/neb-bootstrap-context.py --check-size --root .
      PY bootstrap/check-style.py --root .
+     PY bootstrap/check-issue-links.py --root .
      PY bootstrap/check-references.py --no-overlay --baseline <archivo del paso 5>
      ```
 

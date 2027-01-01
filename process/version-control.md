@@ -153,7 +153,7 @@ Claude ejecuta estos pasos como parte de Fase 6/7, antes del push del REQ:
 
 ### Gate pre-push
 
-El git hook `.git/hooks/pre-push` del repo `neb` (el mantenedor instala una vez la envoltura: `cp hooks/pre-push-wrapper .git/hooks/pre-push`) corre sus 9 gates (lista en `hooks/README.md` § "pre-push-changelog") sobre el árbol del commit que se publica, no sobre el árbol de trabajo. Lo regenerado sin commitear no cuenta. Entre ellos, `assemble-changelog.py --check` corre por cada ref cuyos archivos publicados incluyen `changelog.d/`. Si retorna 1:
+El git hook `.git/hooks/pre-push` del repo `neb` (el mantenedor instala una vez la envoltura: `cp hooks/pre-push-wrapper .git/hooks/pre-push`) corre sus 10 gates (lista en `hooks/README.md` § "pre-push-changelog") sobre el árbol del commit que se publica, no sobre el árbol de trabajo. Lo regenerado sin commitear no cuenta. Entre ellos, `assemble-changelog.py --check` corre por cada ref cuyos archivos publicados incluyen `changelog.d/`. Si retorna 1:
 
 - El push aborta con mensaje claro.
 - Claude (leyendo el mensaje del hook) regenera (`py bootstrap/assemble-changelog.py`), hace commit de `CHANGELOG.md` como commit final del REQ, con su trailer `Req:` (el gate 9 lo exige), y reintenta push.

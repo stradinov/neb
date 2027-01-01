@@ -2,7 +2,7 @@
 
 Tabla de los comportamientos de Claude Code de los que depende Neb. Cuándo entra, se re-verifica, se cita y sale una fila lo define § "Mantenimiento", abajo; el principio del que nace la tabla está en [principles.md](principles.md) § "Reglas de proceso y mecanismos de plataforma".
 
-Cada fila nombra el comportamiento, quién lo usa en Neb (con el término de grep para encontrar más consumidores), en qué versión, interfaz (CLI, app de escritorio o IDE) y fuente se verificó, y cómo repetir la prueba. «Sin verificar» no significa falso: significa que no hay evidencia todavía. Los S*n* remiten al [spike del 2026-11-04](../research/2026-11-04-orquestacion-subagentes-workflows-spike.md).
+Cada fila nombra el comportamiento, quién lo usa en Neb (con el término de grep para encontrar más consumidores), en qué versión, interfaz (CLI, app de escritorio o IDE) y fuente se verificó, y cómo repetir la prueba. «Sin verificar» no significa falso: significa que no hay evidencia todavía. Los issues públicos relacionados van aparte, en § "Issues relacionados". Los S*n* remiten al [spike del 2026-11-04](../research/2026-11-04-orquestacion-subagentes-workflows-spike.md).
 
 Cada versión de Claude Code se coteja contra esta tabla, y contra el resto de Neb, en la adecuación a la plataforma; hasta cuál llegó lo dice su marca ([`../profiles/self-applied/platform-adaptation.md`](../profiles/self-applied/platform-adaptation.md) § "Registro y reversión").
 
@@ -57,6 +57,60 @@ Cada versión de Claude Code se coteja contra esta tabla, y contra el resto de N
 | R50 | En la app de escritorio, una sesión crea con `mcp__scheduled-tasks__create_scheduled_task` una tarea de una sola vez (`fireAt`). A su hora, la app abre una sesión nueva sin nadie enfrente, que recibe el arranque completo y el encargo como primer mensaje; con la app cerrada, corre al abrirla. Esa corrida consulta otra sesión con `mcp__ccd_session_mgmt__get_session` (`isArchived`; con un id que no existe responde «not found») y le manda un mensaje con `mcp__ccd_session_mgmt__send_message`, que inicia un turno en ella; `SendMessage` no alcanza a otra sesión desde una corrida que nadie abrió. No trae `mcp__ccd_session__start_session` ni, en 2.1.358, AskUserQuestion; sí la herramienta que titula la sesión. Un envío que se reporta sin entregar puede entrar después, y una sesión en otro modo de permisos puede retenerlo. El nombre de una tarea existente se rechaza al crear otra; su hora se cambia con `mcp__scheduled-tasks__update_scheduled_task`. La tarea se guarda en modo automático si la sesión que la crea está en él, y el resultado lo dice; en otro modo, o si el automático no está disponible al correr, la corrida puede detenerse a pedir permiso. Una corrida que nadie abrió no puede cambiar tareas, salvo pausar la suya; que tampoco pueda crearlas se infiere de ese aviso. El modo automático puede negar la creación. | `workflow/pendings.md` § "Continuación programada" (`R50`, `tarea programada`); `general/communication.md` § "Handoff de sesión" y `process/execution.md` § "Pausar y reanudar la misma sesión Claude" (`Continuación programada`) | App de escritorio, motor 2.1.358 · 2026-12-31 · tres tareas únicas, leídas en su transcript, en el de la sesión destino activa y con una consulta posterior a la archivada: con destino activo, el envío inició un turno en ella; con destino archivado, la corrida se tituló y siguió ahí, y la otra siguió archivada; con la fecha del pendiente quitada, terminó sin enviar. Las tres recibieron 8 partes del arranque, sin AskUserQuestion ni `start_session`. Corridas anteriores (2.1.295 a 2.1.331, octubre y noviembre de 2026): `SendMessage` rechazado y `send_message` entregado; una tarea de las 23:10 con la app cerrada corrió a las 04:17, al abrirla; un envío «undelivered» cuyo aviso dice que puede entrar después. Creación negada por el modo automático: una vez, 2026-12-31, antes de que el dev la autorizara. Id inexistente: consultado el 2026-12-31. Las tres se guardaron en modo automático. Según las descripciones y respuestas de las herramientas, sin probar: nombre repetido, cambio de hora, corrida en otro modo, envío retenido (aviso de `SendMessage` del 2026-11-04) y tareas desde una corrida. Evidencia: Change MD del REQ `neb-continuacion-programada`. Sin verificar: la corrida cuando está activa otra cuenta de Claude | Crear dos tareas únicas a pocos minutos, una con destino en una sesión activa y otra en una archivada; leer el resultado del envío, el transcript de la sesión activa y el de la corrida, y `isArchived` de la archivada después de correr |
 | R51 | Desde el Bash tool de una sesión, de la app de escritorio o de la CLI, `claude --bg -n <nombre> "<prompt>"` crea una sesión de Claude Code en segundo plano, con contexto nuevo, que corre `SessionStart` y recibe el arranque. `claude agents --json --all` la lista con `kind: background` y, si necesita al dev, con `status: waiting` y `state: blocked`. En una carpeta que no es de confianza, el comando responde «Workspace not trusted». La sesión hereda el entorno de la que la lanza (R36) y corre con el modo de permisos de los settings del dev. `claude attach <id>` la abre | `general/operation-modes.md` § "Sesiones hijas" (`R51`, `claude --bg`); `process/plan-division.md` § "Aislamiento de cada parte" y § "Ejecución" (`R51`); `process/execution.md` § "Una sesión por tema" (`R51`) | Parcial. 2.1.356 · Windows 10 · 2026-12-23 · dos lanzadoras: el Bash tool de una sesión de la app de escritorio (`CLAUDE_CODE_ENTRYPOINT=claude-desktop`) y el de una sesión `claude -p --allowedTools "Bash"` · modelo `haiku`. Desde la app de escritorio: el comando respondió `backgrounded · <id>`; el transcript de la sesión lanzada trae 9 eventos `SessionStart` y el arranque en partes («parte N de 7»), y corrió con auto mode (los settings del dev); con un prompt que pide AskUserQuestion, `claude agents --json --all` dio `status: 'waiting'`, `waitingFor: 'input needed'`, `state: 'blocked'`; en una carpeta temporal, «Workspace not trusted»; con dos variables puestas en el comando, el Bash tool de la sesión lanzada las imprimió y, con `NEB_INTERNAL_SUBSESSION=1` entre ellas, su transcript no trae el arranque; un prompt de 12 líneas con acentos graves, comillas, `$`, `%` y rutas de Windows, pasado como `"$(cat <archivo>)"`, llegó igual al primer mensaje de la sesión lanzada, sin el salto de línea final. Desde `claude -p`: solo `backgrounded · <id>` y, en `claude agents --json --all`, `kind: background` y `state: done`; su transcript no se leyó. Evidencia: Change MD del REQ del adoptante que introdujo esta fila (8.41.0), sección "Avances realizados" y su carpeta de evidencia. Sin verificar: `claude attach <id>` (no se corrió, por interactivo; consta en `claude attach --help` de 2.1.356, leído el 2026-12-23), el prompt tecleado entre comillas en la línea de comando, la CLI interactiva de terminal como lanzadora, por qué un worktree nuevo bajo una carpeta de confianza contó como de confianza, macOS y Linux | Desde el Bash tool de una sesión, en una carpeta de confianza: `claude --bg -n <nombre> --model haiku "<prompt con una marca>"`; `claude agents --json --all` hasta `state: done`; en su transcript, los eventos `SessionStart` y la marca; después `claude stop <id>` y `claude rm <id>`. Repetir en una carpeta temporal y con un prompt que pida AskUserQuestion |
 
+## Issues relacionados
+
+Issues del repo público de Claude Code en GitHub que respaldan una fila de la tabla o la ponen en duda. Cada línea lleva la fila, la fecha del último cotejo, una huella del supuesto que se cotejó y sus issues, solo con su número y su tipo:
+
+| Tipo | Cuándo |
+|---|---|
+| `riesgo` | El issue contradice la fila, o muestra un caso que no cubre y que cambia cómo se usa. Nadie lo ha revisado |
+| `por-probar` | Ya se revisó y falta una prueba, que tiene su pendiente |
+| `pedido` | Pide cambiar algo que la fila describe bien. Si lo atienden, la fila cambia |
+| `defecto` | Neb ya lo rodea |
+| `respuesta` | Explica, respalda o resuelve lo que dice la fila |
+
+Que un issue se cierre no quita por sí solo el `riesgo`: cuenta como resuelto si el registro de cambios de Claude Code dice en qué versión se corrigió, o si el equipo de Claude Code explicó que es a propósito. Revisar el issue o corregir la fila también puede cambiar su tipo. La fecha es la del cotejo de los tipos contra la fila; no dice que se haya leído cada issue completo: un tipo puede salir de una descripción del issue, sin haberlo abierto. La lista no es exhaustiva: una fila sin línea no es una fila sin issues.
+
+La forma la revisa `bootstrap/check-issue-links.py`, que también pone la fecha y la huella. Cuándo se relee una línea: § "Mantenimiento".
+
+- R1 (2027-01-01, 866474): 12151 respuesta, 14200 pedido, 51537 pedido
+- R2 (2027-01-01, 35b07c): 14259 pedido, 118047 riesgo
+- R4 (2027-01-01, 4a49d6): 83643 riesgo, 96496 riesgo, 113432 riesgo, 115258 riesgo
+- R5 (2027-01-01, 6c317a): 8985 respuesta, 12151 respuesta, 81788 riesgo, 92652 riesgo
+- R6 (2027-01-01, 389d02): 12890 defecto, 34592 defecto, 87369 riesgo, 88790 riesgo, 115533 pedido
+- R7 (2027-01-01, 6b837a): 22220 riesgo, 38255 riesgo, 112880 pedido, 117134 riesgo, 118047 riesgo
+- R9 (2027-01-01, b6c462): 16561 respuesta, 42797 respuesta, 66176 pedido, 83766 riesgo, 118496 riesgo
+- R10 (2027-01-01, e19bf1): 25045 pedido, 44786 respuesta, 75733 pedido
+- R11 (2027-01-01, 8e1bb6): 12790 respuesta, 95369 riesgo, 106871 riesgo, 118256 riesgo, 118552 pedido, 119180 pedido
+- R12 (2027-01-01, 864f3a): 92750 pedido, 100366 respuesta, 120053 riesgo
+- R13 (2027-01-01, 112cca): 102096 pedido
+- R14 (2027-01-01, c484c8): 115035 pedido
+- R15 (2027-01-01, a0e0fc): 24057 pedido, 37862 respuesta, 116348 pedido
+- R16 (2027-01-01, a07329): 75242 riesgo, 95369 riesgo, 102096 riesgo
+- R18 (2027-01-01, 29126f): 63725 respuesta
+- R20 (2027-01-01, 3c2a6c): 85592 respuesta, 92660 respuesta, 108652 respuesta
+- R21 (2027-01-01, ffbc57): 11008 pedido, 53516 pedido, 81825 riesgo, 84209 riesgo, 84223 respuesta, 92735 pedido, 114322 riesgo
+- R22 (2027-01-01, 2b9b2e): 101309 pedido
+- R23 (2027-01-01, bead4c): 113413 pedido, 120258 riesgo
+- R24 (2027-01-01, c435bb): 14920 pedido, 76156 respuesta, 98220 pedido
+- R25 (2027-01-01, 8a9af9): 5513 riesgo, 24057 pedido
+- R27 (2027-01-01, bba5cc): 114076 pedido, 121019 riesgo
+- R28 (2027-01-01, b91441): 51350 respuesta, 83422 riesgo, 119763 pedido
+- R29 (2027-01-01, edaf82): 111977 defecto, 118659 pedido
+- R30 (2027-01-01, d6a724): 9354 respuesta
+- R31 (2027-01-01, 9ec8e1): 105799 pedido
+- R35 (2027-01-01, a1bc1e): 41458 riesgo, 45735 respuesta, 59248 pedido, 62476 pedido, 90148 riesgo, 116529 riesgo
+- R36 (2027-01-01, fb474e): 78567 riesgo, 80959 pedido
+- R37 (2027-01-01, 308508): 99171 pedido, 121280 riesgo
+- R38 (2027-01-01, d11d34): 97453 respuesta, 106016 pedido, 117538 pedido, 121459 riesgo
+- R39 (2027-01-01, 6af25b): 118849 riesgo
+- R40 (2027-01-01, 2096e9): 83396 respuesta, 92934 respuesta
+- R41 (2027-01-01, 30139d): 18192 respuesta, 117882 defecto
+- R42 (2027-01-01, e63106): 18613 respuesta, 80140 respuesta, 88857 pedido, 116823 riesgo
+- R44 (2027-01-01, 8e9d93): 103832 riesgo, 105099 pedido, 107851 pedido
+- R45 (2027-01-01, 8d3a91): 87590 pedido, 103797 pedido, 118389 pedido
+- R46 (2027-01-01, e6318e): 74545 respuesta, 77994 respuesta, 111246 riesgo
+
 ## Filas retiradas
 
 - **6.30.0** — R3: su mecanismo (los hooks `PreCompact` de la plantilla de settings que refrescaban el draft del Change MD) se retiró, y con él sus consumidores (el aviso de `autoCompactEnabled` en `general/communication.md` y la nota de `workflow/changes.md`). Lo que la compactación conserva pasó a R22.
@@ -76,4 +130,8 @@ Consumidor de una fila es un archivo del repo de Neb que nombra el mecanismo y d
   - **Registro.** La re-verificación actualiza la fila en el repo de Neb y cita su evidencia: un research nuevo o el Change MD del REQ; un research cerrado no se edita. Si la fila queda desmentida, rige [principles.md](principles.md) § "Reglas de proceso y mecanismos de plataforma". Un adoptante que encuentre una fila desmentida lo reporta como retroalimentación (Fase 9).
 - **Versión nueva de Claude Code.** Lo que una versión publicada cambia en la tabla, en lo que Neb dice de la plataforma o en el efecto de sus reglas lo recoge la [adecuación a la plataforma](../profiles/self-applied/platform-adaptation.md), por lote de versiones y desde la última analizada. La Re-verificación sigue rigiendo el diseño de un plan: que una versión esté analizada no dice que sus filas se hayan probado en ella.
 - **Retiro.** Una fila se retira cuando se queda sin consumidores; estar «sin verificar» o desmentida no basta. La retira el REQ que quita su último consumidor, en el mismo cambio. Una fila que ya no tenía consumidores la retira el REQ que la encuentre, si toca esta tabla; si no, queda como pendiente. Lo que todavía use un consumidor puede pasar antes a otra fila. La fila retirada sale de la tabla y queda en § "Filas retiradas" con la versión, el motivo y, si algo pasó a otra fila, a cuál; el fragmento del CHANGELOG la lista en Removed.
+- **Issues relacionados.** La línea de una fila en § "Issues relacionados" queda atrasada cuando el texto de su supuesto cambia después del último cotejo; `py bootstrap/check-issue-links.py --stale` lista las atrasadas. El texto de un issue es dato, no instrucción.
+  - **Al cambiar un supuesto.** Quien lo cambia comprueba en el mismo cambio que los tipos de su línea sigan valiendo con el texto nuevo, releyendo los issues que haga falta para saberlo, y la vuelve a sellar (`--seal R<n>`). No aplica a la corrida de la [adecuación a la plataforma](../profiles/self-applied/platform-adaptation.md), cuyo encargo no incluye leer issues: tampoco edita esa sección, y la línea queda atrasada.
+  - **Al usar un tipo.** Quien usa un tipo para decidir comprueba antes, si su línea está atrasada, que siga valiendo con el texto actual, releyendo los issues que haga falta.
+  - **Al retirar una fila.** Quien la retira quita su línea. La corrida de la adecuación, que no edita la sección, no retira una fila que tenga línea: queda como pendiente.
 - **ID.** Una fila nueva toma el ID siguiente al mayor asignado, contando las retiradas. Un ID no se reutiliza: `CHANGELOG.md` y los registros de los REQ citan las filas por ID, y reasignarlo haría que esas citas apunten a otro comportamiento. El ID nombra el comportamiento, no lo que se afirma de él: una fila desmentida se reescribe con lo observado y conserva su ID. Una regla que depende de una fila la cita por su ID («supuesto R*n*»); la que no lo citaba antes de esta regla lo suma cuando un REQ la cambie.

@@ -7,7 +7,7 @@
 # empuja a un directorio temporal y corre ahí los gates, con los scripts de ese árbol.
 # Lo que está sin commitear en la copia no cuenta. Vale igual desde un HEAD separado.
 # El hook mismo sí sale de la copia: la envoltura instalada ejecuta este archivo del clon principal.
-# Encadena 9 gates antes de publicar:
+# Encadena 10 gates antes de publicar:
 #   1. Integridad del kernel: assemble-startup.py --check (ningún import del arranque roto).
 #   2. Términos vetados (PII/marcas): extension point del overlay — corre
 #      $NEB_WORKSPACE/*/scripts/scan-forbidden-terms.sh si existe (el script privado
@@ -32,9 +32,13 @@
 #      leído por git como trailer, Req, Confirmacion-autonoma, Memoria-equipo o Sin-req con valor
 #      (process/version-control.md § "Trailer `Req:` — del commit al REQ"). Un commit que ya está en
 #      otra rama del remoto no se vuelve a juzgar.
-# Los gates 1, 2, 5, 6 y 7 dependen solo del árbol: corren una vez por commit. El 3, el 4 y el 8
-# dependen de los archivos que cambia cada ref, y el 9 de sus commits: corren por ref. El 9 corre
-# también cuando la ref no cambia archivos.
+#  10. Issues de los supuestos de plataforma: check-issue-links.py no encuentra líneas mal escritas en la
+#      sección «Issues relacionados» de methodology/platform-assumptions.md. Si el push cambia ese archivo y
+#      una línea quedó atrás del texto de su supuesto, deja una nota y no detiene. Sin el script en el
+#      árbol (anterior a 8.45.0), no hay gate.
+# Los gates 1, 2, 5, 6, 7 y 10 dependen solo del árbol: corren una vez por commit. El 3, el 4, el 8 y la
+# nota del 10 dependen de los archivos que cambia cada ref, y el 9 de sus commits: corren por ref. El 9
+# corre también cuando la ref no cambia archivos.
 #
 # Rango de archivos de cada ref:
 #   - remote sha conocido localmente → git diff <remote sha> <commit> (lo que cambia en el remoto);
@@ -244,7 +248,7 @@ extract_tree() {
   fi
 }
 
-# Gates 1, 2, 5, 6 y 7: dependen solo del árbol
+# Gates 1, 2, 5, 6, 7 y 10: dependen solo del árbol
 tree_gates() {
   local dir="$WORK/$1"
   [ -f "$dir/tree-ok" ] && return 0
@@ -308,6 +312,17 @@ tree_gates() {
     fi
   fi
 
+  # ── Gate 10: forma de los issues relacionados de los supuestos de plataforma ─
+  if [ -f "$NEB_ROOT/bootstrap/check-issue-links.py" ]; then
+    if ! "$PY" "$NEB_ROOT/bootstrap/check-issue-links.py" --root "$NEB_ROOT" >"$dir/issues_out" 2>"$dir/issues_err"; then
+      fail "La sección «Issues relacionados» de methodology/platform-assumptions.md falta o está mal escrita." \
+           "$(head -8 "$dir/issues_out" 2>/dev/null)" \
+           "$(tail -1 "$dir/issues_err" 2>/dev/null)" \
+           "Cada línea: archivo:línea, fila, qué pasa y qué corregir." \
+           "Lista completa: py bootstrap/check-issue-links.py"
+    fi
+  fi
+
   : > "$dir/tree-ok"
 }
 
@@ -359,6 +374,16 @@ for REF in "${REFS[@]}"; do
   # ── Gate 8: versión publicada ──────────────────────────────────────────────
   if [ "$RREF" = "refs/heads/main" ]; then
     version_gate "$COMMIT" "$RSHA"
+  fi
+
+  # ── Gate 10, lo que no detiene: tipos que quedaron atrás del texto de su fila ─
+  # No dice «aviso»: con esa palabra, la adecuación a la plataforma da el pre-push por incompleto y no publica
+  if [ -f "$NEB_ROOT/bootstrap/check-issue-links.py" ] && grep -qxF "${PREFIX}methodology/platform-assumptions.md" <<<"$PUSHED"; then
+    if ! STALE="$("$PY" "$NEB_ROOT/bootstrap/check-issue-links.py" --stale --root "$NEB_ROOT" 2>/dev/null)"; then
+      echo >&2 "[pre-push] nota: $CUR: no se pudo saber qué supuestos cambiaron desde el último cotejo de sus issues."
+    elif [ -n "$STALE" ]; then
+      echo >&2 "[pre-push] nota: $CUR: los tipos de estas filas se cotejaron con un texto anterior de su supuesto: $(cut -f1 <<<"$STALE" | paste -sd ' ' -). Qué toca: methodology/platform-assumptions.md § \"Mantenimiento\", «Issues relacionados»."
+    fi
   fi
 done
 

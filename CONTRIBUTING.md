@@ -41,6 +41,7 @@ Las reglas son las mismas si lo prepara Claude o lo haces a mano:
   python3 bootstrap/assemble-startup.py --check general/startup.md
   python3 bootstrap/neb-bootstrap-context.py --check-size --root .
   python3 bootstrap/check-style.py --root .
+  python3 bootstrap/check-issue-links.py --root .
   python3 bootstrap/check-references.py --no-overlay
   ```
 

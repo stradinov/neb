@@ -7,7 +7,7 @@ y el guion del workflow corre en Node con agentes de mentira (se omite si no hay
   • preparar: marca, tope de renglones, changelog no reconocido, corrida en curso, tope de intentos y clon atrasado
   • piso: cada condición con su falla sembrada
   • publicar: con cambios, `main` más adelante, push caído y reintento, remoto que no se deja comprobar; un lote sin cambios
-    no publica; y todo lo que lo impide, con el remoto intacto
+    no publica; un supuesto con issues cambia y se publica, con su nota; y todo lo que lo impide, con el remoto intacto
   • guardia: qué pasa y qué no, entrada ilegible, constancia, alias de rutas y enlaces que salen del árbol
   • la norma, los agentes, el workflow y el programa dicen lo mismo
 Lo propio de una corrección de código, y el lanzador, van en test_platform_adaptation_code.py; lo que corre alrededor de la
@@ -86,7 +86,8 @@ ARCHIVOS = {
                                 "import suma  # noqa: E402\n\n\nclass Suma(unittest.TestCase):\n    def test_cero(self):\n        self.assertEqual(suma.suma(2, 0), 2)\n",
     "hooks/README.md": "# Hooks\n",
     "methodology/platform-assumptions.md": "# Supuestos\n\n| ID | Supuesto | Consumidores | Verificado |\n|---|---|---|---|\n"
-                                          "| R1 | Uno con \\| barra | `docs/guia.md` | 2.1.3 |\n",
+                                          "| R1 | Uno con \\| barra | `docs/guia.md` | 2.1.3 |\n\n## Issues relacionados\n\n"
+                                          "- R1 (2026-12-30, d9c40b): 101 riesgo, 102 pedido\n\n## Mantenimiento\n\nUna línea.\n",
     NORM: "# Norma\n",
 }
 SCAN = '#!/usr/bin/env bash\nif grep -rq vetado "$1/docs"; then echo "término vetado"; exit 1; fi\n'
@@ -134,7 +135,7 @@ def setUpModule():
     repo(neb)
     for f, texto in ARCHIVOS.items():
         pon(neb + "/" + f, texto)
-    copia = ["bootstrap/%s.py" % s for s in ("assemble-startup", "assemble-changelog", "check-style", "check-references", "neb-bootstrap-context", "platform-adaptation", "platform-adaptation-ci")]
+    copia = ["bootstrap/%s.py" % s for s in ("assemble-startup", "assemble-changelog", "check-style", "check-issue-links", "check-references", "neb-bootstrap-context", "platform-adaptation", "platform-adaptation-ci")]
     copia += ["bootstrap/platform-adaptation.js", ".github/workflows/platform-adaptation.yml", "hooks/pre-push-changelog", "hooks/pre-push-wrapper", "hooks/logbook-schema.sql"]
     copia += [".claude/agents/platform-%s.md" % a for a in ("editor", "reader")]
     copia += ["hooks/lib/" + f for f in sorted(os.listdir(NEB + "/hooks/lib")) if f.endswith(".py")]
@@ -292,7 +293,9 @@ class Preparar(Juguete):
         estado = self.estado()
         self.assertEqual((estado["marca"], estado["versiones"], estado["version"], estado["intento"]), ("2.1.3", "2.1.4", "1.0.1", 1))
         self.assertEqual((lee(self.tree + "/VERSION"), git(self.neb, "rev-parse", "HEAD")), ("1.0.1\n", self.punta()))
-        self.assertIn("Uno con \\| barra", lee(self.run_ + "/lote/supuestos.md"))
+        # Solo las filas: la sección de issues no le llega al lector
+        self.assertEqual(lee(self.run_ + "/lote/supuestos.md"), "# Supuestos de plataforma de Neb (sin las columnas de evidencia)\n\n"
+                         "## R1\n\nSupuesto: Uno con \\| barra\n\nConsumidores: `docs/guia.md`\n")
         guion = re.search(r"(?m)^const RUN = (\{.*\})$", lee(self.run_ + "/workflow.js")).group(1)
         self.assertEqual(json.loads(guion), estado)
 
@@ -465,6 +468,30 @@ class Publicar(Juguete):
         self.espera(1, "no hay un lote por descartar", "discard")
         self.assertLessEqual(len(git(self.remoto, "log", "-1", "--format=%s", "main")), 72)
         self.prepara(texto="Lote: Claude Code 2.1.5 a 2.1.6,")
+
+    def test_critico_cambiar_un_supuesto_con_issues_deja_una_nota_y_publica(self):
+        """La corrida no relee los issues: la línea queda atrasada, el pre-push lo dice y la publicación no se detiene."""
+        tabla, git_real, pushes = "methodology/platform-assumptions.md", self.mod.git, []
+
+        def git_que_escucha(donde, *args, **kw):
+            salida = git_real(donde, *args, **kw)
+            if args[0] == "push":
+                pushes.append([l for l in salida[2].splitlines() if "[pre-push]" in l])
+            return salida
+
+        self.prepara()
+        self.edita(tabla, "")
+        atrasadas = subprocess.run([sys.executable, self.tree + "/bootstrap/check-issue-links.py", "--stale"], capture_output=True)
+        self.assertEqual((atrasadas.returncode, atrasadas.stdout), (0, b""), atrasadas.stderr)  # al día: lo que la atrasa es el cambio
+        pon(self.tree + "/" + tabla, lee(self.tree + "/" + tabla).replace("| Uno con", "| Uno y medio con"))
+        with mock.patch.object(self.mod, "git", git_que_escucha):
+            self.espera(0, "PUBLICADO", "publish", self.diario((tabla,)))
+        self.assertIn("| R1 | Uno y medio con", self.publicado(tabla))
+        self.assertIn("- R1 (2026-12-30, d9c40b): 101 riesgo, 102 pedido", self.publicado(tabla))
+        self.assertEqual(len(pushes), 2)  # en seco y de verdad
+        for dicho in pushes:
+            self.assertEqual([("nota" in l, "aviso" in l) for l in dicho if "supuesto: R1." in l], [(True, False)], dicho)
+            self.assertFalse([l for l in dicho if "aviso" in l])
 
     def test_critico_un_lote_sin_cambios_mueve_la_marca_y_no_publica(self):
         self.sin_verificadores()

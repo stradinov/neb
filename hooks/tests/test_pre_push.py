@@ -5,7 +5,7 @@ El hook toma de la entrada estándar el rango de cada ref y corre las compuertas
 que se empuja, extraído a un temporal. Repo git temporal con un árbol mínimo tipo neb cuyos scripts de
 compuerta son stubs: cada uno anota en STUB_LOG que corrió (y sobre qué raíz) y falla si su raíz trae el
 marcador FAIL_G<n>; la compuerta 5 falla si VERSION y plugin.json no coinciden. Remoto bare temporal.
-  • commit sano con la copia sucia pasa; commit con defecto con la copia «arreglada» bloquea (gates 1, 2, 4, 5, 6)
+  • commit sano con la copia sucia pasa; commit con defecto con la copia «arreglada» bloquea (gates 1, 2, 4, 5, 6, 7, 10)
   • HEAD separado y `git push <remoto> otra-rama` validan la ref empujada (git push real)
   • gate 3 por ref: fragmento ausente, en el commit o solo en la copia; dos refs al mismo SHA
   • ref nueva, borrado, stdin vacío, varias refs, tag anotado, remote sha desconocido, push a una URL
@@ -13,6 +13,9 @@ marcador FAIL_G<n>; la compuerta 5 falla si VERSION y plugin.json no coinciden. 
   • sin Python (ni py ni python3): bloquea antes del primer gate (el 9) y el bypass nombra la autorización
     del dev
   • gate 7 (forma única): bloquea, y se omite si el árbol no trae el linter
+  • gate 10 (issues de los supuestos): bloquea por la forma, una vez por commit; lo atrasado, o no poder saberlo,
+    deja una nota que no dice «aviso» y no bloquea, por ref y solo si el push cambia la tabla; se omite si el árbol
+    no trae el verificador
   • envoltura (hooks/pre-push-wrapper): corre el hook del clon principal, también desde un worktree
   • gate 8 (versión publicada, solo hacia refs/heads/main): VERSION contra changelog.d/ y contra el remoto,
     fragmento agregado bajo lo publicado, números y no texto, layout con neb/, push a una URL, y los avisos
@@ -54,6 +57,20 @@ with open(os.environ["STUB_LOG"], "a", encoding="utf-8") as f:
 if os.path.exists(os.path.join(root, "FAIL_G" + gate)):
     sys.stderr.write("stub g%%s falla\n" %% gate)
     sys.exit(1)
+'''
+
+# Stub del verificador de issues: anota cada uso por separado (g10 la forma, g10-stale la lista de atrasadas) y falla con
+# su propio marcador; --stale imprime lo que traiga STALE_G10 en la raíz.
+STUB_ISSUES = r'''import os, sys
+root = sys.argv[sys.argv.index("--root") + 1]
+gate = "10-stale" if "--stale" in sys.argv else "10"
+with open(os.environ["STUB_LOG"], "a", encoding="utf-8") as f:
+    f.write("g%s %s\n" % (gate, os.path.abspath(root).replace("\\", "/")))
+if os.path.exists(os.path.join(root, "FAIL_G" + gate)):
+    print("tabla.md:7\tR9\tstub: mal escrita")
+    sys.exit("stub: hallazgos: 1")
+if gate == "10-stale" and os.path.exists(os.path.join(root, "STALE_G10")):
+    sys.stdout.write(open(os.path.join(root, "STALE_G10"), encoding="utf-8").read())
 '''
 
 STUB_SCAN = '''#!/usr/bin/env bash
@@ -150,6 +167,7 @@ class PrePushTest(unittest.TestCase):
             "bootstrap/assemble-changelog.py": STUB_PY % "4",
             "bootstrap/neb-bootstrap-context.py": STUB_PY % "6",
             "bootstrap/check-style.py": STUB_PY % "7",
+            "bootstrap/check-issue-links.py": STUB_ISSUES,
             "VERSION": "1.0.0\n",
             ".claude-plugin/plugin.json": json.dumps({"version": "1.0.0"}) + "\n",
             "changelog.d/1.0.0.md": "## [1.0.0]\n",
@@ -257,16 +275,16 @@ class PrePushTest(unittest.TestCase):
     # ── 1 y 2: se valida el commit, no la copia ───────────────────────────────
     def test_commit_sano_copia_sucia_pasa(self):
         self.commit({"a.md": "x\n"}, "sano", fragment="1.1.0")
-        for g in "12467":
+        for g in ("1", "2", "4", "6", "7", "10"):
             self.wt("FAIL_G%s" % g, "x")
         self.wt("VERSION", "9.9.9\n")
         self.assertPasses(self.run_hook([self.line()]))
         ran = {g for g, _ in self.logged()}
-        self.assertEqual(ran, {"g1", "g2", "g4", "g6", "g7"})
+        self.assertEqual(ran, {"g1", "g2", "g4", "g6", "g7", "g10"})
 
     def test_commit_con_defecto_copia_arreglada_bloquea(self):
         for g, msg in (("1", "arranque ROTA"), ("2", "Términos vetados"), ("4", "CHANGELOG.md desactualizado"),
-                       ("6", "no cabe"), ("7", "Forma vetada")):
+                       ("6", "no cabe"), ("7", "Forma vetada"), ("10", "falta o está mal escrita")):
             with self.subTest(gate=g):
                 self.git("reset", "-q", "--hard", "origin/main")
                 self.commit({"FAIL_G%s" % g: "x"}, "defecto %s" % g, fragment="1.1.0")
@@ -395,6 +413,63 @@ class PrePushTest(unittest.TestCase):
         self.commit({"bootstrap/check-style.py": None, "FAIL_G7": "x"}, "árbol sin linter", fragment="1.1.0")
         self.assertPasses(self.run_hook([self.line()]))
         self.assertNotIn("g7", {g for g, _ in self.logged()})
+
+    # ── 12b: gate 10, issues de los supuestos de plataforma ───────────────────
+    TABLA = "methodology/platform-assumptions.md"
+    ATRASADAS = "R9\t2027-01-01\t103 riesgo\nR31\t2027-01-01\t105 pedido\n"
+
+    def notas(self, r):
+        return [l for l in r.stderr.splitlines() if "[pre-push]" in l]
+
+    def test_gate10_dice_que_linea_y_que_corregir(self):
+        self.commit({"FAIL_G10": "x"}, "defecto", fragment="1.1.0")
+        r = self.run_hook([self.line()])
+        self.assertBlocks(r, "tabla.md:7\tR9\tstub: mal escrita")
+        self.assertIn("stub: hallazgos: 1", r.stderr)
+        self.assertIn("Lista completa: py bootstrap/check-issue-links.py", r.stderr)
+
+    def test_gate10_lo_atrasado_deja_una_nota_y_no_bloquea(self):
+        self.commit({self.TABLA: "x\n", "STALE_G10": self.ATRASADAS}, "cambia la tabla", fragment="1.1.0")
+        r = self.run_hook([self.line()])
+        self.assertPasses(r)
+        self.assertEqual(len(self.notas(r)), 1, r.stderr)
+        self.assertRegex(self.notas(r)[0], r"^\[pre-push\] nota: refs/heads/main @ \w+: .* de su supuesto: R9 R31\. Qué toca: ")
+        self.assertNotIn("aviso", r.stderr)  # con esa palabra, la adecuación a la plataforma no publica
+
+    def test_gate10_sin_nota_si_el_push_no_cambia_la_tabla_o_no_hay_atrasadas(self):
+        for nombre, archivos, corrio in (
+                ("el push no cambia la tabla", {"STALE_G10": self.ATRASADAS, "otra/" + self.TABLA: "x\n"}, False),
+                ("no hay atrasadas", {self.TABLA: "x\n"}, True)):
+            with self.subTest(nombre):
+                self.git("reset", "-q", "--hard", "origin/main")
+                open(self.log, "w").close()
+                self.commit(archivos, nombre, fragment="1.1.0")
+                r = self.run_hook([self.line()])
+                self.assertPasses(r)
+                self.assertEqual((self.notas(r), "g10-stale" in {g for g, _ in self.logged()}), ([], corrio))
+
+    def test_gate10_no_poder_listar_las_atrasadas_deja_su_nota_y_no_bloquea(self):
+        self.commit({self.TABLA: "x\n", "FAIL_G10-stale": "x"}, "la lista falla", fragment="1.1.0")
+        r = self.run_hook([self.line()])
+        self.assertPasses(r)
+        self.assertEqual(len(self.notas(r)), 1, r.stderr)
+        self.assertRegex(self.notas(r)[0], r"^\[pre-push\] nota: refs/heads/main @ \w+: no se pudo saber")
+        self.assertNotIn("aviso", r.stderr)
+
+    def test_gate10_la_forma_una_vez_por_commit_y_la_nota_por_ref(self):
+        c = self.commit({self.TABLA: "x\n", "STALE_G10": self.ATRASADAS}, "cambia la tabla", fragment="1.1.0")
+        r = self.run_hook([("refs/heads/a", c, "refs/heads/a", ZERO), ("refs/heads/b", c, "refs/heads/b", ZERO)])
+        self.assertPasses(r)
+        corridas = [g for g, _ in self.logged()]
+        self.assertEqual((corridas.count("g10"), corridas.count("g10-stale")), (1, 2))
+        self.assertEqual([re.search(r"refs/heads/(\w)", n).group(1) for n in self.notas(r)], ["a", "b"])
+
+    def test_gate10_se_omite_si_el_arbol_no_trae_el_verificador(self):
+        self.commit({"bootstrap/check-issue-links.py": None, self.TABLA: "x\n", "FAIL_G10": "x", "FAIL_G10-stale": "x"},
+                    "árbol sin verificador", fragment="1.1.0")
+        r = self.run_hook([self.line()])
+        self.assertPasses(r)
+        self.assertEqual((self.notas(r), {g for g, _ in self.logged()} & {"g10", "g10-stale"}), ([], set()))
 
     # ── 13: envoltura instalada en lugar de la copia del hook ─────────────────
     def install_wrapper(self, with_hook=True):
@@ -557,6 +632,7 @@ class PrePushTest(unittest.TestCase):
             "bootstrap/assemble-changelog.py": STUB_PY % "4",
             "bootstrap/neb-bootstrap-context.py": STUB_PY % "6",
             "bootstrap/check-style.py": STUB_PY % "7",
+            "bootstrap/check-issue-links.py": STUB_ISSUES,
             "CHANGELOG.md": "# Changelog\n",
         }.items()}
         neb.update(version_files("1.2.0", "neb/"))
@@ -574,6 +650,12 @@ class PrePushTest(unittest.TestCase):
         self.git("reset", "-q", "--hard", "origin/main")
         self.commit(dict(version_files("1.3.0", "neb/"), **frag("1.3.0", "neb/")), "sano")
         self.assertPasses(self.run_hook([self.line()]))
+        # y el gate 10 encuentra la tabla bajo neb/
+        self.git("reset", "-q", "--hard", "origin/main")
+        self.commit({"neb/" + self.TABLA: "x\n", "neb/STALE_G10": self.ATRASADAS, **version_files("1.3.0", "neb/"), **frag("1.3.0", "neb/")}, "tabla")
+        r = self.run_hook([self.line()])
+        self.assertPasses(r)
+        self.assertEqual(["R9 R31" in n for n in self.notas(r)], [True], r.stderr)
 
     def test_gate8_push_a_una_url(self):
         url = fwd(self.remote)
