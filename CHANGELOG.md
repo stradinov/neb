@@ -4,6 +4,34 @@ Todos los cambios relevantes a esta metodología quedan registrados aquí. Forma
 
 ## [Unreleased]
 
+## [8.44.0] - 2027-01-01
+
+> **Minor**: menos pasadas de revisión y menos OK caducados cuando la rama principal avanza con trabajo ajeno. Se midió en un requerimiento: tres avances de la principal, ninguno tocó sus archivos, y pidieron tres pasadas y un OK nuevo.
+>
+> Cambio de **fuerza normativa** declarado (ver `methodology/principles.md` § "Declarar (nunca Patch)"). Rige en todo profile que usa git.
+>
+> - **Relaja**: el avance que solo trae archivos de `changes/` ajenos al requerimiento no pide otra pasada de los gates, si nada cruza, ningún número cambió y las líneas propias son las mismas.
+> - **Relaja**: los pasos de «La principal avanzó» no rigen cuando lo único que falta por publicar en el repo son archivos de `changes/` que no son entregable del requerimiento.
+> - **Relaja**: la base y los SHA que nombraba la pregunta del push de la rama del requerimiento a la rama principal no hacen caducar su OK si la pregunta decía el contenido y dio el aviso; ese OK autoriza actualizar la rama cuando el avance se ve antes del push, y el push se reintenta bajo él.
+> - **Endurece**: la pregunta que pide el OK de ese push dice qué se publica por su contenido y avisa que, si la principal avanza, Claude actualiza la rama y la base y los SHA cambian.
+> - **Endurece**: el OK a esa pregunta deja de valer también si algo cruza, un número propio cambió, las líneas propias difieren, la validación no vuelve a cumplir o la pasada cierra con una corrección que lo anula o pide otro, aunque la pregunta no lo nombrara.
+
+### Changed
+- `process/version-control.md` § "Integración a la rama principal", «La principal avanzó»:
+  - Encabezado: los pasos tampoco rigen cuando lo que falta por publicar son solo archivos de la carpeta `changes/` del proyecto que no son entregable del requerimiento, con el comando que lo comprueba; ahí Claude anota en el registro los SHA nuevos si la actualización reescribió commits. La remisión de quién autoriza la actualización suma § "Commits" "Autonomía de Claude sobre archivos `.md`", § "Push" y § "Gate pre-push".
+  - Paso 6: no pide pasada, y los gates quedan como estaban, el avance en que lo que llegó toca solo la carpeta `changes/` del proyecto, sin archivos del requerimiento, si el paso 1 anotó que nada cruza, el paso 2 no cambió nada y las dos salidas del paso 3 son idénticas. La mención que solo narra lo ocurrido no es un cruce. El resultado de los pasos 1 a 3 va en el briefing de la siguiente pasada de un gate, si la hay.
+  - Paso 7: si la pregunta que pidió el OK decía qué se publica por su contenido y dio el aviso (§ "Push", «Después de validar»), la base y los SHA que nombraba no cuentan como algo que cambió, y ese OK deja de valer también si el paso 1 anotó un cruce, el paso 2 cambió algo, las dos salidas del paso 3 difieren, la validación no vuelve a cumplir o la pasada, si se pide, cierra con una corrección que lo anula o pide otro. Claude reporta los SHA nuevos al publicar.
+- `process/version-control.md` § "Push", «Después de validar»: qué dice la pregunta que pide el OK del push de la rama del requerimiento a la rama principal (el contenido de lo que se publica y el aviso). El OK a esa pregunta autoriza la actualización de la rama cuando Claude ve el avance en un `git fetch` previo al push; si sigue valiendo después, lo decide el paso 7, donde esos pasos rigen.
+- `process/delivery.md` § "Cierre del requerimiento": el paso 5 admite reintentar el push bajo el mismo OK tras actualizar la rama con la principal, mientras ese OK siga valiendo, y dice que, si el remoto rechazó el push, antes rige «Rechazo»; en el paso 4, la pregunta de entrega y cierre remite a § "Push", «Después de validar».
+- `profiles/self-applied/deployment.md` § "Deploy": la pregunta única para confirmar, publicar y cerrar remite a § "Push", «Después de validar».
+
+### Notas
+- El push que el remoto rechaza sigue pidiendo OK («Rechazo»), también si la pregunta dio el aviso: el OK a esa pregunta autoriza la actualización cuando el avance se ve en un `git fetch` previo al push.
+- Donde los pasos no rigen (un repo que solo guarda el registro, el plan o la evidencia, o cuando solo faltan por publicar archivos de `changes/` que no son entregable) y el push pide OK, esta versión no dice si ese OK sigue valiendo tras actualizar la rama.
+- La exención de la pasada solo aplica en un repo que guarda juntos el entregable y `changes/`. En el caso medido habría evitado una de las tres pasadas.
+- Eximir la pasada quita la revisión de los textos de la entrega en ese avance, donde solo cambian la base y los SHA; la alternativa de acotarla a esos textos se consideró y no entró.
+- Ningún hook ni prueba cambia.
+
 ## [8.43.3] - 2027-01-01
 
 > **Patch**: un subagente que compacta ya no recibe el arranque de Neb ni mueve la bitácora de la sesión. Claude Code corre los hooks de compactación también en los subagentes y, desde 2.1.323, el evento lo dice (renglón 2.1.323#140 de su changelog). Ninguna regla cambia.
